@@ -96,7 +96,7 @@ class _FakePortfolioRepository implements PortfolioRepository {
 
   @override
   Future<({List<CustodyPosition> positions, DateTime? metaPriceUpdatedAt, int untaggedAssetsCount, List<String> untaggedTickers})>
-      getCustodyPositions({String? tagId}) async {
+      getCustodyPositions({String? tagId, String? profileId}) async {
     final untagged = _untaggedTickers();
     return (
       positions: _filterPositions(tagId),
@@ -107,11 +107,14 @@ class _FakePortfolioRepository implements PortfolioRepository {
   }
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) =>
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) =>
       throw UnimplementedError();
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async {
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) async {
     final normalized = tagId?.trim();
     if (normalized == null || normalized.isEmpty || _tagRepository == null) {
       return summary;

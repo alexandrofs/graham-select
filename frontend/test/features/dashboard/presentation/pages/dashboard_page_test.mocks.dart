@@ -201,9 +201,21 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
           as bool);
 
   @override
-  _i7.Future<void> loadSummary({String? tagId}) =>
+  _i7.Future<void> setActiveProfileId(String? profileId) =>
       (super.noSuchMethod(
-            Invocation.method(#loadSummary, [], {#tagId: tagId}),
+            Invocation.method(#setActiveProfileId, [profileId]),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
+          )
+          as _i7.Future<void>);
+
+  @override
+  _i7.Future<void> loadSummary({String? tagId, String? profileId}) =>
+      (super.noSuchMethod(
+            Invocation.method(#loadSummary, [], {
+              #tagId: tagId,
+              #profileId: profileId,
+            }),
             returnValue: _i7.Future<void>.value(),
             returnValueForMissingStub: _i7.Future<void>.value(),
           )
@@ -311,9 +323,12 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   );
 
   @override
-  _i7.Future<void> loadCustodyPositions({String? tagId}) =>
+  _i7.Future<void> loadCustodyPositions({String? tagId, String? profileId}) =>
       (super.noSuchMethod(
-            Invocation.method(#loadCustodyPositions, [], {#tagId: tagId}),
+            Invocation.method(#loadCustodyPositions, [], {
+              #tagId: tagId,
+              #profileId: profileId,
+            }),
             returnValue: _i7.Future<void>.value(),
             returnValueForMissingStub: _i7.Future<void>.value(),
           )
@@ -326,9 +341,12 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   );
 
   @override
-  _i7.Future<void> loadEvolutionData({String? tagId}) =>
+  _i7.Future<void> loadEvolutionData({String? tagId, String? profileId}) =>
       (super.noSuchMethod(
-            Invocation.method(#loadEvolutionData, [], {#tagId: tagId}),
+            Invocation.method(#loadEvolutionData, [], {
+              #tagId: tagId,
+              #profileId: profileId,
+            }),
             returnValue: _i7.Future<void>.value(),
             returnValueForMissingStub: _i7.Future<void>.value(),
           )

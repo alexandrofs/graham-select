@@ -24,7 +24,7 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
   MockPortfolioRemoteDataSource() : super(apiClient: FakeApiClient());
 
   @override
-  Future<PortfolioSummaryModel> getSummary({String? tagId}) async {
+  Future<PortfolioSummaryModel> getSummary({String? tagId, String? profileId}) async {
     capturedTagId = tagId;
     if (summaryResponseToReturn != null) {
       return summaryResponseToReturn!;
@@ -38,7 +38,7 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId}) async {
+  })> getCustodyPositions({String? tagId, String? profileId}) async {
     capturedTagId = tagId;
     if (responseToReturn != null) {
       return responseToReturn!;
@@ -47,7 +47,10 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
   }
 
   @override
-  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? tagId}) async {
+  Future<PortfolioEvolutionModel> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async {
     capturedTagId = tagId;
     if (evolutionResponseToReturn != null) {
       return evolutionResponseToReturn!;

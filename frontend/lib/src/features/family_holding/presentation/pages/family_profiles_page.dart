@@ -118,6 +118,24 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Container(
+                key: const Key('family_profiles_free_upgrade_badge'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFD97706)),
+                ),
+                child: const Text(
+                  'Pausado no Free — Upgrade Pro',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFD97706),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               Text(
                 provider.errorMessage ??
@@ -211,9 +229,12 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 subtitle: Text(
-                  profile.relationship != null && profile.relationship!.isNotEmpty
-                      ? 'CPF: ${profile.cpfMasked} • ${profile.relationship}'
-                      : 'CPF: ${profile.cpfMasked}',
+                  [
+                    'CPF: ${profile.cpfMasked}',
+                    if (profile.relationship != null && profile.relationship!.isNotEmpty)
+                      profile.relationship!,
+                    if (profile.isMinor) 'Menor (LGPD Art. 14)',
+                  ].join(' • '),
                   style: const TextStyle(color: Colors.white70),
                 ),
                 trailing: IconButton(
@@ -285,6 +306,9 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
   final _nameController = TextEditingController();
   final _cpfController = TextEditingController();
   final _relationshipController = TextEditingController();
+  bool _isMinor = false;
+  bool _legalGuardianConsent = false;
+  String? _consentError;
   bool _submitting = false;
 
   @override
@@ -297,7 +321,17 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
 
   Future<void> _submit() async {
     if (_submitting || !_formKey.currentState!.validate()) return;
-    setState(() => _submitting = true);
+    if (_isMinor && !_legalGuardianConsent) {
+      setState(() {
+        _consentError =
+            'Consentimento de representação legal é obrigatório para menores (LGPD Art. 14).';
+      });
+      return;
+    }
+    setState(() {
+      _consentError = null;
+      _submitting = true;
+    });
     try {
       final success = await widget.provider.linkProfile(
         cpf: _cpfController.text.trim(),
@@ -305,6 +339,8 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
         relationship: _relationshipController.text.trim().isEmpty
             ? null
             : _relationshipController.text.trim(),
+        isMinor: _isMinor,
+        legalGuardianConsent: _legalGuardianConsent,
       );
       if (!mounted) return;
       if (success) {
@@ -339,9 +375,10 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
         key: _formKey,
         child: SizedBox(
           width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               TextFormField(
                 key: const Key('family_profile_name_input'),
                 controller: _nameController,
@@ -392,7 +429,60 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
                   return null;
                 },
               ),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                key: const Key('family_profile_is_minor_checkbox'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Dependente menor de 18 anos',
+                  style: TextStyle(fontSize: 14),
+                ),
+                value: _isMinor,
+                onChanged: _submitting
+                    ? null
+                    : (val) {
+                        setState(() {
+                          _isMinor = val ?? false;
+                          if (!_isMinor) {
+                            _legalGuardianConsent = false;
+                            _consentError = null;
+                          }
+                        });
+                      },
+              ),
+              if (_isMinor) ...[
+                CheckboxListTile(
+                  key: const Key('family_profile_lgpd_consent_checkbox'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text(
+                    'Declaro ser o(a) responsável legal e autorizo o tratamento dos dados do menor (LGPD Art. 14).',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  value: _legalGuardianConsent,
+                  onChanged: _submitting
+                      ? null
+                      : (val) {
+                          setState(() {
+                            _legalGuardianConsent = val ?? false;
+                            if (_legalGuardianConsent) {
+                              _consentError = null;
+                            }
+                          });
+                        },
+                ),
+                if (_consentError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      _consentError!,
+                      style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                    ),
+                  ),
+              ],
             ],
+            ),
           ),
         ),
       ),

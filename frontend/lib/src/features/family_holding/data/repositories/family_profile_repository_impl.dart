@@ -17,11 +17,15 @@ class FamilyProfileRepositoryImpl implements FamilyProfileRepository {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) {
     return remoteDataSource.linkProfile(
       cpf: cpf,
       name: name,
       relationship: relationship,
+      isMinor: isMinor,
+      legalGuardianConsent: legalGuardianConsent,
     );
   }
 

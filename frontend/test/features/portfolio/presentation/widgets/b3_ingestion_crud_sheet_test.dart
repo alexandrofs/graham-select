@@ -109,7 +109,7 @@ class _FakePortfolioRepository implements PortfolioRepository {
   }
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async => PortfolioSummary(
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) async => PortfolioSummary(
         totalEquity: 3000,
         grossYieldPercentage: 5,
         accumulatedDividends: 0,
@@ -122,7 +122,7 @@ class _FakePortfolioRepository implements PortfolioRepository {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId}) async => (
+  })> getCustodyPositions({String? tagId, String? profileId}) async => (
         positions: <CustodyPosition>[],
         metaPriceUpdatedAt: null,
         untaggedAssetsCount: 0,
@@ -130,7 +130,10 @@ class _FakePortfolioRepository implements PortfolioRepository {
       );
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) async =>
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async =>
       const PortfolioEvolution(monthlyData: []);
 }
 

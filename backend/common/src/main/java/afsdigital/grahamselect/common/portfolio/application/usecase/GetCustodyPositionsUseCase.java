@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.common.portfolio.application.usecase;
 
 import afsdigital.grahamselect.common.domain.entities.Company;
+import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
 import afsdigital.grahamselect.common.portfolio.application.dto.CustodyPositionDTO;
 import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
@@ -34,13 +35,14 @@ public class GetCustodyPositionsUseCase {
     private final StockPricePort stockPricePort;
     private final PortfolioTagPort portfolioTagPort;
     private final AssetTagPort assetTagPort;
+    private final FamilyProfilePort familyProfilePort;
 
     public GetCustodyPositionsUseCase(
             TradePort tradePort,
             CompanyRepository companyRepository,
             StockPricePort stockPricePort
     ) {
-        this(tradePort, companyRepository, stockPricePort, null, null);
+        this(tradePort, companyRepository, stockPricePort, null, null, null);
     }
 
     public GetCustodyPositionsUseCase(
@@ -50,11 +52,23 @@ public class GetCustodyPositionsUseCase {
             PortfolioTagPort portfolioTagPort,
             AssetTagPort assetTagPort
     ) {
+        this(tradePort, companyRepository, stockPricePort, portfolioTagPort, assetTagPort, null);
+    }
+
+    public GetCustodyPositionsUseCase(
+            TradePort tradePort,
+            CompanyRepository companyRepository,
+            StockPricePort stockPricePort,
+            PortfolioTagPort portfolioTagPort,
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
+    ) {
         this.tradePort = tradePort;
         this.companyRepository = companyRepository;
         this.stockPricePort = stockPricePort;
         this.portfolioTagPort = portfolioTagPort;
         this.assetTagPort = assetTagPort;
+        this.familyProfilePort = familyProfilePort;
     }
 
     public List<CustodyPositionDTO> execute(String userId) {
@@ -66,12 +80,21 @@ public class GetCustodyPositionsUseCase {
     }
 
     public CustodyPositionsResult executeWithMetadata(String userId, UUID tagId) {
+        return executeWithMetadata(userId, tagId, null);
+    }
+
+    public CustodyPositionsResult executeWithMetadata(String userId, UUID tagId, UUID profileId) {
+        String profileIdFilter = PortfolioTagFilterSupport.resolveProfileFilter(
+                userId, profileId, familyProfilePort
+        );
         Set<String> allowedTickers = PortfolioTagFilterSupport.resolveAllowedTickers(
                 userId, tagId, portfolioTagPort, assetTagPort
         );
 
         // Ordenar trades globais por data cronologicamente de forma determinística
-        List<Trade> allTrades = tradePort.findAllByUserId(userId).stream()
+        List<Trade> allTrades = PortfolioTagFilterSupport.filterTradesByProfile(
+                        tradePort.findAllByUserId(userId), profileIdFilter
+                ).stream()
                 .filter(Objects::nonNull)
                 .sorted(Comparator
                         .comparing(Trade::getTradeDate, Comparator.nullsFirst(Comparator.naturalOrder()))

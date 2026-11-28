@@ -1,5 +1,6 @@
 package afsdigital.grahamselect.common.portfolio.application.usecase;
 
+import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
 import afsdigital.grahamselect.common.portfolio.application.dto.MonthlyEvolutionDTO;
 import afsdigital.grahamselect.common.portfolio.application.dto.PortfolioEvolutionDTO;
 import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
@@ -24,9 +25,10 @@ public class GetPortfolioEvolutionUseCase {
     private final TradePort tradePort;
     private final PortfolioTagPort portfolioTagPort;
     private final AssetTagPort assetTagPort;
+    private final FamilyProfilePort familyProfilePort;
 
     public GetPortfolioEvolutionUseCase(TradePort tradePort) {
-        this(tradePort, null, null);
+        this(tradePort, null, null, null);
     }
 
     public GetPortfolioEvolutionUseCase(
@@ -34,21 +36,41 @@ public class GetPortfolioEvolutionUseCase {
             PortfolioTagPort portfolioTagPort,
             AssetTagPort assetTagPort
     ) {
+        this(tradePort, portfolioTagPort, assetTagPort, null);
+    }
+
+    public GetPortfolioEvolutionUseCase(
+            TradePort tradePort,
+            PortfolioTagPort portfolioTagPort,
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
+    ) {
         this.tradePort = tradePort;
         this.portfolioTagPort = portfolioTagPort;
         this.assetTagPort = assetTagPort;
+        this.familyProfilePort = familyProfilePort;
     }
 
     public PortfolioEvolutionDTO execute(String userId) {
-        return execute(userId, null);
+        return execute(userId, null, null);
     }
 
     public PortfolioEvolutionDTO execute(String userId, UUID tagId) {
+        return execute(userId, tagId, null);
+    }
+
+    public PortfolioEvolutionDTO execute(String userId, UUID tagId, UUID profileId) {
+        String profileIdFilter = PortfolioTagFilterSupport.resolveProfileFilter(
+                userId, profileId, familyProfilePort
+        );
         Set<String> allowedTickers = PortfolioTagFilterSupport.resolveAllowedTickers(
                 userId, tagId, portfolioTagPort, assetTagPort
         );
+        List<Trade> profileTrades = PortfolioTagFilterSupport.filterTradesByProfile(
+                tradePort.findAllByUserId(userId), profileIdFilter
+        );
         List<Trade> trades = PortfolioTagFilterSupport.filterTrades(
-                tradePort.findAllByUserId(userId), allowedTickers
+                profileTrades, allowedTickers
         );
 
         // Define o intervalo dos últimos 12 meses consecutivos em UTC

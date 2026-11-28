@@ -14,7 +14,7 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 
 - [RESOLVIDO em 2026-11-27] Quebra de ISP na GrahamRecommendationPort [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/repository/GrahamRecommendationPort.java] — Segregada em `GrahamRecommendationReadPort` e `GrahamRecommendationWritePort`; `GrahamRecommendationReadAdapter` implementa apenas `GrahamRecommendationReadPort` sem lançar `UnsupportedOperationException`.
 - [RESOLVIDO em 2026-11-27] Uso de Strings Mágicas em Filtros de Regra de Negócio [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/GenerateGrahamRecommendationsUseCase.java] — Substituído pelo enum `AllocationGoalType` (`TICKER`, `ASSET_CLASS`).
-- Mapeamento de Datas como String em Eventos [backend/common/src/main/java/afsdigital/grahamselect/common/domain/entities/TopicConstants.java:1] — Os eventos do Kafka de recomendação usam String para trafegar timestamps de solicitação e conclusão em vez de tipos temporais nativos, conforme instruído na especificação.
+- [RESOLVIDO em 2026-11-28] Mapeamento de Datas como String em Eventos [backend/common/src/main/java/afsdigital/grahamselect/common/domain/entities/TopicConstants.java:1] — Convertidos `requestedAt`, `completedAt` e `failedAt` em `ValuationRequestedEvent`, `ValuationCompletedEvent` e `ValuationFailedEvent` para `OffsetDateTime` (serialização ISO-8601 UTC via Jackson, compatível com SSE e consumidores existentes), atualizando `GrahamRecommendationsController`, `ValuationRequestedConsumerService`, `ValuationCompletedConsumerTest` e `ValuationRequestedConsumerServiceTest`.
 
 ## Deferred from: code review of 4-4-explainable-ai-reasoning-box.md (2026-06-13)
 
@@ -120,8 +120,8 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
   evidence: Coberto em `frontend/test/core/security/privacy_root_wiring_test.dart` validando `GrahamSelectApp` com `FlutterSecureStorage` pré-populado.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-2-5-adaptacao-visual-ingestao-b3-crud-multi-classe-holding-familiar.md`
-  summary: Implementar filtro global Multi-CPF (`MultiCpfSelector` na `_TopBar`, `profileId` nos endpoints `/api/v1/portfolios/*`), badge `"Pausado no Free — Upgrade Pro"` e consentimento de representação legal para dependentes menores (LGPD Art. 14) em `FamilyProfilesPage` e `FamilyProfileController`, além de validação de expurgo Multi-CPF em `AccountDeletionIT`.
-  evidence: Fatiado da Story 2.5 no gate de tokens para manter a spec principal focada em Ingestão B3 (com descarte de PII) e CRUD Manual Multi-Classe dentro do limite de 1600 tokens.
+  summary: [RESOLVIDO em 2026-11-28] Implementar filtro global Multi-CPF (`MultiCpfSelector` na `_TopBar`, `profileId` nos endpoints `/api/v1/portfolios/*`), badge `"Pausado no Free — Upgrade Pro"` e consentimento de representação legal para dependentes menores (LGPD Art. 14) em `FamilyProfilesPage` e `FamilyProfileController`, além de validação de expurgo Multi-CPF em `AccountDeletionIT`.
+  evidence: Implementado na Story `spec-epic-2-multi-cpf-lgpd-art14.md` com migration `43-add-lgpd-minor-consent-to-family-profiles.yaml`, `profileId` em `PortfolioController` + use cases, `MultiCpfSelector` na `_TopBar`, badge `"Pausado no Free — Upgrade Pro"`, checkbox LGPD Art. 14 em `FamilyProfilesPage`, e cobertura em `FamilyProfileUseCasesTest`, `FamilyProfileControllerIT`, `PortfolioControllerIT`, `AccountDeletionIT` e `family_profiles_page_test.dart`.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-2-5-adaptacao-visual-ingestao-b3-crud-multi-classe-holding-familiar.md`
   summary: [RESOLVIDO em 2026-11-27] Classificar ETFs de ações brasileiras terminados em `11` (ex.: `BOVA11`, `SMAL11`) fora de `FIIs` em `GetCustodyPositionsUseCase.inferAssetClass`.
@@ -133,9 +133,9 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - source_spec: none
   summary: [RESOLVIDO em 2026-11-28] Adicionar interceptor X-Correlation-ID no ApiClient (`frontend/lib/src/core/api/api_client.dart`) com teste unitário e alinhar `PortfolioRemoteDataSource` ao `ApiClient`.
   evidence: Implementado no commit `2f911e0` (`spec-epic-2-retro-item-11-api-client-correlation-id.md`) com cobertura em `api_client_test.dart` e `portfolio_remote_data_source_test.dart`.
-- source_spec: none
-  summary: Criar história dedicada para os itens Multi-CPF fatiados da Story 2.5 (`MultiCpfSelector`, badge Free/Pro, LGPD Art. 14 e `AccountDeletionIT`).
-  evidence: Fatiado da execução dos itens de ação do Épico 2 (`epic-2-retro-item-12`) por ser tarefa de planejamento independente da correção do backend.
+- source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-multi-cpf-lgpd-art14.md`
+  summary: [RESOLVIDO em 2026-11-28] Criar história dedicada para os itens Multi-CPF fatiados da Story 2.5 (`MultiCpfSelector`, badge Free/Pro, LGPD Art. 14 e `AccountDeletionIT`).
+  evidence: Criada `docs/bmad/implementation-artifacts/spec-epic-2-multi-cpf-lgpd-art14.md` cobrindo o escopo completo e `File List`.
 - source_spec: none
   summary: Executar smoke test em build Android e iOS validando `local_auth`, `FLAG_SECURE`, overlay de `SceneDelegate` e latência P95.
   evidence: Fatiado da execução dos itens de ação do Épico 2 (`epic-2-retro-item-13`) por exigir validação em hardware/emuladores Android e iOS fora do ambiente Windows atual.

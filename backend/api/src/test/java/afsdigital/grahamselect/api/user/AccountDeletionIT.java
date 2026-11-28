@@ -56,6 +56,8 @@ public class AccountDeletionIT extends BaseRepositoryIT {
 
     @BeforeEach
     void cleanUp() {
+        jdbcTemplate.update("DELETE FROM b3_import_status");
+        jdbcTemplate.update("DELETE FROM trades");
         jdbcTemplate.update("DELETE FROM tb_ai_diagnostic_cache");
         jdbcTemplate.update("DELETE FROM tb_ai_usage_counter");
         jdbcTemplate.update("DELETE FROM family_profiles");
@@ -156,10 +158,21 @@ public class AccountDeletionIT extends BaseRepositoryIT {
                         "VALUES (?, CURRENT_DATE, 2, CURRENT_TIMESTAMP)",
                 user.getId()
         );
+        String dependentProfileId = java.util.UUID.randomUUID().toString();
         jdbcTemplate.update(
-                "INSERT INTO family_profiles (id, master_user_id, cpf_digits, name, relationship, is_active, created_at, updated_at) " +
-                        "VALUES (?, ?, '12345678909', 'Dependente Teste', 'FILHO', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-                java.util.UUID.randomUUID().toString(), user.getId().toString()
+                "INSERT INTO family_profiles (id, master_user_id, cpf_digits, name, relationship, is_active, is_minor, legal_guardian_consent, legal_guardian_consent_at, created_at, updated_at) " +
+                        "VALUES (?, ?, '12345678909', 'Dependente Teste', 'FILHO', true, true, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                dependentProfileId, user.getId().toString()
+        );
+        jdbcTemplate.update(
+                "INSERT INTO trades (id, user_id, profile_id, ticker, trade_date, quantity, price, broker, side, created_at) " +
+                        "VALUES (?, ?, ?, 'PETR4', CURRENT_DATE, 10.0000, 35.0000, 'XP', 'COMPRA', CURRENT_TIMESTAMP)",
+                java.util.UUID.randomUUID().toString(), sub, dependentProfileId
+        );
+        jdbcTemplate.update(
+                "INSERT INTO b3_import_status (correlation_id, user_id, profile_id, file_name, status, processed_rows, successful_rows, failed_rows, duplicated_rows, created_at, updated_at) " +
+                        "VALUES (?, ?, ?, 'b3-dep.xlsx', 'COMPLETED', 1, 1, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                java.util.UUID.randomUUID().toString(), sub, dependentProfileId
         );
 
         Integer waPrefsBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM whatsapp_notification_preferences WHERE user_id = ?", Integer.class, sub);
@@ -197,6 +210,8 @@ public class AccountDeletionIT extends BaseRepositoryIT {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_ai_diagnostic_cache WHERE user_id = ?", Integer.class, user.getId())).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_ai_usage_counter WHERE user_id = ?", Integer.class, user.getId())).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM family_profiles WHERE master_user_id = ?", Integer.class, user.getId().toString())).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM trades WHERE user_id = ?", Integer.class, sub)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM b3_import_status WHERE user_id = ?", Integer.class, sub)).isZero();
     }
 
     @Test

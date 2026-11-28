@@ -72,7 +72,7 @@ class ManualMockPortfolioRepository implements PortfolioRepository {
   );
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async {
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) async {
     return summary;
   }
 
@@ -112,7 +112,7 @@ class ManualMockPortfolioRepository implements PortfolioRepository {
 
   @override
   Future<({List<CustodyPosition> positions, DateTime? metaPriceUpdatedAt, int untaggedAssetsCount, List<String> untaggedTickers})>
-      getCustodyPositions({String? tagId}) async {
+      getCustodyPositions({String? tagId, String? profileId}) async {
     return (
       positions: <CustodyPosition>[],
       metaPriceUpdatedAt: null,
@@ -122,7 +122,10 @@ class ManualMockPortfolioRepository implements PortfolioRepository {
   }
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) async {
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async {
     throw UnimplementedError();
   }
 }

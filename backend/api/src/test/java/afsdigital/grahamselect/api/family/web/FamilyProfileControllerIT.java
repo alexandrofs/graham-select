@@ -97,6 +97,28 @@ class FamilyProfileControllerIT extends BaseRepositoryIT {
     }
 
     @Test
+    void shouldEnforceLgpdArt14LegalGuardianConsentForMinorDependent() throws Exception {
+        User premiumUser = saveUser("premium-minor-sub", SubscriptionTier.PREMIUM, null);
+        mockJwtDecoder("premium-minor-token", premiumUser);
+
+        mockMvc.perform(post(ENDPOINT)
+                        .header("Authorization", "Bearer premium-minor-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cpf\":\"529.982.247-25\",\"name\":\"Lucas Silva\",\"relationship\":\"Filho(a)\",\"isMinor\":true,\"legalGuardianConsent\":false}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+        mockMvc.perform(post(ENDPOINT)
+                        .header("Authorization", "Bearer premium-minor-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cpf\":\"529.982.247-25\",\"name\":\"Lucas Silva\",\"relationship\":\"Filho(a)\",\"isMinor\":true,\"legalGuardianConsent\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.isMinor").value(true))
+                .andExpect(jsonPath("$.data.legalGuardianConsent").value(true))
+                .andExpect(jsonPath("$.data.legalGuardianConsentAt").isNotEmpty());
+    }
+
+    @Test
     void shouldLinkListAndUnlinkProfileForPremiumUser() throws Exception {
         User premiumUser = saveUser("premium-sub", SubscriptionTier.PREMIUM, null);
         mockJwtDecoder("premium-token", premiumUser);

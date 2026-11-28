@@ -51,7 +51,7 @@ public class ValuationRequestedConsumerService {
                     userId,
                     result.recommendations().size(),
                     result.excludedTickers(),
-                    OffsetDateTime.now(ZoneOffset.UTC).toString(),
+                    OffsetDateTime.now(ZoneOffset.UTC),
                     UUID.randomUUID(),
                     tagId
             );
@@ -67,7 +67,7 @@ public class ValuationRequestedConsumerService {
                     userId,
                     "VALUATION_CALCULATION_ERROR",
                     "Ocorreu um erro ao calcular o valuation. Por favor, tente novamente mais tarde.",
-                    OffsetDateTime.now(ZoneOffset.UTC).toString(),
+                    OffsetDateTime.now(ZoneOffset.UTC),
                     UUID.randomUUID(),
                     tagId
             );

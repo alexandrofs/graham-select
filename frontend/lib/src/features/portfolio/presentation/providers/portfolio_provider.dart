@@ -55,6 +55,9 @@ class PortfolioProvider extends ChangeNotifier {
   String? _activeTagId;
   String? get activeTagId => _activeTagId;
 
+  String? _activeProfileId;
+  String? get activeProfileId => _activeProfileId;
+
   bool _isOfflineCache = false;
   bool get isOfflineCache => _isOfflineCache;
 
@@ -70,8 +73,22 @@ class PortfolioProvider extends ChangeNotifier {
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
-  Future<void> loadSummary({String? tagId}) async {
+  Future<void> setActiveProfileId(String? profileId) async {
+    final normalizedProfileId = _normalizeTagId(profileId);
+    if (_activeProfileId == normalizedProfileId) return;
+    _activeProfileId = normalizedProfileId;
+    await Future.wait([
+      loadSummary(tagId: _activeTagId, profileId: normalizedProfileId),
+      if (_activeTagId != null) refreshGlobalSummary(),
+      loadCustodyPositions(tagId: _activeTagId, profileId: normalizedProfileId),
+      loadEvolutionData(tagId: _activeTagId, profileId: normalizedProfileId),
+    ]);
+  }
+
+  Future<void> loadSummary({String? tagId, String? profileId}) async {
     final normalizedTagId = _normalizeTagId(tagId);
+    final effectiveProfileId =
+        profileId != null ? _normalizeTagId(profileId) : _activeProfileId;
     _activeTagId = normalizedTagId;
     final gen = ++_summaryGeneration;
 
@@ -80,7 +97,10 @@ class PortfolioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await repository.getSummary(tagId: normalizedTagId);
+      final result = await repository.getSummary(
+        tagId: normalizedTagId,
+        profileId: effectiveProfileId,
+      );
       if (gen != _summaryGeneration) return;
       _summary = result;
       if (normalizedTagId == null) {
@@ -89,21 +109,25 @@ class PortfolioProvider extends ChangeNotifier {
       _status = PortfolioStatus.success;
       _isOfflineCache = false;
       _lastSyncedAt = DateTime.now().toUtc();
-      try {
-        await cache?.saveSummary(
-          summary: result,
-          userId: userIdProvider?.call(),
-          tagId: normalizedTagId,
-        );
-      } catch (_) {
-        // Erro no cache local não deve impedir exibição dos dados online
+      if (effectiveProfileId == null) {
+        try {
+          await cache?.saveSummary(
+            summary: result,
+            userId: userIdProvider?.call(),
+            tagId: normalizedTagId,
+          );
+        } catch (_) {
+          // Erro no cache local não deve impedir exibição dos dados online
+        }
       }
     } catch (e) {
       if (gen != _summaryGeneration) return;
-      final snapshot = await cache?.loadSnapshot(
-        userId: userIdProvider?.call(),
-        tagId: normalizedTagId,
-      );
+      final snapshot = effectiveProfileId == null
+          ? await cache?.loadSnapshot(
+              userId: userIdProvider?.call(),
+              tagId: normalizedTagId,
+            )
+          : null;
       if (gen != _summaryGeneration) return;
       if (snapshot?.summary != null) {
         _summary = snapshot!.summary;
@@ -125,7 +149,7 @@ class PortfolioProvider extends ChangeNotifier {
 
   Future<void> refreshGlobalSummary() async {
     try {
-      _globalSummary = await repository.getSummary();
+      _globalSummary = await repository.getSummary(profileId: _activeProfileId);
       notifyListeners();
     } catch (_) {
       // Silencioso para não sobrescrever feedback visual do escopo ativo
@@ -331,8 +355,10 @@ class PortfolioProvider extends ChangeNotifier {
   bool _sortAscending = true;
   bool get sortAscending => _sortAscending;
 
-  Future<void> loadCustodyPositions({String? tagId}) async {
+  Future<void> loadCustodyPositions({String? tagId, String? profileId}) async {
     final normalizedTagId = _normalizeTagId(tagId);
+    final effectiveProfileId =
+        profileId != null ? _normalizeTagId(profileId) : _activeProfileId;
     _activeTagId = normalizedTagId;
     final gen = ++_custodyGeneration;
 
@@ -341,7 +367,10 @@ class PortfolioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await repository.getCustodyPositions(tagId: normalizedTagId);
+      final result = await repository.getCustodyPositions(
+        tagId: normalizedTagId,
+        profileId: effectiveProfileId,
+      );
       if (gen != _custodyGeneration) return;
       _custodyPositions = result.positions;
       _custodyMetaPriceUpdatedAt = result.metaPriceUpdatedAt;
@@ -354,24 +383,28 @@ class PortfolioProvider extends ChangeNotifier {
       _custodyStatus = PortfolioStatus.success;
       _isOfflineCache = false;
       _lastSyncedAt = DateTime.now().toUtc();
-      try {
-        await cache?.saveCustody(
-          positions: result.positions,
-          metaPriceUpdatedAt: result.metaPriceUpdatedAt,
-          untaggedAssetsCount: result.untaggedAssetsCount,
-          untaggedTickers: result.untaggedTickers,
-          userId: userIdProvider?.call(),
-          tagId: normalizedTagId,
-        );
-      } catch (_) {
-        // Silencioso para não bloquear UI online
+      if (effectiveProfileId == null) {
+        try {
+          await cache?.saveCustody(
+            positions: result.positions,
+            metaPriceUpdatedAt: result.metaPriceUpdatedAt,
+            untaggedAssetsCount: result.untaggedAssetsCount,
+            untaggedTickers: result.untaggedTickers,
+            userId: userIdProvider?.call(),
+            tagId: normalizedTagId,
+          );
+        } catch (_) {
+          // Silencioso para não bloquear UI online
+        }
       }
     } catch (e) {
       if (gen != _custodyGeneration) return;
-      final snapshot = await cache?.loadSnapshot(
-        userId: userIdProvider?.call(),
-        tagId: normalizedTagId,
-      );
+      final snapshot = effectiveProfileId == null
+          ? await cache?.loadSnapshot(
+              userId: userIdProvider?.call(),
+              tagId: normalizedTagId,
+            )
+          : null;
       if (gen != _custodyGeneration) return;
       if (snapshot?.positions != null) {
         _custodyPositions = snapshot!.positions!;
@@ -436,8 +469,10 @@ class PortfolioProvider extends ChangeNotifier {
   PortfolioEvolution? _evolutionData;
   PortfolioEvolution? get evolutionData => _evolutionData;
 
-  Future<void> loadEvolutionData({String? tagId}) async {
+  Future<void> loadEvolutionData({String? tagId, String? profileId}) async {
     final normalizedTagId = _normalizeTagId(tagId);
+    final effectiveProfileId =
+        profileId != null ? _normalizeTagId(profileId) : _activeProfileId;
     _activeTagId = normalizedTagId;
     final gen = ++_evolutionGeneration;
 
@@ -446,7 +481,10 @@ class PortfolioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await repository.getPortfolioEvolution(tagId: normalizedTagId);
+      final result = await repository.getPortfolioEvolution(
+        tagId: normalizedTagId,
+        profileId: effectiveProfileId,
+      );
       if (gen != _evolutionGeneration) return;
       _evolutionData = result;
       _evolutionStatus = PortfolioStatus.success;
@@ -517,6 +555,7 @@ class PortfolioProvider extends ChangeNotifier {
     _isOfflineCache = false;
     _lastSyncedAt = null;
     _activeTagId = null;
+    _activeProfileId = null;
     _selectedAssetClassFilter = null;
     _notificationSubscription?.cancel();
     _notificationSubscription = null;

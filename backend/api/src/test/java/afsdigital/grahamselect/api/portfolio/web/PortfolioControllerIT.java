@@ -1,5 +1,7 @@
 package afsdigital.grahamselect.api.portfolio.web;
 
+import afsdigital.grahamselect.api.family.infrastructure.persistence.jpa.entities.FamilyProfileEntity;
+import afsdigital.grahamselect.api.family.infrastructure.persistence.jpa.repositories.JpaFamilyProfileRepository;
 import afsdigital.grahamselect.api.portfolio.infrastructure.persistence.jpa.entities.TradeEntity;
 import afsdigital.grahamselect.api.portfolio.infrastructure.persistence.jpa.repositories.JpaTradeRepository;
 import afsdigital.grahamselect.api.tags.infrastructure.persistence.jpa.entities.AssetTagEntity;
@@ -48,12 +50,16 @@ public class PortfolioControllerIT {
     @Autowired
     private JpaAssetTagRepository assetTagRepository;
 
+    @Autowired
+    private JpaFamilyProfileRepository familyProfileRepository;
+
     private static final String USER_ID = "user-custody-it";
 
     @BeforeEach
     void setUp() {
         assetTagRepository.deleteAll();
         portfolioTagRepository.deleteAll();
+        familyProfileRepository.deleteAll();
         tradeRepository.deleteAll();
     }
 
@@ -234,6 +240,72 @@ public class PortfolioControllerIT {
 
         mockMvc.perform(get("/api/v1/portfolios/evolution")
                         .param("tagId", foreignTagId.toString())
+                        .with(jwt().jwt(j -> j.subject(USER_ID))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldFilterPortfolioEndpointsByProfileIdAndRejectForeignProfile() throws Exception {
+        UUID profileId = UUID.randomUUID();
+        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDate utcToday = nowUtc.toLocalDate();
+
+        familyProfileRepository.save(FamilyProfileEntity.builder()
+                .id(profileId)
+                .masterUserId(USER_ID)
+                .cpfDigits("52998224725")
+                .name("Maria Silva")
+                .relationship("Cônjuge")
+                .active(true)
+                .minor(false)
+                .legalGuardianConsent(false)
+                .createdAt(nowUtc)
+                .isNew(true)
+                .build());
+
+        tradeRepository.save(TradeEntity.builder()
+                .id(UUID.randomUUID())
+                .userId(USER_ID).profileId(null).ticker("PETR4").side("COMPRA")
+                .quantity(new BigDecimal("10")).price(new BigDecimal("30.00"))
+                .tradeDate(utcToday).broker("XP").createdAt(nowUtc).build());
+
+        tradeRepository.save(TradeEntity.builder()
+                .id(UUID.randomUUID())
+                .userId(USER_ID).profileId(profileId.toString()).ticker("VALE3").side("COMPRA")
+                .quantity(new BigDecimal("5")).price(new BigDecimal("60.00"))
+                .tradeDate(utcToday).broker("BTG").createdAt(nowUtc).build());
+
+        tradeRepository.save(TradeEntity.builder()
+                .id(UUID.randomUUID())
+                .userId(USER_ID).profileId(profileId.toString()).ticker("VALE3").side("DIVIDENDO")
+                .quantity(new BigDecimal("5")).price(new BigDecimal("3.00"))
+                .tradeDate(utcToday).broker("BTG").createdAt(nowUtc).build());
+
+        mockMvc.perform(get("/api/v1/portfolios/summary")
+                        .param("profileId", profileId.toString())
+                        .with(jwt().jwt(j -> j.subject(USER_ID))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accumulatedDividends").value(15.0));
+
+        mockMvc.perform(get("/api/v1/portfolios/custody")
+                        .param("profileId", profileId.toString())
+                        .with(jwt().jwt(j -> j.subject(USER_ID))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].ticker").value("VALE3"))
+                .andExpect(jsonPath("$.meta.total").value(1));
+
+        mockMvc.perform(get("/api/v1/portfolios/evolution")
+                        .param("profileId", profileId.toString())
+                        .with(jwt().jwt(j -> j.subject(USER_ID))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monthlyData", hasSize(12)))
+                .andExpect(jsonPath("$.monthlyData[11].totalContributions").value(300.0))
+                .andExpect(jsonPath("$.monthlyData[11].totalDividends").value(15.0));
+
+        UUID foreignProfileId = UUID.randomUUID();
+        mockMvc.perform(get("/api/v1/portfolios/custody")
+                        .param("profileId", foreignProfileId.toString())
                         .with(jwt().jwt(j -> j.subject(USER_ID))))
                 .andExpect(status().isNotFound());
     }

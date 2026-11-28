@@ -7,6 +7,9 @@ class FamilyProfileModel extends FamilyProfileEntity {
     required super.cpfMasked,
     super.relationship,
     required super.active,
+    super.isMinor = false,
+    super.legalGuardianConsent = false,
+    super.legalGuardianConsentAt,
     super.createdAt,
   });
 
@@ -17,6 +20,11 @@ class FamilyProfileModel extends FamilyProfileEntity {
       cpfMasked: json['cpfMasked']?.toString() ?? '***.***.***-**',
       relationship: json['relationship']?.toString(),
       active: json['active'] as bool? ?? true,
+      isMinor: json['isMinor'] as bool? ?? false,
+      legalGuardianConsent: json['legalGuardianConsent'] as bool? ?? false,
+      legalGuardianConsentAt: json['legalGuardianConsentAt'] != null
+          ? DateTime.tryParse(json['legalGuardianConsentAt'].toString())
+          : null,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : null,

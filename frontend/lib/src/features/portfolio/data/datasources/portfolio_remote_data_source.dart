@@ -15,12 +15,17 @@ class PortfolioRemoteDataSource {
     required this.apiClient,
   });
 
-  Map<String, dynamic>? _buildTagQuery(String? tagId) {
+  Map<String, dynamic>? _buildPortfolioQuery({String? tagId, String? profileId}) {
+    final query = <String, dynamic>{};
     final normalizedTagId = tagId?.trim();
-    if (normalizedTagId == null || normalizedTagId.isEmpty) {
-      return null;
+    if (normalizedTagId != null && normalizedTagId.isNotEmpty) {
+      query['tagId'] = normalizedTagId;
     }
-    return {'tagId': normalizedTagId};
+    final normalizedProfileId = profileId?.trim();
+    if (normalizedProfileId != null && normalizedProfileId.isNotEmpty) {
+      query['profileId'] = normalizedProfileId;
+    }
+    return query.isEmpty ? null : query;
   }
 
   Map<String, dynamic> _asMap(dynamic data) {
@@ -46,11 +51,14 @@ class PortfolioRemoteDataSource {
     throw const FormatException('Lista JSON inválida.');
   }
 
-  Future<PortfolioSummaryModel> getSummary({String? tagId}) async {
+  Future<PortfolioSummaryModel> getSummary({
+    String? tagId,
+    String? profileId,
+  }) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/summary',
-        queryParameters: _buildTagQuery(tagId),
+        queryParameters: _buildPortfolioQuery(tagId: tagId, profileId: profileId),
       );
       if (response.statusCode == 200) {
         return PortfolioSummaryModel.fromJson(_asMap(response.data));
@@ -192,11 +200,11 @@ class PortfolioRemoteDataSource {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId}) async {
+  })> getCustodyPositions({String? tagId, String? profileId}) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/custody',
-        queryParameters: _buildTagQuery(tagId),
+        queryParameters: _buildPortfolioQuery(tagId: tagId, profileId: profileId),
       );
       if (response.statusCode == 200) {
         final body = _asMap(response.data);
@@ -235,11 +243,14 @@ class PortfolioRemoteDataSource {
     }
   }
 
-  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? tagId}) async {
+  Future<PortfolioEvolutionModel> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/evolution',
-        queryParameters: _buildTagQuery(tagId),
+        queryParameters: _buildPortfolioQuery(tagId: tagId, profileId: profileId),
       );
       if (response.statusCode == 200) {
         return PortfolioEvolutionModel.fromJson(_asMap(response.data));

@@ -6,6 +6,7 @@ import afsdigital.grahamselect.common.portfolio.application.usecase.GetPortfolio
 import afsdigital.grahamselect.common.portfolio.application.usecase.GetPortfolioEvolutionUseCase;
 import afsdigital.grahamselect.common.domain.repository.CompanyRepository;
 import afsdigital.grahamselect.common.domain.repository.StockPricePort;
+import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
 import afsdigital.grahamselect.common.portfolio.application.repository.NotificationPort;
 import afsdigital.grahamselect.common.portfolio.application.usecase.SendPortfolioUpdateNotificationUseCase;
 import afsdigital.grahamselect.common.tags.application.repository.AssetTagPort;
@@ -29,14 +30,16 @@ public class PortfolioSummaryConfiguration {
             CompanyRepository companyRepository,
             StockPricePort stockPricePort,
             PortfolioTagPort portfolioTagPort,
-            AssetTagPort assetTagPort
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
     ) {
         return new GetPortfolioSummaryUseCase(
                 tradePort,
                 companyRepository,
                 stockPricePort,
                 portfolioTagPort,
-                assetTagPort
+                assetTagPort,
+                familyProfilePort
         );
     }
 
@@ -46,14 +49,16 @@ public class PortfolioSummaryConfiguration {
             CompanyRepository companyRepository,
             StockPricePort stockPricePort,
             PortfolioTagPort portfolioTagPort,
-            AssetTagPort assetTagPort
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
     ) {
         return new GetCustodyPositionsUseCase(
                 tradePort,
                 companyRepository,
                 stockPricePort,
                 portfolioTagPort,
-                assetTagPort
+                assetTagPort,
+                familyProfilePort
         );
     }
 
@@ -61,8 +66,9 @@ public class PortfolioSummaryConfiguration {
     public GetPortfolioEvolutionUseCase getPortfolioEvolutionUseCase(
             TradePort tradePort,
             PortfolioTagPort portfolioTagPort,
-            AssetTagPort assetTagPort
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
     ) {
-        return new GetPortfolioEvolutionUseCase(tradePort, portfolioTagPort, assetTagPort);
+        return new GetPortfolioEvolutionUseCase(tradePort, portfolioTagPort, assetTagPort, familyProfilePort);
     }
 }

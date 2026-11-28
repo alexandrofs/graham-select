@@ -11,6 +11,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +31,7 @@ public class ValuationCompletedConsumerTest {
     public void shouldNotifyValuationCompleted() {
         String userId = "user-123";
         ValuationCompletedEvent event = new ValuationCompletedEvent(
-                userId, 10, List.of(), "2026-06-13T16:00:00Z", UUID.randomUUID()
+                userId, 10, List.of(), OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC), UUID.randomUUID()
         );
         ConsumerRecord<String, Object> record = new ConsumerRecord<>(TopicConstants.VALUATION_COMPLETED_TOPIC, 0, 0, userId, event);
 
@@ -42,7 +44,7 @@ public class ValuationCompletedConsumerTest {
     public void shouldNotifyValuationFailed() {
         String userId = "user-123";
         ValuationFailedEvent event = new ValuationFailedEvent(
-                userId, "ERROR", "Message", "2026-06-13T16:00:00Z", UUID.randomUUID()
+                userId, "ERROR", "Message", OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC), UUID.randomUUID()
         );
         ConsumerRecord<String, Object> record = new ConsumerRecord<>(TopicConstants.VALUATION_FAILED_TOPIC, 0, 0, userId, event);
 
@@ -55,11 +57,12 @@ public class ValuationCompletedConsumerTest {
     public void shouldPropagateTagIdOnValuationCompletedAndFailedNotifications() {
         String userId = "user-123";
         UUID tagId = UUID.randomUUID();
+        OffsetDateTime ts = OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC);
         ValuationCompletedEvent completedEvent = new ValuationCompletedEvent(
-                userId, 5, List.of(), "2026-06-13T16:00:00Z", UUID.randomUUID(), tagId
+                userId, 5, List.of(), ts, UUID.randomUUID(), tagId
         );
         ValuationFailedEvent failedEvent = new ValuationFailedEvent(
-                userId, "ERROR", "Message", "2026-06-13T16:00:00Z", UUID.randomUUID(), tagId
+                userId, "ERROR", "Message", ts, UUID.randomUUID(), tagId
         );
 
         valuationCompletedConsumer.consumeValuationCompleted(

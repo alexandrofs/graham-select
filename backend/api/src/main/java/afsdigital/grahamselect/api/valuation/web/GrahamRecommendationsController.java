@@ -79,7 +79,7 @@ public class GrahamRecommendationsController {
 
         ValuationRequestedEvent event = new ValuationRequestedEvent(
                 userId,
-                OffsetDateTime.now(ZoneOffset.UTC).toString(),
+                OffsetDateTime.now(ZoneOffset.UTC),
                 UUID.randomUUID(),
                 tagId
         );

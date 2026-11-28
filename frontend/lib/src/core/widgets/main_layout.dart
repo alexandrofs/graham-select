@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../features/family_holding/presentation/widgets/multi_cpf_selector.dart';
 import '../../features/founders/presentation/widgets/commercial_plan_badge.dart';
 import '../../features/profile/presentation/providers/profile_provider.dart';
 import '../config/feature_flags.dart';
@@ -810,6 +811,7 @@ class _TopBar extends StatelessWidget {
                 runSpacing: KernoSpacing.s2,
                 children: <Widget>[
                   if (profile != null) CommercialPlanBadge(profile: profile),
+                  if (profile != null) MultiCpfSelector(profile: profile),
                   const PrivacyToggleButton(),
                   if (isAdmin)
                     TextButton.icon(
