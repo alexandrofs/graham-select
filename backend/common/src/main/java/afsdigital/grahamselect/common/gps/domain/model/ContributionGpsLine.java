@@ -17,7 +17,13 @@ public record ContributionGpsLine(
         BigDecimal allocatedAmount,
         BigDecimal preContributionPct,
         BigDecimal postContributionPct,
-        BigDecimal deficit
+        BigDecimal deficit,
+        boolean grahamBonusApplied,
+        BigDecimal grahamMultiplier,
+        BigDecimal intrinsicValue,
+        BigDecimal grahamMarginPct,
+        String grahamStatus,
+        BigDecimal priorityScore
 ) {
     public int quantity() {
         return qty;

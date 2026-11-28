@@ -15,7 +15,8 @@ public record GpsPosition(
         BigDecimal currentValue,
         BigDecimal unitPrice,
         boolean quotedOnExchange,
-        BigDecimal grahamMarginPct
+        BigDecimal lpa,
+        BigDecimal vpa
 ) {
     public GpsPosition {
         if (ticker == null || ticker.isBlank()) {

@@ -8,6 +8,8 @@ import afsdigital.grahamselect.common.gps.domain.exceptions.GpsValidationExcepti
 import afsdigital.grahamselect.common.gps.domain.model.ContributionGpsLine;
 import afsdigital.grahamselect.common.gps.domain.model.ContributionGpsResult;
 import afsdigital.grahamselect.common.gps.domain.model.GpsPosition;
+import afsdigital.grahamselect.common.graham.domain.model.GrahamEvaluation;
+import afsdigital.grahamselect.common.graham.domain.service.GrahamValuationEngine;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -31,9 +33,21 @@ public class ContributionGpsSimulator {
     private static final BigDecimal ZERO_2 = BigDecimal.ZERO.setScale(OUTPUT_SCALE, ROUNDING);
     private static final BigDecimal ZERO_4 = BigDecimal.ZERO.setScale(INTERMEDIATE_SCALE, ROUNDING);
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
+    public static final BigDecimal DEFAULT_GRAHAM_MULTIPLIER = new BigDecimal("1.30");
+
+    private final GrahamValuationEngine grahamValuationEngine;
+
+    public ContributionGpsSimulator() {
+        this(new GrahamValuationEngine());
+    }
+
+    public ContributionGpsSimulator(GrahamValuationEngine grahamValuationEngine) {
+        this.grahamValuationEngine = grahamValuationEngine != null ? grahamValuationEngine : new GrahamValuationEngine();
+    }
 
     /**
-     * Executa a simulação de distribuição do aporte de forma puramente stateless.
+     * Executa a simulação de distribuição do aporte de forma puramente stateless,
+     * utilizando o multiplicador padrão de Graham (1.30x).
      *
      * @param amount        valor do aporte X > 0 em R$
      * @param cerradoResult resultado consolidado do Diagrama do Cerrado com metas efetivas e tetos
@@ -45,7 +59,26 @@ public class ContributionGpsSimulator {
             CerradoAllocationResult cerradoResult,
             List<GpsPosition> positions
     ) {
-        validateInputs(amount, cerradoResult, positions);
+        return simulate(amount, cerradoResult, positions, DEFAULT_GRAHAM_MULTIPLIER);
+    }
+
+    /**
+     * Executa a simulação de distribuição do aporte de forma puramente stateless,
+     * com multiplicador de Graham parametrizável.
+     *
+     * @param amount           valor do aporte X > 0 em R$
+     * @param cerradoResult    resultado consolidado do Diagrama do Cerrado com metas efetivas e tetos
+     * @param positions        posições atuais de custódia e cotações de mercado
+     * @param grahamMultiplier multiplicador de prioridade de Graham (mínimo 1.00)
+     * @return resultado consolidado com linhas de aporte e saldos categorizados
+     */
+    public ContributionGpsResult simulate(
+            BigDecimal amount,
+            CerradoAllocationResult cerradoResult,
+            List<GpsPosition> positions,
+            BigDecimal grahamMultiplier
+    ) {
+        validateInputs(amount, cerradoResult, positions, grahamMultiplier);
 
         Map<String, GpsPosition> positionByTicker = new HashMap<>();
         BigDecimal currentPortfolioSum = ZERO_2;
@@ -116,7 +149,28 @@ public class ContributionGpsSimulator {
             boolean hasFolga = folgaDeTeto4 == null || folgaDeTeto4.compareTo(BigDecimal.ZERO) > 0;
 
             if (!isQuarantined && hasTarget && hasPrice && hasDeficit && hasFolga) {
+                GrahamEvaluation grahamEval;
+                boolean bonusApplied = false;
+                BigDecimal appliedMultiplier = BigDecimal.ONE.setScale(INTERMEDIATE_SCALE, ROUNDING);
+
+                if (asset.macroClass() == MacroClass.ACOES_BR) {
+                    BigDecimal lpa = pos.lpa();
+                    BigDecimal vpa = pos.vpa();
+                    BigDecimal price = pos.unitPrice();
+                    grahamEval = grahamValuationEngine.evaluate(lpa, vpa, price);
+                    if (grahamEval.hasPositiveMargin() && grahamMultiplier.compareTo(BigDecimal.ONE) > 0) {
+                        appliedMultiplier = grahamMultiplier.setScale(INTERMEDIATE_SCALE, ROUNDING);
+                        bonusApplied = appliedMultiplier.compareTo(BigDecimal.ONE) > 0;
+                    }
+                } else {
+                    grahamEval = GrahamEvaluation.builder()
+                            .hasPositiveMargin(false)
+                            .build();
+                }
+
                 BigDecimal relativeDeficit4 = deficit4.divide(targetValue4, INTERMEDIATE_SCALE, ROUNDING);
+                BigDecimal priorityScore4 = relativeDeficit4.multiply(appliedMultiplier).setScale(INTERMEDIATE_SCALE, ROUNDING);
+
                 eligibleCandidates.add(new Candidate(
                         asset,
                         pos,
@@ -124,14 +178,18 @@ public class ContributionGpsSimulator {
                         valAtual4,
                         deficit4,
                         folgaDeTeto4,
-                        relativeDeficit4
+                        relativeDeficit4,
+                        grahamEval,
+                        bonusApplied,
+                        appliedMultiplier,
+                        priorityScore4
                 ));
             }
         }
 
         eligibleCandidates.sort((c1, c2) -> {
-            // 1. Maior defasagem relativa desc
-            int cmp = c2.relativeDeficit().compareTo(c1.relativeDeficit());
+            // 1. Maior score de prioridade S desc (escala 4)
+            int cmp = c2.priorityScore().compareTo(c1.priorityScore());
             if (cmp != 0) return cmp;
 
             // 2. Maior nota de qualidade desc
@@ -139,8 +197,8 @@ public class ContributionGpsSimulator {
             if (cmp != 0) return cmp;
 
             // 3. Maior margem de Graham desc (nulo = menor)
-            BigDecimal m1 = c1.position().grahamMarginPct();
-            BigDecimal m2 = c2.position().grahamMarginPct();
+            BigDecimal m1 = c1.grahamEvaluation().marginOfSafetyPct();
+            BigDecimal m2 = c2.grahamEvaluation().marginOfSafetyPct();
             if (m1 != null && m2 != null) {
                 cmp = m2.compareTo(m1);
                 if (cmp != 0) return cmp;
@@ -217,6 +275,12 @@ public class ContributionGpsSimulator {
                     .preContributionPct(prePct)
                     .postContributionPct(postPct)
                     .deficit(candidate.deficit().setScale(OUTPUT_SCALE, ROUNDING))
+                    .grahamBonusApplied(candidate.grahamBonusApplied())
+                    .grahamMultiplier(candidate.grahamMultiplier().setScale(OUTPUT_SCALE, ROUNDING))
+                    .intrinsicValue(candidate.grahamEvaluation().intrinsicValue())
+                    .grahamMarginPct(candidate.grahamEvaluation().marginOfSafetyPct())
+                    .grahamStatus(candidate.grahamEvaluation().status())
+                    .priorityScore(candidate.priorityScore())
                     .build());
         }
 
@@ -308,7 +372,8 @@ public class ContributionGpsSimulator {
     private void validateInputs(
             BigDecimal amount,
             CerradoAllocationResult cerradoResult,
-            List<GpsPosition> positions
+            List<GpsPosition> positions,
+            BigDecimal grahamMultiplier
     ) {
         if (amount == null) {
             throw new GpsValidationException("Valor do aporte não pode ser nulo.");
@@ -325,6 +390,12 @@ public class ContributionGpsSimulator {
         if (positions == null) {
             throw new GpsValidationException("Lista de posições não pode ser nula.");
         }
+        if (grahamMultiplier == null) {
+            throw new GpsValidationException("Multiplicador de Graham não pode ser nulo.");
+        }
+        if (grahamMultiplier.compareTo(BigDecimal.ONE) < 0) {
+            throw new GpsValidationException("Multiplicador de Graham deve ser no mínimo 1.00 (recebido: " + grahamMultiplier + ").");
+        }
     }
 
     private record Candidate(
@@ -334,7 +405,11 @@ public class ContributionGpsSimulator {
             BigDecimal currentValue,
             BigDecimal deficit,
             BigDecimal folgaDeTeto,
-            BigDecimal relativeDeficit
+            BigDecimal relativeDeficit,
+            GrahamEvaluation grahamEvaluation,
+            boolean grahamBonusApplied,
+            BigDecimal grahamMultiplier,
+            BigDecimal priorityScore
     ) {
     }
 }

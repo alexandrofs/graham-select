@@ -167,15 +167,15 @@ class ContributionGpsSimulatorTest {
         );
 
         List<GpsPosition> positions = List.of(
-                GpsPosition.builder().ticker("C1").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(null).build(),
-                GpsPosition.builder().ticker("C2").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(new BigDecimal("25.00")).build(),
-                GpsPosition.builder().ticker("C3").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(new BigDecimal("15.00")).build(),
-                GpsPosition.builder().ticker("C4").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(null).build(),
-                GpsPosition.builder().ticker("BBB").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(null).build(),
-                GpsPosition.builder().ticker("CCC").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).grahamMarginPct(null).build()
+                GpsPosition.builder().ticker("C1").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).build(),
+                GpsPosition.builder().ticker("C2").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).lpa(new BigDecimal("2.00")).vpa(new BigDecimal("5.00")).build(),
+                GpsPosition.builder().ticker("C3").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).lpa(new BigDecimal("2.00")).vpa(new BigDecimal("4.00")).build(),
+                GpsPosition.builder().ticker("C4").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).build(),
+                GpsPosition.builder().ticker("BBB").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).build(),
+                GpsPosition.builder().ticker("CCC").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).build()
         );
 
-        ContributionGpsResult result = simulator.simulate(new BigDecimal("1000.00"), cerrado, positions);
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("1000.00"), cerrado, positions, new BigDecimal("1.00"));
 
         // Ordem esperada:
         // 1. C1 (maior nota: 10 vs 9)
@@ -558,6 +558,323 @@ class ContributionGpsSimulatorTest {
         assertThat(result.lines()).extracting(ContributionGpsLine::ticker).containsExactly("WEGE3");
 
         assertBalancesSumExact(result, new BigDecimal("500.00"));
+    }
+
+    @Test
+    @DisplayName("Cenário 11: Ação BR elegível com margem positiva recebe bônus Graham (1.30x) e explicabilidade completa")
+    void shouldApplyGrahamBonusForEligibleStockWithPositiveMargin() {
+        // LPA=6, VPA=40 -> VI=73.48. Preço=45 -> Margem = 38.76% (positiva).
+        // Alvo 1000, atual 500 -> déficit 500. Defasagem = 500 / 1000 = 0.5000.
+        // Score S = 0.5000 * 1.30 = 0.6500.
+        CerradoAssetAllocation bbas3 = CerradoAssetAllocation.builder()
+                .ticker("BBAS3")
+                .macroClass(MacroClass.ACOES_BR)
+                .subClass(CerradoSubClass.EQUITY_DEFENSIVE)
+                .qualityGrade(9)
+                .effectiveTargetPct(new BigDecimal("100.00"))
+                .build();
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(bbas3)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("BBAS3")
+                        .currentValue(new BigDecimal("500.00"))
+                        .unitPrice(new BigDecimal("45.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("6.00"))
+                        .vpa(new BigDecimal("40.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("500.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(1);
+        ContributionGpsLine line = result.lines().get(0);
+        assertThat(line.ticker()).isEqualTo("BBAS3");
+        assertThat(line.grahamBonusApplied()).isTrue();
+        assertThat(line.grahamMultiplier()).isEqualByComparingTo("1.30");
+        assertThat(line.intrinsicValue()).isEqualByComparingTo("73.48");
+        assertThat(line.grahamMarginPct()).isEqualByComparingTo("38.76");
+        assertThat(line.grahamStatus()).isNull();
+        assertThat(line.priorityScore()).isEqualByComparingTo("0.6500");
+    }
+
+    @Test
+    @DisplayName("Cenário 12: Inversão por bônus - Ação com menor defasagem mas com bônus Graham supera ação com maior defasagem sem bônus")
+    void shouldInvertPriorityOrderByGrahamBonus() {
+        // P_atual = 550 (A: 250, B: 300). Aporte X = 450. P_projetado = 1000.
+        // Ativo A: meta 50% -> alvo 500, déficit 250. Defasagem = 250 / 500 = 0.5000. Sem bônus -> S = 0.5000.
+        // Ativo B: meta 50% -> alvo 500, déficit 200. Defasagem = 200 / 500 = 0.4000. Com bônus 1.30x -> S = 0.4000 * 1.30 = 0.5200.
+        // B (S=0.5200) supera A (S=0.5000) e deve ser alocado primeiro!
+        CerradoAssetAllocation assetA = asset("ASSET_A", 8, new BigDecimal("50.00"));
+        CerradoAssetAllocation assetB = asset("ASSET_B", 8, new BigDecimal("50.00"));
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(assetA, assetB)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("ASSET_A")
+                        .currentValue(new BigDecimal("250.00"))
+                        .unitPrice(new BigDecimal("25.00"))
+                        .quotedOnExchange(true)
+                        .lpa(null) // sem Graham -> S = 0.5000
+                        .vpa(null)
+                        .build(),
+                GpsPosition.builder()
+                        .ticker("ASSET_B")
+                        .currentValue(new BigDecimal("300.00"))
+                        .unitPrice(new BigDecimal("45.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("6.00")) // VI=73.48, preço 45 -> margem positiva 38.76% -> S = 0.5200
+                        .vpa(new BigDecimal("40.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("450.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(2);
+        // B vem antes de A devido ao bônus
+        assertThat(result.lines().get(0).ticker()).isEqualTo("ASSET_B");
+        assertThat(result.lines().get(0).priorityScore()).isEqualByComparingTo("0.5200");
+        assertThat(result.lines().get(0).grahamBonusApplied()).isTrue();
+
+        assertThat(result.lines().get(1).ticker()).isEqualTo("ASSET_A");
+        assertThat(result.lines().get(1).priorityScore()).isEqualByComparingTo("0.5000");
+        assertThat(result.lines().get(1).grahamBonusApplied()).isFalse();
+
+        assertBalancesSumExact(result, new BigDecimal("450.00"));
+    }
+
+    @Test
+    @DisplayName("Cenário 13: Teto Máximo de Risco saturado com bônus de Graham nunca é violado e excedente transborda")
+    void shouldCapAllocationAtRiskCeilingEvenWithGrahamBonus() {
+        // P_atual = 0, aporte X = 1000, P_projetado = 1000.
+        // Ativo com meta 20% -> alvo = 200, déficit = 200.
+        // Teto de risco = 10% -> teto = 100. Folga = 100.
+        // Margem positiva (LPA=6, VPA=40, Preço=25) -> Bônus aplicado.
+        // Alocação máxima = folga de teto = 100 (4 cotas de 25).
+        // Restante do déficit bloqueado (100) vai para unallocatedRiskProtectedBalance.
+        CerradoAssetAllocation cappedStock = CerradoAssetAllocation.builder()
+                .ticker("CAPPED_GRAHAM")
+                .macroClass(MacroClass.ACOES_BR)
+                .subClass(CerradoSubClass.EQUITY_DEFENSIVE)
+                .qualityGrade(10)
+                .ceilingApplied(true)
+                .riskCeilingPct(new BigDecimal("10.00"))
+                .effectiveTargetPct(new BigDecimal("20.00"))
+                .build();
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(cappedStock)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("20.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("CAPPED_GRAHAM")
+                        .currentValue(BigDecimal.ZERO)
+                        .unitPrice(new BigDecimal("25.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("6.00"))
+                        .vpa(new BigDecimal("40.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("1000.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(1);
+        ContributionGpsLine line = result.lines().get(0);
+        assertThat(line.grahamBonusApplied()).isTrue();
+        assertThat(line.allocatedAmount()).isEqualByComparingTo("100.00");
+        assertThat(result.unallocatedRiskProtectedBalance()).isEqualByComparingTo("100.00");
+        assertThat(result.residualChangeBalance()).isEqualByComparingTo("800.00");
+
+        assertBalancesSumExact(result, new BigDecimal("1000.00"));
+    }
+
+    @Test
+    @DisplayName("Cenário 14: LPA ou VPA <= 0 registra status N/A (LPA/VPA <= 0), sem bônus (1.00x) e prioriza só pelo Cerrado")
+    void shouldRecordNaStatusAndNoBonusWhenLpaOrVpaIsNonPositive() {
+        CerradoAssetAllocation negStock = asset("LOSS3", 8, new BigDecimal("100.00"));
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(negStock)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("LOSS3")
+                        .currentValue(BigDecimal.ZERO)
+                        .unitPrice(new BigDecimal("20.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("-1.50")) // Prejuízo
+                        .vpa(new BigDecimal("10.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("200.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(1);
+        ContributionGpsLine line = result.lines().get(0);
+        assertThat(line.grahamBonusApplied()).isFalse();
+        assertThat(line.grahamMultiplier()).isEqualByComparingTo("1.00");
+        assertThat(line.grahamStatus()).isEqualTo("N/A (LPA/VPA <= 0)");
+        assertThat(line.intrinsicValue()).isNull();
+        assertThat(line.grahamMarginPct()).isNull();
+        assertThat(line.priorityScore()).isEqualByComparingTo("1.0000"); // defasagem 1.0000 * 1.00
+    }
+
+    @Test
+    @DisplayName("Cenário 15: Fora de Ações BR (FII com LPA/VPA válidos) não recebe bônus de Graham (1.00x)")
+    void shouldNotApplyGrahamBonusToNonAcoesBr() {
+        CerradoAssetAllocation fii = CerradoAssetAllocation.builder()
+                .ticker("HGLG11")
+                .macroClass(MacroClass.FIIS)
+                .subClass(CerradoSubClass.FII_BRICK)
+                .qualityGrade(9)
+                .effectiveTargetPct(new BigDecimal("100.00"))
+                .build();
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.FIIS, List.of(fii)),
+                Map.of(MacroClass.FIIS, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("HGLG11")
+                        .currentValue(BigDecimal.ZERO)
+                        .unitPrice(new BigDecimal("45.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("6.00"))
+                        .vpa(new BigDecimal("40.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("500.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(1);
+        ContributionGpsLine line = result.lines().get(0);
+        assertThat(line.grahamBonusApplied()).isFalse();
+        assertThat(line.grahamMultiplier()).isEqualByComparingTo("1.00");
+        assertThat(line.intrinsicValue()).isNull();
+        assertThat(line.grahamMarginPct()).isNull();
+    }
+
+    @Test
+    @DisplayName("Cenário 16: Preço >= VI resulta em margem negativa/zero e sem bônus Graham (1.00x)")
+    void shouldNotApplyBonusWhenPriceExceedsIntrinsicValue() {
+        // LPA=1.5, VPA=4 -> VI=11.62. Preço=50 -> Margem negativa
+        CerradoAssetAllocation expStock = asset("EXP3", 8, new BigDecimal("100.00"));
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(expStock)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("EXP3")
+                        .currentValue(BigDecimal.ZERO)
+                        .unitPrice(new BigDecimal("50.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("1.50"))
+                        .vpa(new BigDecimal("4.00"))
+                        .build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("500.00"), cerrado, positions);
+
+        assertThat(result.lines()).hasSize(1);
+        ContributionGpsLine line = result.lines().get(0);
+        assertThat(line.grahamBonusApplied()).isFalse();
+        assertThat(line.grahamMultiplier()).isEqualByComparingTo("1.00");
+        assertThat(line.intrinsicValue()).isEqualByComparingTo("11.62");
+        assertThat(line.grahamMarginPct()).isLessThan(BigDecimal.ZERO);
+        assertThat(line.grahamStatus()).isNull();
+    }
+
+    @Test
+    @DisplayName("Cenário 17: Multiplicador parametrizável - 1.00 desativa o bônus e valores customizados (1.50x) são aceitos")
+    void shouldSupportCustomMultiplierAndDisableWhenOne() {
+        CerradoAssetAllocation stock = asset("VALE3", 9, new BigDecimal("100.00"));
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(stock)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder()
+                        .ticker("VALE3")
+                        .currentValue(BigDecimal.ZERO)
+                        .unitPrice(new BigDecimal("45.00"))
+                        .quotedOnExchange(true)
+                        .lpa(new BigDecimal("6.00"))
+                        .vpa(new BigDecimal("40.00"))
+                        .build()
+        );
+
+        // Com multiplicador 1.00 -> desativa bônus
+        ContributionGpsResult res1 = simulator.simulate(new BigDecimal("500.00"), cerrado, positions, new BigDecimal("1.00"));
+        assertThat(res1.lines().get(0).grahamBonusApplied()).isFalse();
+        assertThat(res1.lines().get(0).grahamMultiplier()).isEqualByComparingTo("1.00");
+        assertThat(res1.lines().get(0).priorityScore()).isEqualByComparingTo("1.0000");
+
+        // Com multiplicador customizado 1.50 -> aplica 1.50x
+        ContributionGpsResult res15 = simulator.simulate(new BigDecimal("500.00"), cerrado, positions, new BigDecimal("1.50"));
+        assertThat(res15.lines().get(0).grahamBonusApplied()).isTrue();
+        assertThat(res15.lines().get(0).grahamMultiplier()).isEqualByComparingTo("1.50");
+        assertThat(res15.lines().get(0).priorityScore()).isEqualByComparingTo("1.5000");
+    }
+
+    @Test
+    @DisplayName("Cenário 18: Rejeitar multiplicador de Graham inválido (nulo ou < 1.00) com GpsValidationException")
+    void shouldRejectInvalidGrahamMultiplier() {
+        CerradoAllocationResult validCerrado = buildCerradoResult(Map.of(), Map.of());
+        List<GpsPosition> validPositions = List.of();
+
+        assertThatThrownBy(() -> simulator.simulate(new BigDecimal("100.00"), validCerrado, validPositions, null))
+                .isInstanceOf(GpsValidationException.class)
+                .hasMessageContaining("nulo");
+
+        assertThatThrownBy(() -> simulator.simulate(new BigDecimal("100.00"), validCerrado, validPositions, new BigDecimal("0.99")))
+                .isInstanceOf(GpsValidationException.class)
+                .hasMessageContaining("no mínimo 1.00");
+
+        assertThatThrownBy(() -> simulator.simulate(new BigDecimal("100.00"), validCerrado, validPositions, new BigDecimal("-1.30")))
+                .isInstanceOf(GpsValidationException.class)
+                .hasMessageContaining("no mínimo 1.00");
+    }
+
+    @Test
+    @DisplayName("Cenário 19: Desempate determinístico com bônus de Graham ativo (scores iguais -> Nota -> Margem -> Déficit -> Ticker)")
+    void shouldBreakTiesStrictlyWhenGrahamBonusApplied() {
+        // Dois ativos com mesma defasagem 1.0000 e ambos com bônus Graham 1.30x (Score S = 1.3000):
+        // S1: Nota 9, Margem maior (LPA=2, VPA=5 -> Margem 33.33%)
+        // S2: Nota 9, Margem menor (LPA=2, VPA=4 -> Margem 25.48%)
+        CerradoAssetAllocation s1 = asset("S1", 9, new BigDecimal("50.00"));
+        CerradoAssetAllocation s2 = asset("S2", 9, new BigDecimal("50.00"));
+
+        CerradoAllocationResult cerrado = buildCerradoResult(
+                Map.of(MacroClass.ACOES_BR, List.of(s1, s2)),
+                Map.of(MacroClass.ACOES_BR, new BigDecimal("100.00"))
+        );
+
+        List<GpsPosition> positions = List.of(
+                GpsPosition.builder().ticker("S1").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).lpa(new BigDecimal("2.00")).vpa(new BigDecimal("5.00")).build(),
+                GpsPosition.builder().ticker("S2").currentValue(BigDecimal.ZERO).unitPrice(new BigDecimal("10.00")).quotedOnExchange(true).lpa(new BigDecimal("2.00")).vpa(new BigDecimal("4.00")).build()
+        );
+
+        ContributionGpsResult result = simulator.simulate(new BigDecimal("500.00"), cerrado, positions);
+
+        assertThat(result.lines()).extracting(ContributionGpsLine::ticker).containsExactly("S1", "S2");
     }
 
     private static void assertBalancesSumExact(ContributionGpsResult result, BigDecimal expectedAmount) {
