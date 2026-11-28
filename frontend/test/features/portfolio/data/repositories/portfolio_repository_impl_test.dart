@@ -5,8 +5,8 @@ import 'package:frontend/src/features/portfolio/data/datasources/portfolio_remot
 import 'package:frontend/src/features/portfolio/data/models/custody_position_model.dart';
 import 'package:frontend/src/features/portfolio/data/models/monthly_evolution_model.dart';
 import 'package:frontend/src/features/portfolio/data/models/portfolio_summary_model.dart';
+import 'package:frontend/src/core/api/api_client.dart';
 import 'package:frontend/src/features/portfolio/data/repositories/portfolio_repository_impl.dart';
-import 'package:http/http.dart' as http;
 
 class MockAuthRepository implements AuthRepository {
   String? persistedToken = 'token-123';
@@ -42,11 +42,8 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 }
 
-class FakeHttpClient extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    throw UnimplementedError();
-  }
+class FakeApiClient extends ApiClient {
+  FakeApiClient() : super(baseUrl: 'http://localhost:8080');
 }
 
 class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
@@ -61,7 +58,7 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
   String? capturedToken;
   String? capturedTagId;
 
-  MockPortfolioRemoteDataSource() : super(client: FakeHttpClient());
+  MockPortfolioRemoteDataSource() : super(apiClient: FakeApiClient());
 
   @override
   Future<PortfolioSummaryModel> getSummary({String? token, String? tagId}) async {

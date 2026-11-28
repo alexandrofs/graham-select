@@ -149,7 +149,7 @@ action_items:
     action: "Adicionar interceptor X-Correlation-ID no ApiClient (api_client.dart)
       com teste unitario e alinhar PortfolioRemoteDataSource"
     owner: "Amelia (Senior Software Engineer)"
-    status: open
+    status: done
     ref: "docs/bmad/implementation-artifacts/epic-2-retro-2026-11-28.md"
   - id: "epic-2-retro-item-12-criar-historia-dedicada-para-os-itens-mu"
     epic: 2
