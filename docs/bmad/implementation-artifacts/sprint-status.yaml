@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: '2026-06-13'
-last_updated: 11-28-2026 17:35
+last_updated: 11-28-2026 18:49
 project: graham-select
 project_key: NOKEY
 tracking_system: file-system
@@ -56,7 +56,7 @@ development_status:
   3-3-api-rest-para-gestão-de-metas-de-macro-classes-e-templates-d: done
   3-4-interface-do-diagrama-do-cerrado-seletor-de-templates-e-trav: done
   3-5-gestão-visual-de-notas-de-qualidade-slider-48dp-assistente-d: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
 
   epic-4: in-progress
   4-1-motor-stateless-do-gps-de-aporte-com-regra-de-transbordament: done
@@ -156,7 +156,7 @@ action_items:
     action: "Criar historia dedicada para os itens Multi-CPF fatiados da Story 2.5
       (MultiCpfSelector, badge Free/Pro, LGPD Art. 14 e AccountDeletionIT)"
     owner: "John (Product Manager) / Winston (System Architect)"
-    status: open
+    status: done
     ref: "docs/bmad/implementation-artifacts/epic-2-retro-2026-11-28.md"
   - id: "epic-2-retro-item-13-executar-smoke-test-em-build-android-e-i"
     epic: 2
