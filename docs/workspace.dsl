@@ -75,11 +75,17 @@ workspace {
                     technology "Java Service, Spring JDBC, JPA"
                     founderQuotaService -> database "Decrementa atomicamente tb_founder_quota e consulta vagas restantes"
                 }
+                cerradoService = component "Cerrado Strategy Service" {
+                    description "Gerencia templates, metas de Macro Classes e notas de qualidade (1-10) com cálculo de teto de risco e quarentena via CerradoAllocationEngine"
+                    technology "Java Service, Spring Data JPA"
+                    cerradoService -> database "Lê e grava tb_cerrado_preferences, tb_cerrado_asset_grade e invalida tb_ai_diagnostic_cache"
+                }
                 apiController -> geradorEventosService 
                 apiController -> rankCompaniesService
                 apiController -> whatsappNotificationsService "Expõe endpoints /api/v1/notifications/whatsapp/*"
                 apiController -> webPushNotificationsService "Expõe endpoints /api/v1/notifications/web-push/*"
                 apiController -> founderQuotaService "Expõe GET /api/v1/founders/slots e aloca vagas Founders no onboarding OAuth2"
+                apiController -> cerradoService "Expõe endpoints /api/v1/cerrado/templates, /api/v1/cerrado/preferences e /api/v1/cerrado/grades"
                 geradorEventosService -> producerService
                 producerService -> kafka "Publica evento de dados de empresas"
             }

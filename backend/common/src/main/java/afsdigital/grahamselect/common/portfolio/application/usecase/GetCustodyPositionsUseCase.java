@@ -249,6 +249,41 @@ public class GetCustodyPositionsUseCase {
                 .toList();
     }
 
+    public static boolean isDiversifiedBroadEtf(String ticker) {
+        String normalized = PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        return INTERNATIONAL_ETF_TICKERS.contains(normalized)
+                || BRAZILIAN_EQUITY_ETF_TICKERS.contains(normalized)
+                || FIXED_INCOME_ETF_TICKERS.contains(normalized);
+    }
+
+    public static boolean isCryptoTicker(String ticker) {
+        String normalized = PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        return CRYPTO_TICKERS.contains(normalized)
+                || normalized.endsWith("-USD")
+                || normalized.endsWith("-BRL");
+    }
+
+    public static boolean isInternationalEtfTicker(String ticker) {
+        String normalized = PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
+        return !normalized.isEmpty() && INTERNATIONAL_ETF_TICKERS.contains(normalized);
+    }
+
+    public static boolean isBrazilianEquityEtfTicker(String ticker) {
+        String normalized = PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
+        return !normalized.isEmpty() && BRAZILIAN_EQUITY_ETF_TICKERS.contains(normalized);
+    }
+
+    public static boolean isFixedIncomeEtfTicker(String ticker) {
+        String normalized = PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
+        return !normalized.isEmpty() && FIXED_INCOME_ETF_TICKERS.contains(normalized);
+    }
+
     private String stripFractionalSuffix(String ticker) {
         return PortfolioTagFilterSupport.stripFractionalSuffix(ticker);
     }

@@ -1,3 +1,4 @@
+import '../../domain/entities/cerrado_asset_grade.dart';
 import '../../domain/entities/cerrado_macro_class.dart';
 import '../../domain/entities/cerrado_preferences.dart';
 import '../../domain/entities/cerrado_template.dart';
@@ -30,5 +31,15 @@ class CerradoDiagramRepositoryImpl implements CerradoDiagramRepository {
       grahamMultiplier: grahamMultiplier,
       grahamFilterEnabled: grahamFilterEnabled,
     );
+  }
+
+  @override
+  Future<CerradoGradesSnapshot> getGrades() {
+    return remoteDataSource.fetchGrades();
+  }
+
+  @override
+  Future<CerradoGradesSnapshot> saveGrades(List<CerradoAssetGradeItem> items) {
+    return remoteDataSource.saveGrades(items);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/entities/cerrado_asset_grade.dart';
 import '../../domain/entities/cerrado_macro_class.dart';
 import '../../domain/entities/cerrado_preferences.dart';
 import '../../domain/entities/cerrado_template.dart';
@@ -24,7 +25,16 @@ class CerradoDiagramProvider extends ChangeNotifier {
   String? _errorMessage;
   String? _saveErrorMessage;
   String? _saveSuccessMessage;
+  CerradoGradesSnapshot? _gradesSnapshot;
+  List<CerradoAssetGradeItem> _gradeItems = const <CerradoAssetGradeItem>[];
+  Map<String, int> _savedGradesByTicker = const <String, int>{};
+  bool _isSavingGrades = false;
+  bool _gradesReadOnlyUpgradeRequired = false;
+  String? _gradesErrorMessage;
+  String? _gradesSaveErrorMessage;
+  String? _gradesSaveSuccessMessage;
   int _loadGeneration = 0;
+  int _gradesGeneration = 0;
   int _inputSyncVersion = 0;
 
   CerradoDiagramStatus get status => _status;
@@ -38,6 +48,27 @@ class CerradoDiagramProvider extends ChangeNotifier {
   String? get saveErrorMessage => _saveErrorMessage;
   String? get saveSuccessMessage => _saveSuccessMessage;
   int get inputSyncVersion => _inputSyncVersion;
+  CerradoGradesSnapshot? get gradesSnapshot => _gradesSnapshot;
+  List<CerradoAssetGradeItem> get gradeItems => List.unmodifiable(_gradeItems);
+  bool get isSavingGrades => _isSavingGrades;
+  bool get gradesReadOnlyUpgradeRequired => _gradesReadOnlyUpgradeRequired;
+  String? get gradesErrorMessage => _gradesErrorMessage;
+  String? get gradesSaveErrorMessage => _gradesSaveErrorMessage;
+  String? get gradesSaveSuccessMessage => _gradesSaveSuccessMessage;
+  bool get hasPreferencesForGrades =>
+      _gradesSnapshot?.hasPreferences ?? (_savedPreferences != null);
+  bool get hasUnsavedGradeChanges => _gradeItems.any(
+    (item) => _savedGradesByTicker[item.ticker] != item.qualityGrade,
+  );
+  Set<String> get dirtyGradeTickers => _gradeItems
+      .where((item) => _savedGradesByTicker[item.ticker] != item.qualityGrade)
+      .map((item) => item.ticker)
+      .toSet();
+  bool get canSaveGrades =>
+      _status == CerradoDiagramStatus.loaded &&
+      !_isSavingGrades &&
+      !_gradesReadOnlyUpgradeRequired &&
+      _gradeItems.isNotEmpty;
 
   CerradoTargetValidationResult get validation =>
       CerradoTargetValidator.validateAll(_parsedBps);
@@ -61,6 +92,7 @@ class CerradoDiagramProvider extends ChangeNotifier {
 
   Future<void> load({bool silent = false}) async {
     final requestGeneration = ++_loadGeneration;
+    _gradesGeneration++;
     if (!silent) {
       _status = CerradoDiagramStatus.loading;
       _errorMessage = null;
@@ -68,9 +100,20 @@ class CerradoDiagramProvider extends ChangeNotifier {
     }
 
     try {
+      String? gradesLoadError;
       final results = await Future.wait<Object?>(<Future<Object?>>[
         repository.getTemplates(),
         repository.getPreferences(),
+        repository
+            .getGrades()
+            .then<CerradoGradesSnapshot?>((snapshot) => snapshot)
+            .catchError((Object e, StackTrace stackTrace) {
+              debugPrint(
+                '[CerradoDiagramProvider] ERROR on load getGrades: $e\n$stackTrace',
+              );
+              gradesLoadError = _formatExceptionMessage(e);
+              return null;
+            }),
       ]);
 
       if (_disposed || requestGeneration != _loadGeneration) {
@@ -79,6 +122,7 @@ class CerradoDiagramProvider extends ChangeNotifier {
 
       final catalog = results[0]! as CerradoTemplatesCatalog;
       final preferences = results[1] as CerradoPreferences?;
+      final gradesSnapshot = results[2] as CerradoGradesSnapshot?;
 
       _catalog = catalog;
       _savedPreferences = preferences;
@@ -93,6 +137,13 @@ class CerradoDiagramProvider extends ChangeNotifier {
         _rawInputs = _emptyRawInputs();
         _parsedBps = _zeroParsedBps();
         _inputSyncVersion++;
+      }
+
+      if (gradesSnapshot != null) {
+        _applyGradesSnapshot(gradesSnapshot);
+        _gradesErrorMessage = null;
+      } else {
+        _gradesErrorMessage = gradesLoadError;
       }
 
       _status = CerradoDiagramStatus.loaded;
@@ -161,6 +212,10 @@ class CerradoDiagramProvider extends ChangeNotifier {
       _isSaving = false;
       _saveSuccessMessage = 'Metas do Diagrama do Cerrado salvas com sucesso.';
       _safeNotify();
+      if (!hasUnsavedGradeChanges) {
+        final gradesGen = _gradesGeneration;
+        await _reloadGradesOnly(requestGeneration, gradesGen);
+      }
       return true;
     } catch (e, stackTrace) {
       if (_disposed || requestGeneration != _loadGeneration) {
@@ -176,8 +231,92 @@ class CerradoDiagramProvider extends ChangeNotifier {
     }
   }
 
+  void updateAssetGrade(String ticker, int newGrade) {
+    final clamped = newGrade.clamp(1, 10);
+    final index = _gradeItems.indexWhere((item) => item.ticker == ticker);
+    if (index < 0) {
+      return;
+    }
+
+    final current = _gradeItems[index];
+    final quarantined = clamped <= 4 || current.quarantineCorporateEvent;
+    final double? nextCeiling;
+    if (current.ceilingExempt) {
+      nextCeiling = null;
+    } else if (quarantined) {
+      nextCeiling = 0.0;
+    } else if (clamped >= 8) {
+      nextCeiling = 10.0;
+    } else {
+      nextCeiling = 6.0;
+    }
+
+    final updated = List<CerradoAssetGradeItem>.from(_gradeItems);
+    updated[index] = current.copyWith(
+      qualityGrade: clamped,
+      riskCeilingPct: nextCeiling,
+      clearRiskCeilingPct: current.ceilingExempt,
+      quarantined: quarantined,
+    );
+
+    _gradeItems = updated;
+    _gradesSaveErrorMessage = null;
+    _gradesSaveSuccessMessage = null;
+    _safeNotify();
+  }
+
+  Future<bool> saveGrades() async {
+    if (!canSaveGrades) {
+      return false;
+    }
+
+    final requestGeneration = _loadGeneration;
+    final gradesGeneration = ++_gradesGeneration;
+    _isSavingGrades = true;
+    _gradesSaveErrorMessage = null;
+    _gradesSaveSuccessMessage = null;
+    _safeNotify();
+
+    try {
+      final savedSnapshot = await repository.saveGrades(_gradeItems);
+      if (_disposed ||
+          requestGeneration != _loadGeneration ||
+          gradesGeneration != _gradesGeneration) {
+        return false;
+      }
+
+      _applyGradesSnapshot(savedSnapshot);
+      _isSavingGrades = false;
+      _gradesErrorMessage = null;
+      _gradesSaveSuccessMessage = 'Notas de qualidade salvas com sucesso.';
+      _safeNotify();
+      return true;
+    } on CerradoUpgradeRequiredException catch (e) {
+      if (_disposed || requestGeneration != _loadGeneration) {
+        return false;
+      }
+      _isSavingGrades = false;
+      _gradesReadOnlyUpgradeRequired = true;
+      _gradesSaveErrorMessage = e.message;
+      _safeNotify();
+      return false;
+    } catch (e, stackTrace) {
+      if (_disposed || requestGeneration != _loadGeneration) {
+        return false;
+      }
+      debugPrint(
+        '[CerradoDiagramProvider] ERROR on saveGrades: $e\n$stackTrace',
+      );
+      _isSavingGrades = false;
+      _gradesSaveErrorMessage = _formatExceptionMessage(e);
+      _safeNotify();
+      return false;
+    }
+  }
+
   void reset() {
     _loadGeneration++;
+    _gradesGeneration++;
     final hadState =
         _status != CerradoDiagramStatus.initial ||
         _catalog != null ||
@@ -186,7 +325,14 @@ class CerradoDiagramProvider extends ChangeNotifier {
         _isSaving ||
         _errorMessage != null ||
         _saveErrorMessage != null ||
-        _saveSuccessMessage != null;
+        _saveSuccessMessage != null ||
+        _gradesSnapshot != null ||
+        _gradeItems.isNotEmpty ||
+        _isSavingGrades ||
+        _gradesReadOnlyUpgradeRequired ||
+        _gradesErrorMessage != null ||
+        _gradesSaveErrorMessage != null ||
+        _gradesSaveSuccessMessage != null;
 
     _status = CerradoDiagramStatus.initial;
     _catalog = null;
@@ -198,6 +344,14 @@ class CerradoDiagramProvider extends ChangeNotifier {
     _errorMessage = null;
     _saveErrorMessage = null;
     _saveSuccessMessage = null;
+    _gradesSnapshot = null;
+    _gradeItems = const <CerradoAssetGradeItem>[];
+    _savedGradesByTicker = const <String, int>{};
+    _isSavingGrades = false;
+    _gradesReadOnlyUpgradeRequired = false;
+    _gradesErrorMessage = null;
+    _gradesSaveErrorMessage = null;
+    _gradesSaveSuccessMessage = null;
     _inputSyncVersion++;
 
     if (hadState) {
@@ -229,6 +383,36 @@ class CerradoDiagramProvider extends ChangeNotifier {
         macroClass: targetsBps[macroClass] ?? 0,
     };
     _inputSyncVersion++;
+  }
+
+  void _applyGradesSnapshot(CerradoGradesSnapshot snapshot) {
+    _gradesSnapshot = snapshot;
+    _gradeItems = List<CerradoAssetGradeItem>.from(snapshot.items);
+    _savedGradesByTicker = <String, int>{
+      for (final item in snapshot.items) item.ticker: item.qualityGrade,
+    };
+  }
+
+  Future<void> _reloadGradesOnly(
+    int requestGeneration,
+    int gradesGeneration,
+  ) async {
+    try {
+      final snapshot = await repository.getGrades();
+      if (_disposed ||
+          requestGeneration != _loadGeneration ||
+          gradesGeneration != _gradesGeneration ||
+          hasUnsavedGradeChanges) {
+        return;
+      }
+      _applyGradesSnapshot(snapshot);
+      _gradesErrorMessage = null;
+      _safeNotify();
+    } catch (e, stackTrace) {
+      debugPrint(
+        '[CerradoDiagramProvider] WARN failed to refresh grades after preferences save: $e\n$stackTrace',
+      );
+    }
   }
 
   String _formatExceptionMessage(Object error) {
