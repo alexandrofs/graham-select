@@ -80,6 +80,15 @@ workspace {
                     technology "Java Service, Spring Data JPA"
                     cerradoService -> database "Lê e grava tb_cerrado_preferences, tb_cerrado_asset_grade e invalida tb_ai_diagnostic_cache"
                 }
+                grahamValuationEngine = component "Graham Valuation Engine" {
+                    description "Serviço de domínio puro para cálculo de Valor Intrínseco e Margem de Segurança de Graham integrado ao GPS de Aporte"
+                    technology "Java Domain Service"
+                }
+                contributionGpsSimulator = component "Contribution GPS Simulator" {
+                    description "Simulador stateless de aportes com priorização por defasagem relativa, cotas inteiras, transbordamento e multiplicador de Graham"
+                    technology "Java Domain Service"
+                    contributionGpsSimulator -> grahamValuationEngine "Calcula VI e Margem de Segurança para aplicar bônus de prioridade"
+                }
                 apiController -> geradorEventosService 
                 apiController -> rankCompaniesService
                 apiController -> whatsappNotificationsService "Expõe endpoints /api/v1/notifications/whatsapp/*"
