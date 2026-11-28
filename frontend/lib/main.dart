@@ -315,7 +315,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
     });
 
     // Portfolio Feature DI
-    portfolioRemoteDataSource = PortfolioRemoteDataSource(client: httpClient, baseUrl: datasourceBaseUrl);
+    portfolioRemoteDataSource = PortfolioRemoteDataSource(apiClient: effectiveApiClient);
     portfolioRepository = PortfolioRepositoryImpl(portfolioRemoteDataSource, effectiveAuthRepository);
 
     // Allocation Feature DI

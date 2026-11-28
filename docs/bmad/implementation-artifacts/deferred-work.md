@@ -142,3 +142,13 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-10-kafkab3workerit-dlq.md`
   summary: Tratar `broker == null` no `KafkaTradeExtractedConsumer` (ou tornar `trades.broker` nullable/com default) para evitar `SQL Error 23502` capturado como duplicata (`addDuplicate`).
   evidence: Observado na execução de `KafkaB3WorkerIT.shouldProcessFileAndPublishTradeExtractedEvents` antes de adicionar a coluna `corretora` na planilha de teste (`FastExcelB3TradeRowParser` permite `corretora` opcional, mas `13-create-trades-table.yaml` define `broker` como `nullable: false`, disparando `DataIntegrityViolationException` e incrementando `processedRows` de 2 para 4).
+
+- source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
+  summary: Migrar os datasources restantes em `main.dart` (`UploadRemoteDataSource`, `RankingRemoteDataSource`, `GrahamRecommendationRemoteDataSource`) de `http.Client` para `ApiClient` e remover o `httpClient` não fechado em `dispose()`.
+  evidence: Apontado na revisão `blind-hunter` de `spec-epic-2-retro-item-11`; fora do escopo do item 11 que tratou `ApiClient` e `PortfolioRemoteDataSource`.
+- source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
+  summary: Remover o parâmetro obsoleto `token` de `PortfolioRemoteDataSource` e as chamadas redundantes de `authRepository.getPersistedToken()` em `PortfolioRepositoryImpl` (e atualizar `portfolio_repository_impl_test.dart`).
+  evidence: Com `PortfolioRemoteDataSource` migrado para `ApiClient`, o interceptor já injeta `Authorization`; mantido `token` opcional nesta entrega para preservar o contrato testado de `PortfolioRepositoryImpl`.
+- source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
+  summary: Avaliar adição de `Options?` / `CancelToken?` nos atalhos de `ApiClient` (`get`/`post`/`put`/`patch`/`delete`) com regeneração dos mocks `mockito` e timeouts padrão em `BaseOptions`.
+  evidence: Alterar a assinatura de `ApiClient.get` quebra os `MockApiClient` gerados por `mockito` (`home_page_test.mocks.dart` e `profile_repository_test.mocks.dart`), e timeouts globais exigem calibração para endpoints longos (upload B3/IA).

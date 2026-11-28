@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -44,6 +46,22 @@ class ApiClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
 
+          final correlationEntry = options.headers.entries
+              .where((e) => e.key.toLowerCase() == 'x-correlation-id')
+              .firstOrNull;
+          final existingCorrelationId =
+              correlationEntry?.value?.toString().trim();
+          if (correlationEntry != null &&
+              correlationEntry.key != 'X-Correlation-ID') {
+            options.headers.remove(correlationEntry.key);
+          }
+          if (existingCorrelationId != null &&
+              _safeCorrelationId.hasMatch(existingCorrelationId)) {
+            options.headers['X-Correlation-ID'] = existingCorrelationId;
+          } else {
+            options.headers['X-Correlation-ID'] = _generateCorrelationId();
+          }
+
           return handler.next(options);
         },
         onError: (DioException e, handler) {
@@ -54,6 +72,18 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  static final Random _random = Random.secure();
+  static final RegExp _safeCorrelationId = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
+
+  static String _generateCorrelationId() {
+    final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int byte) => byte.toRadixString(16).padLeft(2, '0');
+    final h = bytes.map(hex).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20, 32)}';
   }
 
   // Atalhos para métodos comuns
