@@ -39,6 +39,8 @@ class FamilyProfileRemoteDataSource {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) async {
     try {
       final payload = <String, dynamic>{
@@ -46,6 +48,8 @@ class FamilyProfileRemoteDataSource {
         'name': name,
         if (relationship != null && relationship.trim().isNotEmpty)
           'relationship': relationship.trim(),
+        if (isMinor) 'isMinor': true,
+        if (isMinor) 'legalGuardianConsent': legalGuardianConsent,
       };
       final response = await apiClient.post('/api/v1/family-profiles', data: payload);
       if (response.statusCode == 201 || response.statusCode == 200) {

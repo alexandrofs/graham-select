@@ -19,6 +19,8 @@ class FakeFamilyProfileRepository implements FamilyProfileRepository {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) async {
     if (errorToThrow != null) throw errorToThrow!;
     return FamilyProfileEntity(
@@ -27,6 +29,8 @@ class FakeFamilyProfileRepository implements FamilyProfileRepository {
       cpfMasked: '***.982.247-**',
       relationship: relationship,
       active: true,
+      isMinor: isMinor,
+      legalGuardianConsent: legalGuardianConsent,
     );
   }
 

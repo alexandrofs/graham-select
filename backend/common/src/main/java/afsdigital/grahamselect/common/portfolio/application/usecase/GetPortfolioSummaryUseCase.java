@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.common.portfolio.application.usecase;
 
 import afsdigital.grahamselect.common.domain.entities.Company;
+import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
 import afsdigital.grahamselect.common.portfolio.application.dto.PortfolioSummaryDTO;
 import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
@@ -30,13 +31,14 @@ public class GetPortfolioSummaryUseCase {
     private final StockPricePort stockPricePort;
     private final PortfolioTagPort portfolioTagPort;
     private final AssetTagPort assetTagPort;
+    private final FamilyProfilePort familyProfilePort;
 
     public GetPortfolioSummaryUseCase(
             TradePort tradePort,
             CompanyRepository companyRepository,
             StockPricePort stockPricePort
     ) {
-        this(tradePort, companyRepository, stockPricePort, null, null);
+        this(tradePort, companyRepository, stockPricePort, null, null, null);
     }
 
     public GetPortfolioSummaryUseCase(
@@ -46,23 +48,45 @@ public class GetPortfolioSummaryUseCase {
             PortfolioTagPort portfolioTagPort,
             AssetTagPort assetTagPort
     ) {
+        this(tradePort, companyRepository, stockPricePort, portfolioTagPort, assetTagPort, null);
+    }
+
+    public GetPortfolioSummaryUseCase(
+            TradePort tradePort,
+            CompanyRepository companyRepository,
+            StockPricePort stockPricePort,
+            PortfolioTagPort portfolioTagPort,
+            AssetTagPort assetTagPort,
+            FamilyProfilePort familyProfilePort
+    ) {
         this.tradePort = tradePort;
         this.companyRepository = companyRepository;
         this.stockPricePort = stockPricePort;
         this.portfolioTagPort = portfolioTagPort;
         this.assetTagPort = assetTagPort;
+        this.familyProfilePort = familyProfilePort;
     }
 
     public PortfolioSummaryDTO execute(String userId) {
-        return execute(userId, null);
+        return execute(userId, null, null);
     }
 
     public PortfolioSummaryDTO execute(String userId, UUID tagId) {
+        return execute(userId, tagId, null);
+    }
+
+    public PortfolioSummaryDTO execute(String userId, UUID tagId, UUID profileId) {
+        String profileIdFilter = PortfolioTagFilterSupport.resolveProfileFilter(
+                userId, profileId, familyProfilePort
+        );
         Set<String> allowedTickers = PortfolioTagFilterSupport.resolveAllowedTickers(
                 userId, tagId, portfolioTagPort, assetTagPort
         );
+        List<Trade> profileTrades = PortfolioTagFilterSupport.filterTradesByProfile(
+                tradePort.findAllByUserId(userId), profileIdFilter
+        );
         List<Trade> trades = PortfolioTagFilterSupport.filterTrades(
-                tradePort.findAllByUserId(userId), allowedTickers
+                profileTrades, allowedTickers
         );
 
         Map<String, BigDecimal> positions = new HashMap<>();

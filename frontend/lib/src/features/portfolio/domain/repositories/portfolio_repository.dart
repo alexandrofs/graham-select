@@ -31,12 +31,12 @@ abstract class PortfolioRepository {
 
   Future<void> deleteManualTrade(String id);
 
-  Future<PortfolioSummary> getSummary({String? tagId});
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId});
   Future<({
     List<CustodyPosition> positions,
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId});
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId});
+  })> getCustodyPositions({String? tagId, String? profileId});
+  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId, String? profileId});
 }

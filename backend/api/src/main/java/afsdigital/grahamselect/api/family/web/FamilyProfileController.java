@@ -59,13 +59,16 @@ public class FamilyProfileController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         String masterUserId = jwt.getSubject();
-        log.info("Linking new family profile for masterUserId={}, relationship={}", masterUserId, request.relationship());
+        log.info("Linking new family profile for masterUserId={}, relationship={}, isMinor={}",
+                masterUserId, request.relationship(), Boolean.TRUE.equals(request.isMinor()));
         try {
             FamilyProfile created = linkFamilyProfileUseCase.execute(
                     masterUserId,
                     request.cpf(),
                     request.name(),
-                    request.relationship()
+                    request.relationship(),
+                    Boolean.TRUE.equals(request.isMinor()),
+                    Boolean.TRUE.equals(request.legalGuardianConsent())
             );
             FamilyProfileResponse response = FamilyProfileResponse.from(created);
             log.info("Family profile linked successfully: masterUserId={}, profileId={}", masterUserId, response.id());

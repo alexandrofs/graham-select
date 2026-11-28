@@ -2,6 +2,7 @@ package afsdigital.grahamselect.common.domain.entities;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +11,7 @@ public record ValuationCompletedEvent(
     String userId,
     int recommendationCount,
     List<ExcludedTicker> excludedTickers,
-    String completedAt,
+    OffsetDateTime completedAt,
     UUID eventId,
     UUID tagId
 ) {
@@ -21,7 +22,7 @@ public record ValuationCompletedEvent(
         String userId,
         int recommendationCount,
         List<ExcludedTicker> excludedTickers,
-        String completedAt,
+        OffsetDateTime completedAt,
         UUID eventId
     ) {
         this(userId, recommendationCount, excludedTickers, completedAt, eventId, null);

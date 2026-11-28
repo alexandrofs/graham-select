@@ -81,5 +81,7 @@ databaseChangeLog:
       file: db/changelog/41-create-ai-cache-and-usage-tables.yaml
   - include:
       file: db/changelog/42-add-dividend-schedule-indexes.yaml
+  - include:
+      file: db/changelog/43-add-lgpd-minor-consent-to-family-profiles.yaml
 
 

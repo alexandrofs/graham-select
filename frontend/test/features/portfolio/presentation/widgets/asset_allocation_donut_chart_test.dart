@@ -18,7 +18,7 @@ class _StubPortfolioRepository implements PortfolioRepository {
 
   @override
   Future<({List<CustodyPosition> positions, DateTime? metaPriceUpdatedAt, int untaggedAssetsCount, List<String> untaggedTickers})>
-      getCustodyPositions({String? tagId}) async => (
+      getCustodyPositions({String? tagId, String? profileId}) async => (
             positions: positions,
             metaPriceUpdatedAt: null,
             untaggedAssetsCount: 0,
@@ -26,7 +26,7 @@ class _StubPortfolioRepository implements PortfolioRepository {
           );
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async =>
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) async =>
       throw UnimplementedError();
 
   @override
@@ -63,7 +63,10 @@ class _StubPortfolioRepository implements PortfolioRepository {
   Future<void> deleteManualTrade(String id) async => throw UnimplementedError();
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) async =>
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async =>
       throw UnimplementedError();
 }
 

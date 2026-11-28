@@ -13,7 +13,11 @@ public record CreateFamilyProfileRequest(
         String name,
 
         @Size(max = 50, message = "Parentesco deve ter no máximo 50 caracteres.")
-        String relationship
+        String relationship,
+
+        Boolean isMinor,
+
+        Boolean legalGuardianConsent
 ) {
 }
 

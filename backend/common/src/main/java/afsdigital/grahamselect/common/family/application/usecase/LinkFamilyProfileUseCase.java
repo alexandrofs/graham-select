@@ -19,6 +19,17 @@ public class LinkFamilyProfileUseCase {
     }
 
     public FamilyProfile execute(String masterUserId, String rawCpf, String name, String relationship) {
+        return execute(masterUserId, rawCpf, name, relationship, false, false);
+    }
+
+    public FamilyProfile execute(
+            String masterUserId,
+            String rawCpf,
+            String name,
+            String relationship,
+            boolean isMinor,
+            boolean legalGuardianConsent
+    ) {
         if (masterUserId == null || masterUserId.isBlank()) {
             throw new IllegalArgumentException("masterUserId é obrigatório.");
         }
@@ -32,9 +43,15 @@ public class LinkFamilyProfileUseCase {
         if (normalizedRelationship != null && normalizedRelationship.length() > 50) {
             throw new IllegalArgumentException("Parentesco deve ter no máximo 50 caracteres.");
         }
+        if (isMinor && !legalGuardianConsent) {
+            throw new IllegalArgumentException(
+                    "Consentimento de representação legal é obrigatório para dependente menor de idade (LGPD Art. 14)."
+            );
+        }
 
         String cpfDigits = CpfValidator.validateAndSanitize(rawCpf);
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime consentAt = isMinor ? now : null;
 
         Optional<FamilyProfile> existing = familyProfilePort.findByMasterUserIdAndCpfDigits(masterUserId, cpfDigits);
         if (existing.isPresent()) {
@@ -45,6 +62,9 @@ public class LinkFamilyProfileUseCase {
             profile.setActive(true);
             profile.setName(normalizedName);
             profile.setRelationship(normalizedRelationship);
+            profile.setMinor(isMinor);
+            profile.setLegalGuardianConsent(isMinor);
+            profile.setLegalGuardianConsentAt(consentAt);
             profile.setUpdatedAt(now);
             return familyProfilePort.save(profile);
         }
@@ -56,6 +76,9 @@ public class LinkFamilyProfileUseCase {
                 .name(normalizedName)
                 .relationship(normalizedRelationship)
                 .active(true)
+                .minor(isMinor)
+                .legalGuardianConsent(isMinor)
+                .legalGuardianConsentAt(consentAt)
                 .createdAt(now)
                 .updatedAt(null)
                 .build();

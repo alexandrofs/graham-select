@@ -21,6 +21,9 @@ public class FamilyProfile {
     private String name;
     private String relationship;
     private boolean active;
+    private boolean minor;
+    private boolean legalGuardianConsent;
+    private LocalDateTime legalGuardianConsentAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

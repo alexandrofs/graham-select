@@ -12,6 +12,9 @@ public record FamilyProfileResponse(
         String cpfMasked,
         String relationship,
         boolean active,
+        boolean isMinor,
+        boolean legalGuardianConsent,
+        LocalDateTime legalGuardianConsentAt,
         LocalDateTime createdAt
 ) {
     public static FamilyProfileResponse from(FamilyProfile profile) {
@@ -21,6 +24,9 @@ public record FamilyProfileResponse(
                 CpfValidator.mask(profile.getCpfDigits()),
                 profile.getRelationship(),
                 profile.isActive(),
+                profile.isMinor(),
+                profile.isLegalGuardianConsent(),
+                profile.getLegalGuardianConsentAt(),
                 profile.getCreatedAt()
         );
     }

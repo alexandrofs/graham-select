@@ -25,6 +25,8 @@ class MockFamilyRepo implements FamilyProfileRepository {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) async {
     final created = FamilyProfileEntity(
       id: 'new-id',
@@ -32,6 +34,8 @@ class MockFamilyRepo implements FamilyProfileRepository {
       cpfMasked: '***.982.247-**',
       relationship: relationship,
       active: true,
+      isMinor: isMinor,
+      legalGuardianConsent: legalGuardianConsent,
     );
     items = [...items, created];
     return created;
@@ -89,7 +93,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recurso Exclusivo Premium'), findsOneWidget);
+    expect(find.text('Pausado no Free — Upgrade Pro'), findsOneWidget);
     expect(find.byKey(const Key('family_profile_add_button')), findsNothing);
+  });
+
+  testWidgets('exige consentimento LGPD Art. 14 ao vincular dependente menor', (tester) async {
+    final repo = MockFamilyRepo();
+    final provider = FamilyProfileProvider(repository: repo);
+
+    await tester.pumpWidget(wrapWithProvider(provider));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('family_profile_add_button')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('family_profile_name_input')), 'Lucas Silva');
+    await tester.enterText(find.byKey(const Key('family_profile_cpf_input')), '52998224725');
+    await tester.tap(find.byKey(const Key('family_profile_is_minor_checkbox')));
+    await tester.pumpAndSettle();
+
+    // Tenta salvar sem marcar o consentimento LGPD Art. 14
+    await tester.tap(find.byKey(const Key('family_profile_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Consentimento de representação legal é obrigatório para menores (LGPD Art. 14).'),
+      findsOneWidget,
+    );
+    expect(repo.items, isEmpty);
+
+    // Marca o consentimento e salva com sucesso
+    await tester.tap(find.byKey(const Key('family_profile_lgpd_consent_checkbox')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('family_profile_save_button')));
+    await tester.pumpAndSettle();
+
+    expect(repo.items, hasLength(1));
+    expect(repo.items.first.isMinor, isTrue);
+    expect(repo.items.first.legalGuardianConsent, isTrue);
+    expect(find.textContaining('Menor (LGPD Art. 14)'), findsOneWidget);
   });
 }
 

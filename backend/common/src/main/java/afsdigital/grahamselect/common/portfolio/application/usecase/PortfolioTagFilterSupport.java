@@ -1,5 +1,7 @@
 package afsdigital.grahamselect.common.portfolio.application.usecase;
 
+import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
+import afsdigital.grahamselect.common.family.application.service.exceptions.FamilyProfileNotFoundException;
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
 import afsdigital.grahamselect.common.tags.application.repository.AssetTagPort;
 import afsdigital.grahamselect.common.tags.application.repository.PortfolioTagPort;
@@ -69,6 +71,40 @@ public final class PortfolioTagFilterSupport {
         return trades.stream()
                 .filter(Objects::nonNull)
                 .filter(trade -> matchesTicker(trade.getTicker(), allowedTickers))
+                .toList();
+    }
+
+    static String resolveProfileFilter(
+            String userId,
+            UUID profileId,
+            FamilyProfilePort familyProfilePort
+    ) {
+        if (profileId == null) {
+            return null;
+        }
+        if (familyProfilePort == null) {
+            IllegalStateException ex = new IllegalStateException("Porta de perfis familiares não configurada.");
+            log.error("Falha ao resolver filtro por perfil: familyProfilePort não configurado. userId={}, profileId={}", sanitize(userId), profileId, ex);
+            throw ex;
+        }
+        if (familyProfilePort.findActiveByIdAndMasterUserId(profileId, userId).isEmpty()) {
+            FamilyProfileNotFoundException ex = new FamilyProfileNotFoundException("Perfil familiar não encontrado.");
+            log.error("Acesso negado ou perfil familiar inexistente para filtro de carteira. userId={}, profileId={}", sanitize(userId), profileId, ex);
+            throw ex;
+        }
+        return profileId.toString();
+    }
+
+    static List<Trade> filterTradesByProfile(List<Trade> trades, String profileIdFilter) {
+        if (trades == null || trades.isEmpty()) {
+            return List.of();
+        }
+        if (profileIdFilter == null) {
+            return trades.stream().filter(Objects::nonNull).toList();
+        }
+        return trades.stream()
+                .filter(Objects::nonNull)
+                .filter(trade -> profileIdFilter.equals(trade.getProfileId()))
                 .toList();
     }
 

@@ -55,7 +55,35 @@ class FamilyProfileUseCasesTest {
         assertThat(created.getName()).isEqualTo("Maria Silva");
         assertThat(created.getRelationship()).isEqualTo("Cônjuge");
         assertThat(created.isActive()).isTrue();
+        assertThat(created.isMinor()).isFalse();
+        assertThat(created.isLegalGuardianConsent()).isFalse();
+        assertThat(created.getLegalGuardianConsentAt()).isNull();
         assertThat(created.getCreatedAt()).isNotNull();
+    }
+
+    @Test
+    void shouldRequireLegalGuardianConsentForMinorDependentLgpdArt14() {
+        assertThatThrownBy(() -> linkUseCase.execute(
+                "user-sub-1", "529.982.247-25", "Lucas Silva", "Filho(a)", true, false
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("LGPD Art. 14");
+    }
+
+    @Test
+    void shouldRecordLegalGuardianConsentTimestampForMinorDependent() {
+        when(familyProfilePort.findByMasterUserIdAndCpfDigits("user-sub-1", "52998224725"))
+                .thenReturn(Optional.empty());
+        when(familyProfilePort.save(any(FamilyProfile.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        FamilyProfile created = linkUseCase.execute(
+                "user-sub-1", "529.982.247-25", "Lucas Silva", "Filho(a)", true, true
+        );
+
+        assertThat(created.isMinor()).isTrue();
+        assertThat(created.isLegalGuardianConsent()).isTrue();
+        assertThat(created.getLegalGuardianConsentAt()).isNotNull();
     }
 
     @Test

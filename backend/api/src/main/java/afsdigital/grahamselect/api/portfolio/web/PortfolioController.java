@@ -38,24 +38,30 @@ public class PortfolioController {
     @GetMapping("/summary")
     public ResponseEntity<PortfolioSummaryDTO> getSummary(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) UUID tagId
+            @RequestParam(required = false) UUID tagId,
+            @RequestParam(required = false) UUID profileId
     ) {
         String userId = jwt.getSubject();
-        PortfolioSummaryDTO summary = executeWithLogging("summary", userId, tagId,
-                () -> tagId == null
+        PortfolioSummaryDTO summary = executeWithLogging("summary", userId, tagId, profileId,
+                () -> profileId == null && tagId == null
                         ? getPortfolioSummaryUseCase.execute(userId)
-                        : getPortfolioSummaryUseCase.execute(userId, tagId));
+                        : (profileId == null
+                            ? getPortfolioSummaryUseCase.execute(userId, tagId)
+                            : getPortfolioSummaryUseCase.execute(userId, tagId, profileId)));
         return ResponseEntity.ok(summary);
     }
 
     @GetMapping("/custody")
     public ResponseEntity<Map<String, Object>> getCustody(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) UUID tagId
+            @RequestParam(required = false) UUID tagId,
+            @RequestParam(required = false) UUID profileId
     ) {
         String userId = jwt.getSubject();
-        GetCustodyPositionsUseCase.CustodyPositionsResult result = executeWithLogging("custody", userId, tagId,
-                () -> getCustodyPositionsUseCase.executeWithMetadata(userId, tagId));
+        GetCustodyPositionsUseCase.CustodyPositionsResult result = executeWithLogging("custody", userId, tagId, profileId,
+                () -> profileId == null
+                        ? getCustodyPositionsUseCase.executeWithMetadata(userId, tagId)
+                        : getCustodyPositionsUseCase.executeWithMetadata(userId, tagId, profileId));
 
         List<CustodyPositionDTO> positions = result != null && result.positions() != null
                 ? result.positions()
@@ -88,24 +94,27 @@ public class PortfolioController {
     @GetMapping("/evolution")
     public ResponseEntity<PortfolioEvolutionDTO> getEvolution(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) UUID tagId
+            @RequestParam(required = false) UUID tagId,
+            @RequestParam(required = false) UUID profileId
     ) {
         String userId = jwt.getSubject();
-        PortfolioEvolutionDTO evolution = executeWithLogging("evolution", userId, tagId,
-                () -> tagId == null
+        PortfolioEvolutionDTO evolution = executeWithLogging("evolution", userId, tagId, profileId,
+                () -> profileId == null && tagId == null
                         ? getPortfolioEvolutionUseCase.execute(userId)
-                        : getPortfolioEvolutionUseCase.execute(userId, tagId));
+                        : (profileId == null
+                            ? getPortfolioEvolutionUseCase.execute(userId, tagId)
+                            : getPortfolioEvolutionUseCase.execute(userId, tagId, profileId)));
         return ResponseEntity.ok(evolution);
     }
 
-    private <T> T executeWithLogging(String endpoint, String userId, UUID tagId, Supplier<T> action) {
-        log.info("Recebida requisição GET /api/v1/portfolios/{} para userId={}, tagId={}",
-                endpoint, sanitizeForLog(userId), tagId);
+    private <T> T executeWithLogging(String endpoint, String userId, UUID tagId, UUID profileId, Supplier<T> action) {
+        log.info("Recebida requisição GET /api/v1/portfolios/{} para userId={}, tagId={}, profileId={}",
+                endpoint, sanitizeForLog(userId), tagId, profileId);
         try {
             return action.get();
         } catch (RuntimeException ex) {
-            log.error("Erro ao processar GET /api/v1/portfolios/{} para userId={}, tagId={}: {}",
-                    endpoint, sanitizeForLog(userId), tagId, ex.getMessage(), ex);
+            log.error("Erro ao processar GET /api/v1/portfolios/{} para userId={}, tagId={}, profileId={}: {}",
+                    endpoint, sanitizeForLog(userId), tagId, profileId, ex.getMessage(), ex);
             throw ex;
         }
     }

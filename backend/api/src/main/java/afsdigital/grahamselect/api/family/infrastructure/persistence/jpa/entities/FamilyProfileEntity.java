@@ -50,6 +50,15 @@ public class FamilyProfileEntity implements Persistable<UUID> {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    @Column(name = "is_minor", nullable = false)
+    private boolean minor;
+
+    @Column(name = "legal_guardian_consent", nullable = false)
+    private boolean legalGuardianConsent;
+
+    @Column(name = "legal_guardian_consent_at")
+    private LocalDateTime legalGuardianConsentAt;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

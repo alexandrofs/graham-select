@@ -11,6 +11,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,7 +34,7 @@ public class ValuationRequestedConsumerServiceTest {
     @Test
     public void shouldPublishValuationCompletedWithExcludedTickers() {
         String userId = "user-123";
-        ValuationRequestedEvent event = new ValuationRequestedEvent(userId, "2026-06-13T16:00:00Z", UUID.randomUUID());
+        ValuationRequestedEvent event = new ValuationRequestedEvent(userId, OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC), UUID.randomUUID());
         ConsumerRecord<String, ValuationRequestedEvent> record = new ConsumerRecord<>("topic", 0, 0, userId, event);
 
         GenerationResult result = new GenerationResult(
@@ -55,7 +57,7 @@ public class ValuationRequestedConsumerServiceTest {
     @Test
     public void shouldPublishValuationFailedOnException() {
         String userId = "user-123";
-        ValuationRequestedEvent event = new ValuationRequestedEvent(userId, "2026-06-13T16:00:00Z", UUID.randomUUID());
+        ValuationRequestedEvent event = new ValuationRequestedEvent(userId, OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC), UUID.randomUUID());
         ConsumerRecord<String, ValuationRequestedEvent> record = new ConsumerRecord<>("topic", 0, 0, userId, event);
 
         when(generateGrahamRecommendationsUseCase.execute(userId)).thenThrow(new RuntimeException("Fatal error"));
@@ -77,7 +79,7 @@ public class ValuationRequestedConsumerServiceTest {
         String userId = "user-123";
         UUID tagId = UUID.randomUUID();
         ValuationRequestedEvent event = new ValuationRequestedEvent(
-                userId, "2026-06-13T16:00:00Z", UUID.randomUUID(), tagId
+                userId, OffsetDateTime.of(2026, 6, 13, 16, 0, 0, 0, ZoneOffset.UTC), UUID.randomUUID(), tagId
         );
         ConsumerRecord<String, ValuationRequestedEvent> record = new ConsumerRecord<>("topic", 0, 0, userId, event);
 

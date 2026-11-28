@@ -66,6 +66,8 @@ class FakeFamilyRepo implements FamilyProfileRepository {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) =>
       throw UnimplementedError();
 

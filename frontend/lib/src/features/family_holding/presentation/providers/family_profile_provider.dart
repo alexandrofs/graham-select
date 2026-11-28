@@ -12,13 +12,30 @@ class FamilyProfileProvider extends ChangeNotifier {
 
   FamilyProfileState _state = FamilyProfileState.initial;
   List<FamilyProfileEntity> _profiles = [];
+  String? _selectedProfileId;
   String? _errorMessage;
   bool _isSubmitting = false;
 
   FamilyProfileState get state => _state;
   List<FamilyProfileEntity> get profiles => List.unmodifiable(_profiles);
+  String? get selectedProfileId => _selectedProfileId;
+  FamilyProfileEntity? get selectedProfile {
+    if (_selectedProfileId == null) return null;
+    for (final profile in _profiles) {
+      if (profile.id == _selectedProfileId) return profile;
+    }
+    return null;
+  }
   String? get errorMessage => _errorMessage;
   bool get isSubmitting => _isSubmitting;
+
+  void selectProfile(String? profileId) {
+    final normalized = profileId?.trim();
+    final next = (normalized == null || normalized.isEmpty) ? null : normalized;
+    if (_selectedProfileId == next) return;
+    _selectedProfileId = next;
+    notifyListeners();
+  }
 
   Future<void> fetchProfiles({bool silent = false}) async {
     if (!silent) {
@@ -46,6 +63,8 @@ class FamilyProfileProvider extends ChangeNotifier {
     required String cpf,
     required String name,
     String? relationship,
+    bool isMinor = false,
+    bool legalGuardianConsent = false,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
@@ -56,6 +75,8 @@ class FamilyProfileProvider extends ChangeNotifier {
         cpf: cpf,
         name: name,
         relationship: relationship,
+        isMinor: isMinor,
+        legalGuardianConsent: legalGuardianConsent,
       );
       _profiles = [..._profiles, created];
       _state = FamilyProfileState.loaded;
@@ -84,6 +105,9 @@ class FamilyProfileProvider extends ChangeNotifier {
     try {
       await repository.unlinkProfile(profileId);
       _profiles = _profiles.where((p) => p.id != profileId).toList();
+      if (_selectedProfileId == profileId) {
+        _selectedProfileId = null;
+      }
       _state = FamilyProfileState.loaded;
       _isSubmitting = false;
       notifyListeners();

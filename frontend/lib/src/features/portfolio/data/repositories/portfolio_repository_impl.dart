@@ -15,8 +15,8 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       remoteDataSource.getManualTrades();
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) =>
-      remoteDataSource.getSummary(tagId: tagId);
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) =>
+      remoteDataSource.getSummary(tagId: tagId, profileId: profileId);
 
   @override
   Future<Trade> createManualTrade({
@@ -74,10 +74,13 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId}) =>
-      remoteDataSource.getCustodyPositions(tagId: tagId);
+  })> getCustodyPositions({String? tagId, String? profileId}) =>
+      remoteDataSource.getCustodyPositions(tagId: tagId, profileId: profileId);
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) =>
-      remoteDataSource.getPortfolioEvolution(tagId: tagId);
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) =>
+      remoteDataSource.getPortfolioEvolution(tagId: tagId, profileId: profileId);
 }

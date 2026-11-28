@@ -125,7 +125,7 @@ class MockPortfolioRepository implements PortfolioRepository {
   }
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async {
+  Future<PortfolioSummary> getSummary({String? tagId, String? profileId}) async {
     summaryTagCalls.add(tagId);
     if (summaryHandler != null) return summaryHandler!(tagId);
     if (shouldThrow) {
@@ -144,7 +144,7 @@ class MockPortfolioRepository implements PortfolioRepository {
 
   @override
   Future<({List<CustodyPosition> positions, DateTime? metaPriceUpdatedAt, int untaggedAssetsCount, List<String> untaggedTickers})>
-      getCustodyPositions({String? tagId}) async {
+      getCustodyPositions({String? tagId, String? profileId}) async {
     custodyTagCalls.add(tagId);
     if (custodyHandler != null) return custodyHandler!(tagId);
     if (shouldThrow) {
@@ -159,7 +159,10 @@ class MockPortfolioRepository implements PortfolioRepository {
   }
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) async {
+  Future<PortfolioEvolution> getPortfolioEvolution({
+    String? tagId,
+    String? profileId,
+  }) async {
     evolutionTagCalls.add(tagId);
     if (shouldThrow) {
       throw Exception('Erro ao buscar evolução');

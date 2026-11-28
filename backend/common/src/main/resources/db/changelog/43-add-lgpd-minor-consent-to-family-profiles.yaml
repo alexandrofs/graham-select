@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: 43-add-lgpd-minor-consent-is-minor
+      author: kerno-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: family_profiles
+                columnName: is_minor
+      changes:
+        - addColumn:
+            tableName: family_profiles
+            columns:
+              - column:
+                  name: is_minor
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 43-add-lgpd-minor-consent-flag
+      author: kerno-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: family_profiles
+                columnName: legal_guardian_consent
+      changes:
+        - addColumn:
+            tableName: family_profiles
+            columns:
+              - column:
+                  name: legal_guardian_consent
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 43-add-lgpd-minor-consent-timestamp
+      author: kerno-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - columnExists:
+                tableName: family_profiles
+                columnName: legal_guardian_consent_at
+      changes:
+        - addColumn:
+            tableName: family_profiles
+            columns:
+              - column:
+                  name: legal_guardian_consent_at
+                  type: DATETIME
+                  constraints:
+                    nullable: true
