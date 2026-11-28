@@ -16,6 +16,8 @@ class _FakeApiClient extends ApiClient {
   Future<Response<dynamic>> get(
     String path, {
     Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
   }) async {
     lastMethod = 'GET';
     lastPath = path;
@@ -24,7 +26,13 @@ class _FakeApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<dynamic>> post(String path, {dynamic data}) async {
+  Future<Response<dynamic>> post(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
     lastMethod = 'POST';
     lastPath = path;
     lastData = data;
@@ -32,7 +40,13 @@ class _FakeApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<dynamic>> put(String path, {dynamic data}) async {
+  Future<Response<dynamic>> put(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
     lastMethod = 'PUT';
     lastPath = path;
     lastData = data;
@@ -40,7 +54,13 @@ class _FakeApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<dynamic>> delete(String path, {dynamic data}) async {
+  Future<Response<dynamic>> delete(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
     lastMethod = 'DELETE';
     lastPath = path;
     lastData = data;

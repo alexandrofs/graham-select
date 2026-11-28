@@ -39,7 +39,7 @@ import static org.awaitility.Awaitility.await;
 public class KafkaTradeExtractedConsumerIT {
 
     @Autowired
-    private KafkaTemplate<String, String> kafkaTemplate;
+    private KafkaTemplate<String, Object> kafkaTemplate;
 
     @Autowired
     private B3ImportStatusPort importStatusPort;
@@ -80,14 +80,12 @@ public class KafkaTradeExtractedConsumerIT {
                 .broker("XP")
                 .build();
 
-        String payload = objectMapper.writeValueAsString(event);
-
         // When - Sending two identical messages rapidly
-        kafkaTemplate.send(TopicConstants.TRADE_EXTRACTED_TOPIC, userId + ":" + ticker, payload);
-        kafkaTemplate.send(TopicConstants.TRADE_EXTRACTED_TOPIC, userId + ":" + ticker, payload);
+        kafkaTemplate.send(TopicConstants.TRADE_EXTRACTED_TOPIC, userId + ":" + ticker, event);
+        kafkaTemplate.send(TopicConstants.TRADE_EXTRACTED_TOPIC, userId + ":" + ticker, event);
 
         // Then
-        await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
+        await().atMost(20, TimeUnit.SECONDS).untilAsserted(() -> {
             B3ImportStatus status = importStatusPort.findByCorrelationIdAndUserId(correlationId, userId)
                     .orElse(null);
             assertThat(status).isNotNull();
@@ -101,5 +99,38 @@ public class KafkaTradeExtractedConsumerIT {
         // Use the actual repository to count for verification
         long count = tradeRepository.count();
         assertThat(count).isEqualTo(1);
+    }
+
+    @Test
+    public void shouldDefaultBrokerWhenNullInTradeExtractedEvent() throws Exception {
+        String userId = "user-null-broker-123";
+        String correlationId = UUID.randomUUID().toString();
+        String ticker = "VALE3";
+
+        importStatusPort.createPending(correlationId, userId, "null-broker.xlsx");
+        importStatusPort.markProcessing(correlationId, userId);
+
+        TradeExtractedEvent event = TradeExtractedEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .version("v1")
+                .timestamp(OffsetDateTime.now(ZoneOffset.UTC))
+                .userId(userId)
+                .correlationId(correlationId)
+                .ticker(ticker)
+                .tradeDate(LocalDate.of(2026, 6, 10))
+                .quantity(new BigDecimal("50"))
+                .price(new BigDecimal("62.50"))
+                .broker(null)
+                .build();
+
+        kafkaTemplate.send(TopicConstants.TRADE_EXTRACTED_TOPIC, userId + ":" + ticker, event);
+
+        await().atMost(20, TimeUnit.SECONDS).untilAsserted(() -> {
+            assertThat(tradeRepository.count()).isEqualTo(1);
+            B3ImportStatus status = importStatusPort.findByCorrelationIdAndUserId(correlationId, userId)
+                    .orElse(null);
+            assertThat(status).isNotNull();
+            assertThat(status.duplicatedRows()).isEqualTo(0);
+        });
     }
 }

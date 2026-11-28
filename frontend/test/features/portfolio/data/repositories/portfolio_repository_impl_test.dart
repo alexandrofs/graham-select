@@ -1,46 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:frontend/src/features/auth/data/auth_repository.dart';
+import 'package:frontend/src/core/api/api_client.dart';
 import 'package:frontend/src/features/portfolio/data/datasources/portfolio_remote_data_source.dart';
 import 'package:frontend/src/features/portfolio/data/models/custody_position_model.dart';
 import 'package:frontend/src/features/portfolio/data/models/monthly_evolution_model.dart';
 import 'package:frontend/src/features/portfolio/data/models/portfolio_summary_model.dart';
-import 'package:frontend/src/core/api/api_client.dart';
 import 'package:frontend/src/features/portfolio/data/repositories/portfolio_repository_impl.dart';
-
-class MockAuthRepository implements AuthRepository {
-  String? persistedToken = 'token-123';
-
-  @override
-  Future<String?> getPersistedToken() async => persistedToken;
-
-  Future<bool> hasPersistedToken() async => persistedToken != null;
-
-  Future<void> persistToken(String token) async {}
-
-  Future<void> clearPersistedToken() async {}
-
-  @override
-  Stream<User?> get authStateChanges => throw UnimplementedError();
-
-  @override
-  User? get currentUser => null;
-
-  @override
-  Future<UserCredential?> signInWithGoogle() async => null;
-
-  @override
-  Future<String?> getAccessToken() async => null;
-
-  @override
-  Future<String?> getRefreshToken() async => null;
-
-  @override
-  Future<void> clearSessionData() async {}
-
-  @override
-  Future<void> signOut() async {}
-}
 
 class FakeApiClient extends ApiClient {
   FakeApiClient() : super(baseUrl: 'http://localhost:8080');
@@ -55,14 +19,12 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
   })? responseToReturn;
   PortfolioEvolutionModel? evolutionResponseToReturn;
   PortfolioSummaryModel? summaryResponseToReturn;
-  String? capturedToken;
   String? capturedTagId;
 
   MockPortfolioRemoteDataSource() : super(apiClient: FakeApiClient());
 
   @override
-  Future<PortfolioSummaryModel> getSummary({String? token, String? tagId}) async {
-    capturedToken = token;
+  Future<PortfolioSummaryModel> getSummary({String? tagId}) async {
     capturedTagId = tagId;
     if (summaryResponseToReturn != null) {
       return summaryResponseToReturn!;
@@ -76,8 +38,7 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? token, String? tagId}) async {
-    capturedToken = token;
+  })> getCustodyPositions({String? tagId}) async {
     capturedTagId = tagId;
     if (responseToReturn != null) {
       return responseToReturn!;
@@ -86,8 +47,7 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
   }
 
   @override
-  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? token, String? tagId}) async {
-    capturedToken = token;
+  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? tagId}) async {
     capturedTagId = tagId;
     if (evolutionResponseToReturn != null) {
       return evolutionResponseToReturn!;
@@ -98,17 +58,15 @@ class MockPortfolioRemoteDataSource extends PortfolioRemoteDataSource {
 
 void main() {
   group('PortfolioRepositoryImpl', () {
-    late MockAuthRepository mockAuthRepository;
     late MockPortfolioRemoteDataSource mockRemoteDataSource;
     late PortfolioRepositoryImpl repository;
 
     setUp(() {
-      mockAuthRepository = MockAuthRepository();
       mockRemoteDataSource = MockPortfolioRemoteDataSource();
-      repository = PortfolioRepositoryImpl(mockRemoteDataSource, mockAuthRepository);
+      repository = PortfolioRepositoryImpl(mockRemoteDataSource);
     });
 
-    test('deve obter o token do AuthRepository e repassar ao RemoteDataSource', () async {
+    test('deve repassar tagId e retornar posições de custódia do RemoteDataSource', () async {
       final tDate = DateTime.utc(2026, 5, 30, 18, 0, 0);
       final tResponse = (
         positions: [
@@ -129,11 +87,9 @@ void main() {
       );
 
       mockRemoteDataSource.responseToReturn = tResponse;
-      mockAuthRepository.persistedToken = 'token-123';
 
       final result = await repository.getCustodyPositions(tagId: 'tag-abc');
 
-      expect(mockRemoteDataSource.capturedToken, equals('token-123'));
       expect(mockRemoteDataSource.capturedTagId, equals('tag-abc'));
       expect(result.positions.length, equals(1));
       expect(result.positions[0].ticker, equals('PETR4'));

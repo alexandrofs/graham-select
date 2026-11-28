@@ -33,16 +33,23 @@ public class KafkaTradeExtractedConsumer {
         log.debug("Consuming trade extracted event: {}", payload);
         TradeExtractedEvent event = objectMapper.readValue(payload, TradeExtractedEvent.class);
 
+        String normalizedSide = (event.side() == null || event.side().isBlank())
+                ? "COMPRA"
+                : event.side().trim();
+        String normalizedBroker = (event.broker() == null || event.broker().isBlank())
+                ? "B3"
+                : event.broker().trim();
+
         Trade trade = Trade.builder()
                 .id(UUID.fromString(event.eventId()))
                 .userId(event.userId())
                 .profileId(event.profileId())
                 .ticker(event.ticker())
                 .tradeDate(event.tradeDate())
-                .side(event.side() != null ? event.side() : "COMPRA")
+                .side(normalizedSide)
                 .quantity(event.quantity())
                 .price(event.price())
-                .broker(event.broker())
+                .broker(normalizedBroker)
                 .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                 .build();
 

@@ -60,12 +60,18 @@ class MockApiClient extends _i1.Mock implements _i3.ApiClient {
   _i4.Future<_i2.Response<dynamic>> get(
     String? path, {
     Map<String, dynamic>? queryParameters,
+    _i2.Options? options,
+    _i2.CancelToken? cancelToken,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
               #get,
               [path],
-              {#queryParameters: queryParameters},
+              {
+                #queryParameters: queryParameters,
+                #options: options,
+                #cancelToken: cancelToken,
+              },
             ),
             returnValue: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
@@ -73,7 +79,11 @@ class MockApiClient extends _i1.Mock implements _i3.ApiClient {
                 Invocation.method(
                   #get,
                   [path],
-                  {#queryParameters: queryParameters},
+                  {
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
                 ),
               ),
             ),
@@ -83,7 +93,11 @@ class MockApiClient extends _i1.Mock implements _i3.ApiClient {
                 Invocation.method(
                   #get,
                   [path],
-                  {#queryParameters: queryParameters},
+                  {
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
                 ),
               ),
             ),
@@ -91,76 +105,208 @@ class MockApiClient extends _i1.Mock implements _i3.ApiClient {
           as _i4.Future<_i2.Response<dynamic>>);
 
   @override
-  _i4.Future<_i2.Response<dynamic>> post(String? path, {dynamic data}) =>
+  _i4.Future<_i2.Response<dynamic>> post(
+    String? path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    _i2.Options? options,
+    _i2.CancelToken? cancelToken,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#post, [path], {#data: data}),
+            Invocation.method(
+              #post,
+              [path],
+              {
+                #data: data,
+                #queryParameters: queryParameters,
+                #options: options,
+                #cancelToken: cancelToken,
+              },
+            ),
             returnValue: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#post, [path], {#data: data}),
+                Invocation.method(
+                  #post,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
             returnValueForMissingStub: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#post, [path], {#data: data}),
+                Invocation.method(
+                  #post,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
           )
           as _i4.Future<_i2.Response<dynamic>>);
 
   @override
-  _i4.Future<_i2.Response<dynamic>> patch(String? path, {dynamic data}) =>
+  _i4.Future<_i2.Response<dynamic>> patch(
+    String? path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    _i2.Options? options,
+    _i2.CancelToken? cancelToken,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#patch, [path], {#data: data}),
+            Invocation.method(
+              #patch,
+              [path],
+              {
+                #data: data,
+                #queryParameters: queryParameters,
+                #options: options,
+                #cancelToken: cancelToken,
+              },
+            ),
             returnValue: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#patch, [path], {#data: data}),
+                Invocation.method(
+                  #patch,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
             returnValueForMissingStub: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#patch, [path], {#data: data}),
+                Invocation.method(
+                  #patch,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
           )
           as _i4.Future<_i2.Response<dynamic>>);
 
   @override
-  _i4.Future<_i2.Response<dynamic>> put(String? path, {dynamic data}) =>
+  _i4.Future<_i2.Response<dynamic>> put(
+    String? path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    _i2.Options? options,
+    _i2.CancelToken? cancelToken,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#put, [path], {#data: data}),
+            Invocation.method(
+              #put,
+              [path],
+              {
+                #data: data,
+                #queryParameters: queryParameters,
+                #options: options,
+                #cancelToken: cancelToken,
+              },
+            ),
             returnValue: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#put, [path], {#data: data}),
+                Invocation.method(
+                  #put,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
             returnValueForMissingStub: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#put, [path], {#data: data}),
+                Invocation.method(
+                  #put,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
           )
           as _i4.Future<_i2.Response<dynamic>>);
 
   @override
-  _i4.Future<_i2.Response<dynamic>> delete(String? path, {dynamic data}) =>
+  _i4.Future<_i2.Response<dynamic>> delete(
+    String? path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    _i2.Options? options,
+    _i2.CancelToken? cancelToken,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#delete, [path], {#data: data}),
+            Invocation.method(
+              #delete,
+              [path],
+              {
+                #data: data,
+                #queryParameters: queryParameters,
+                #options: options,
+                #cancelToken: cancelToken,
+              },
+            ),
             returnValue: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#delete, [path], {#data: data}),
+                Invocation.method(
+                  #delete,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
             returnValueForMissingStub: _i4.Future<_i2.Response<dynamic>>.value(
               _FakeResponse_1<dynamic>(
                 this,
-                Invocation.method(#delete, [path], {#data: data}),
+                Invocation.method(
+                  #delete,
+                  [path],
+                  {
+                    #data: data,
+                    #queryParameters: queryParameters,
+                    #options: options,
+                    #cancelToken: cancelToken,
+                  },
+                ),
               ),
             ),
           )

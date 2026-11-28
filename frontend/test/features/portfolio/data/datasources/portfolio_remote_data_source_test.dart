@@ -107,7 +107,7 @@ void main() {
 
       final dataSource = PortfolioRemoteDataSource(apiClient: apiClient);
 
-      final result = await dataSource.getCustodyPositions(token: 'test-token');
+      final result = await dataSource.getCustodyPositions();
 
       expect(result.positions.length, equals(1));
       expect(result.positions[0].ticker, equals('PETR4'));
@@ -143,7 +143,7 @@ void main() {
       }, token: 'test-token');
 
       final dataSource = PortfolioRemoteDataSource(apiClient: apiClient);
-      final result = await dataSource.getCustodyPositions(token: 'test-token', tagId: 'tag-1');
+      final result = await dataSource.getCustodyPositions(tagId: 'tag-1');
 
       expect(result.positions.length, equals(1));
       expect(result.untaggedAssetsCount, equals(2));
@@ -176,8 +176,8 @@ void main() {
       }, token: 't');
 
       final dataSource = PortfolioRemoteDataSource(apiClient: apiClient);
-      final summary = await dataSource.getSummary(token: 't', tagId: 'tag-1');
-      final evolution = await dataSource.getPortfolioEvolution(token: 't', tagId: 'tag-1');
+      final summary = await dataSource.getSummary(tagId: 'tag-1');
+      final evolution = await dataSource.getPortfolioEvolution(tagId: 'tag-1');
 
       expect(requestedUrls, equals([
         '$tBaseUrl/api/v1/portfolios/summary?tagId=tag-1',
@@ -196,7 +196,7 @@ void main() {
       final dataSource = PortfolioRemoteDataSource(apiClient: apiClient);
 
       expect(
-        () => dataSource.getCustodyPositions(token: 'test-token'),
+        () => dataSource.getCustodyPositions(),
         throwsException,
       );
     });
@@ -227,7 +227,7 @@ void main() {
       }, token: 'tok');
 
       final dataSource = PortfolioRemoteDataSource(apiClient: apiClient);
-      final trades = await dataSource.getManualTrades(token: 'tok');
+      final trades = await dataSource.getManualTrades();
 
       expect(trades.length, equals(1));
       expect(trades[0].id, equals('id-1'));
@@ -270,7 +270,6 @@ void main() {
         broker: 'Manual',
         assetClass: 'Criptoativos',
         profileId: 'prof-1',
-        token: 'tok',
       );
       expect(created.assetClass, equals('Criptoativos'));
 

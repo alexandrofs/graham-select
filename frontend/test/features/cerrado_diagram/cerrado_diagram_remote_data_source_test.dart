@@ -10,12 +10,23 @@ class _FakeApiClient extends Fake implements ApiClient {
   Future<Response> Function(String path, dynamic data)? onPut;
 
   @override
-  Future<Response> get(String path, {Map<String, dynamic>? queryParameters}) {
+  Future<Response> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) {
     return onGet!(path);
   }
 
   @override
-  Future<Response> put(String path, {dynamic data}) {
+  Future<Response> put(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) {
     return onPut!(path, data);
   }
 }

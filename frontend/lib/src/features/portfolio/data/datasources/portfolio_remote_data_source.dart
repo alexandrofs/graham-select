@@ -46,7 +46,7 @@ class PortfolioRemoteDataSource {
     throw const FormatException('Lista JSON inválida.');
   }
 
-  Future<PortfolioSummaryModel> getSummary({String? token, String? tagId}) async {
+  Future<PortfolioSummaryModel> getSummary({String? tagId}) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/summary',
@@ -62,7 +62,7 @@ class PortfolioRemoteDataSource {
     }
   }
 
-  Future<List<TradeModel>> getManualTrades({String? token}) async {
+  Future<List<TradeModel>> getManualTrades() async {
     try {
       final response = await apiClient.get('/api/v1/trades/manual');
       if (response.statusCode == 200) {
@@ -86,7 +86,6 @@ class PortfolioRemoteDataSource {
     required String broker,
     String? assetClass,
     String? profileId,
-    String? token,
   }) async {
     final payload = {
       'ticker': ticker,
@@ -131,7 +130,6 @@ class PortfolioRemoteDataSource {
     required String broker,
     String? assetClass,
     String? profileId,
-    String? token,
   }) async {
     final payload = {
       'ticker': ticker,
@@ -168,7 +166,6 @@ class PortfolioRemoteDataSource {
 
   Future<void> deleteManualTrade({
     required String id,
-    String? token,
   }) async {
     try {
       final response = await apiClient.delete('/api/v1/trades/manual/$id');
@@ -195,7 +192,7 @@ class PortfolioRemoteDataSource {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? token, String? tagId}) async {
+  })> getCustodyPositions({String? tagId}) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/custody',
@@ -238,7 +235,7 @@ class PortfolioRemoteDataSource {
     }
   }
 
-  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? token, String? tagId}) async {
+  Future<PortfolioEvolutionModel> getPortfolioEvolution({String? tagId}) async {
     try {
       final response = await apiClient.get(
         '/api/v1/portfolios/evolution',
