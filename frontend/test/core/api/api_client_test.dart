@@ -182,5 +182,39 @@ void main() {
         equals('Bearer provider-token'),
       );
     });
+
+    test('configura timeouts padrão em BaseOptions e repassa Options e CancelToken', () async {
+      final defaultClient = ApiClient(
+        baseUrl: 'http://localhost:8080',
+        storage: _FakeSecureStorage(const {}),
+      );
+      expect(defaultClient.dio.options.connectTimeout, const Duration(seconds: 15));
+      expect(defaultClient.dio.options.receiveTimeout, const Duration(seconds: 60));
+      expect(defaultClient.dio.options.sendTimeout, const Duration(seconds: 60));
+
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080'));
+      final adapter = _CapturingHttpClientAdapter();
+      dio.httpClientAdapter = adapter;
+
+      final client = ApiClient(
+        baseUrl: 'http://localhost:8080',
+        dio: dio,
+        storage: _FakeSecureStorage(const {}),
+      );
+      final cancelToken = CancelToken();
+
+      await client.post(
+        '/api/v1/upload/b3',
+        data: {'ok': true},
+        queryParameters: {'profileId': 'p1'},
+        options: Options(headers: {'X-Custom': '1'}),
+        cancelToken: cancelToken,
+      );
+
+      final captured = adapter.capturedRequests.last;
+      expect(captured.queryParameters['profileId'], 'p1');
+      expect(captured.headers['X-Custom'], '1');
+      expect(captured.cancelToken, same(cancelToken));
+    });
   });
 }

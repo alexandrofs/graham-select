@@ -3,19 +3,21 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i6;
-import 'dart:ui' as _i7;
+import 'dart:async' as _i7;
+import 'dart:ui' as _i8;
 
 import 'package:frontend/src/features/portfolio/domain/entities/custody_position.dart'
+    as _i5;
+import 'package:frontend/src/features/portfolio/domain/entities/trade.dart'
     as _i4;
 import 'package:frontend/src/features/portfolio/domain/repositories/portfolio_repository.dart'
     as _i2;
 import 'package:frontend/src/features/portfolio/presentation/providers/portfolio_provider.dart'
     as _i3;
 import 'package:frontend/src/features/profile/presentation/providers/profile_provider.dart'
-    as _i8;
+    as _i9;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i5;
+import 'package:mockito/src/dummies.dart' as _i6;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -76,6 +78,24 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
           as _i3.TradeStatus);
 
   @override
+  List<_i4.Trade> get manualTrades =>
+      (super.noSuchMethod(
+            Invocation.getter(#manualTrades),
+            returnValue: <_i4.Trade>[],
+            returnValueForMissingStub: <_i4.Trade>[],
+          )
+          as List<_i4.Trade>);
+
+  @override
+  bool get manualTradesLoading =>
+      (super.noSuchMethod(
+            Invocation.getter(#manualTradesLoading),
+            returnValue: false,
+            returnValueForMissingStub: false,
+          )
+          as bool);
+
+  @override
   bool get isOfflineCache =>
       (super.noSuchMethod(
             Invocation.getter(#isOfflineCache),
@@ -85,22 +105,22 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
           as bool);
 
   @override
-  List<_i4.CustodyPosition> get rawCustodyPositions =>
+  List<_i5.CustodyPosition> get rawCustodyPositions =>
       (super.noSuchMethod(
             Invocation.getter(#rawCustodyPositions),
-            returnValue: <_i4.CustodyPosition>[],
-            returnValueForMissingStub: <_i4.CustodyPosition>[],
+            returnValue: <_i5.CustodyPosition>[],
+            returnValueForMissingStub: <_i5.CustodyPosition>[],
           )
-          as List<_i4.CustodyPosition>);
+          as List<_i5.CustodyPosition>);
 
   @override
-  List<_i4.CustodyPosition> get custodyPositions =>
+  List<_i5.CustodyPosition> get custodyPositions =>
       (super.noSuchMethod(
             Invocation.getter(#custodyPositions),
-            returnValue: <_i4.CustodyPosition>[],
-            returnValueForMissingStub: <_i4.CustodyPosition>[],
+            returnValue: <_i5.CustodyPosition>[],
+            returnValueForMissingStub: <_i5.CustodyPosition>[],
           )
-          as List<_i4.CustodyPosition>);
+          as List<_i5.CustodyPosition>);
 
   @override
   _i3.PortfolioStatus get custodyStatus =>
@@ -133,11 +153,11 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   String get sortColumn =>
       (super.noSuchMethod(
             Invocation.getter(#sortColumn),
-            returnValue: _i5.dummyValue<String>(
+            returnValue: _i6.dummyValue<String>(
               this,
               Invocation.getter(#sortColumn),
             ),
-            returnValueForMissingStub: _i5.dummyValue<String>(
+            returnValueForMissingStub: _i6.dummyValue<String>(
               this,
               Invocation.getter(#sortColumn),
             ),
@@ -181,25 +201,34 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
           as bool);
 
   @override
-  _i6.Future<void> loadSummary({String? tagId}) =>
+  _i7.Future<void> loadSummary({String? tagId}) =>
       (super.noSuchMethod(
             Invocation.method(#loadSummary, [], {#tagId: tagId}),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> refreshGlobalSummary() =>
+  _i7.Future<void> refreshGlobalSummary() =>
       (super.noSuchMethod(
             Invocation.method(#refreshGlobalSummary, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<bool> createManualTrade({
+  _i7.Future<void> loadManualTrades() =>
+      (super.noSuchMethod(
+            Invocation.method(#loadManualTrades, []),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
+          )
+          as _i7.Future<void>);
+
+  @override
+  _i7.Future<bool> createManualTrade({
     required String? ticker,
     required String? side,
     required DateTime? tradeDate,
@@ -220,10 +249,48 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
               #assetClass: assetClass,
               #profileId: profileId,
             }),
-            returnValue: _i6.Future<bool>.value(true),
-            returnValueForMissingStub: _i6.Future<bool>.value(true),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
           )
-          as _i6.Future<bool>);
+          as _i7.Future<bool>);
+
+  @override
+  _i7.Future<bool> updateManualTrade({
+    required String? id,
+    required String? ticker,
+    required String? side,
+    required DateTime? tradeDate,
+    required double? quantity,
+    required double? price,
+    required String? broker,
+    String? assetClass,
+    String? profileId,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateManualTrade, [], {
+              #id: id,
+              #ticker: ticker,
+              #side: side,
+              #tradeDate: tradeDate,
+              #quantity: quantity,
+              #price: price,
+              #broker: broker,
+              #assetClass: assetClass,
+              #profileId: profileId,
+            }),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
+          )
+          as _i7.Future<bool>);
+
+  @override
+  _i7.Future<bool> deleteManualTrade(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteManualTrade, [id]),
+            returnValue: _i7.Future<bool>.value(false),
+            returnValueForMissingStub: _i7.Future<bool>.value(false),
+          )
+          as _i7.Future<bool>);
 
   @override
   void resetStatus() => super.noSuchMethod(
@@ -244,13 +311,13 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   );
 
   @override
-  _i6.Future<void> loadCustodyPositions({String? tagId}) =>
+  _i7.Future<void> loadCustodyPositions({String? tagId}) =>
       (super.noSuchMethod(
             Invocation.method(#loadCustodyPositions, [], {#tagId: tagId}),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
   void sortBy(String? column) => super.noSuchMethod(
@@ -259,13 +326,13 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   );
 
   @override
-  _i6.Future<void> loadEvolutionData({String? tagId}) =>
+  _i7.Future<void> loadEvolutionData({String? tagId}) =>
       (super.noSuchMethod(
             Invocation.method(#loadEvolutionData, [], {#tagId: tagId}),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
   void startListeningForUpdates() => super.noSuchMethod(
@@ -292,13 +359,13 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
   );
 
   @override
-  void addListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );
@@ -313,15 +380,15 @@ class MockPortfolioProvider extends _i1.Mock implements _i3.PortfolioProvider {
 /// A class which mocks [ProfileProvider].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockProfileProvider extends _i1.Mock implements _i8.ProfileProvider {
+class MockProfileProvider extends _i1.Mock implements _i9.ProfileProvider {
   @override
-  _i8.ProfileState get state =>
+  _i9.ProfileState get state =>
       (super.noSuchMethod(
             Invocation.getter(#state),
-            returnValue: _i8.ProfileState.idle,
-            returnValueForMissingStub: _i8.ProfileState.idle,
+            returnValue: _i9.ProfileState.idle,
+            returnValueForMissingStub: _i9.ProfileState.idle,
           )
-          as _i8.ProfileState);
+          as _i9.ProfileState);
 
   @override
   bool get hasListeners =>
@@ -339,31 +406,31 @@ class MockProfileProvider extends _i1.Mock implements _i8.ProfileProvider {
   );
 
   @override
-  _i6.Future<void> fetchProfile() =>
+  _i7.Future<void> fetchProfile() =>
       (super.noSuchMethod(
             Invocation.method(#fetchProfile, []),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<void> updateInvestorProfile(String? investorProfile) =>
+  _i7.Future<void> updateInvestorProfile(String? investorProfile) =>
       (super.noSuchMethod(
             Invocation.method(#updateInvestorProfile, [investorProfile]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  void addListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );

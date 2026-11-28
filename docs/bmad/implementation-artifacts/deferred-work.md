@@ -131,8 +131,8 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
   evidence: Extraído `ManualTradeUseCaseSupport` com logging `ERROR` explícito em falha de serialização e `TransactionSynchronization.afterCommit()` nos use cases `CreateManualTradeUseCase`, `UpdateManualTradeUseCase` e `DeleteManualTradeUseCase`.
 
 - source_spec: none
-  summary: Adicionar interceptor X-Correlation-ID no ApiClient (`frontend/lib/src/core/api/api_client.dart`) com teste unitário e alinhar `PortfolioRemoteDataSource` ao `ApiClient`.
-  evidence: Fatiado da execução dos itens de ação do Épico 2 (`epic-2-retro-item-11`) para entregar a correção do backend (`KafkaB3WorkerIT`) primeiro.
+  summary: [RESOLVIDO em 2026-11-28] Adicionar interceptor X-Correlation-ID no ApiClient (`frontend/lib/src/core/api/api_client.dart`) com teste unitário e alinhar `PortfolioRemoteDataSource` ao `ApiClient`.
+  evidence: Implementado no commit `2f911e0` (`spec-epic-2-retro-item-11-api-client-correlation-id.md`) com cobertura em `api_client_test.dart` e `portfolio_remote_data_source_test.dart`.
 - source_spec: none
   summary: Criar história dedicada para os itens Multi-CPF fatiados da Story 2.5 (`MultiCpfSelector`, badge Free/Pro, LGPD Art. 14 e `AccountDeletionIT`).
   evidence: Fatiado da execução dos itens de ação do Épico 2 (`epic-2-retro-item-12`) por ser tarefa de planejamento independente da correção do backend.
@@ -140,15 +140,15 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
   summary: Executar smoke test em build Android e iOS validando `local_auth`, `FLAG_SECURE`, overlay de `SceneDelegate` e latência P95.
   evidence: Fatiado da execução dos itens de ação do Épico 2 (`epic-2-retro-item-13`) por exigir validação em hardware/emuladores Android e iOS fora do ambiente Windows atual.
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-10-kafkab3workerit-dlq.md`
-  summary: Tratar `broker == null` no `KafkaTradeExtractedConsumer` (ou tornar `trades.broker` nullable/com default) para evitar `SQL Error 23502` capturado como duplicata (`addDuplicate`).
-  evidence: Observado na execução de `KafkaB3WorkerIT.shouldProcessFileAndPublishTradeExtractedEvents` antes de adicionar a coluna `corretora` na planilha de teste (`FastExcelB3TradeRowParser` permite `corretora` opcional, mas `13-create-trades-table.yaml` define `broker` como `nullable: false`, disparando `DataIntegrityViolationException` e incrementando `processedRows` de 2 para 4).
+  summary: [RESOLVIDO em 2026-11-28] Tratar `broker == null` no `KafkaTradeExtractedConsumer` (ou tornar `trades.broker` nullable/com default) para evitar `SQL Error 23502` capturado como duplicata (`addDuplicate`).
+  evidence: Normalizado `broker` (padrão `"B3"` quando nulo/vazio) e `side` (padrão `"COMPRA"`) em `KafkaTradeExtractedConsumer.java`, preservando `uq_trade_deduplication`, com cobertura em `KafkaTradeExtractedConsumerTest.java` e `KafkaTradeExtractedConsumerIT.java`.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
-  summary: Migrar os datasources restantes em `main.dart` (`UploadRemoteDataSource`, `RankingRemoteDataSource`, `GrahamRecommendationRemoteDataSource`) de `http.Client` para `ApiClient` e remover o `httpClient` não fechado em `dispose()`.
-  evidence: Apontado na revisão `blind-hunter` de `spec-epic-2-retro-item-11`; fora do escopo do item 11 que tratou `ApiClient` e `PortfolioRemoteDataSource`.
+  summary: [RESOLVIDO em 2026-11-28] Migrar os datasources restantes em `main.dart` (`UploadRemoteDataSource`, `RankingRemoteDataSource`, `GrahamRecommendationRemoteDataSource`) de `http.Client` para `ApiClient` e remover o `httpClient` não fechado em `dispose()`.
+  evidence: Todos os três datasources migrados para `ApiClient` (`Dio`), `httpClient` e `package:http` removidos de `frontend/lib/main.dart`, com testes atualizados em `graham_recommendation_remote_data_source_test.dart` e `upload_repository_impl_test.mocks.dart`.
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
-  summary: Remover o parâmetro obsoleto `token` de `PortfolioRemoteDataSource` e as chamadas redundantes de `authRepository.getPersistedToken()` em `PortfolioRepositoryImpl` (e atualizar `portfolio_repository_impl_test.dart`).
-  evidence: Com `PortfolioRemoteDataSource` migrado para `ApiClient`, o interceptor já injeta `Authorization`; mantido `token` opcional nesta entrega para preservar o contrato testado de `PortfolioRepositoryImpl`.
+  summary: [RESOLVIDO em 2026-11-28] Remover o parâmetro obsoleto `token` de `PortfolioRemoteDataSource` e as chamadas redundantes de `authRepository.getPersistedToken()` em `PortfolioRepositoryImpl` (e atualizar `portfolio_repository_impl_test.dart`).
+  evidence: Parâmetro `token` removido de `PortfolioRemoteDataSource`, `AuthRepository` e `getPersistedToken()` removidos de `PortfolioRepositoryImpl` e `main.dart`, com `portfolio_repository_impl_test.dart` e `portfolio_remote_data_source_test.dart` atualizados.
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
-  summary: Avaliar adição de `Options?` / `CancelToken?` nos atalhos de `ApiClient` (`get`/`post`/`put`/`patch`/`delete`) com regeneração dos mocks `mockito` e timeouts padrão em `BaseOptions`.
-  evidence: Alterar a assinatura de `ApiClient.get` quebra os `MockApiClient` gerados por `mockito` (`home_page_test.mocks.dart` e `profile_repository_test.mocks.dart`), e timeouts globais exigem calibração para endpoints longos (upload B3/IA).
+  summary: [RESOLVIDO em 2026-11-28] Avaliar adição de `Options?` / `CancelToken?` nos atalhos de `ApiClient` (`get`/`post`/`put`/`patch`/`delete`) com regeneração dos mocks `mockito` e timeouts padrão em `BaseOptions`.
+  evidence: Adicionados `queryParameters`, `Options?` e `CancelToken?` em `get`/`post`/`patch`/`put`/`delete`, timeouts padrão (`connectTimeout: 15s`, `receiveTimeout: 60s`, `sendTimeout: 60s`) em `BaseOptions`, mocks `mockito` regenerados via `build_runner` e teste adicionado em `api_client_test.dart`.

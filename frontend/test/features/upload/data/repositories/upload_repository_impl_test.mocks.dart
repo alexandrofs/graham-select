@@ -3,10 +3,11 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i7;
+import 'dart:async' as _i6;
 
-import 'package:firebase_auth/firebase_auth.dart' as _i10;
-import 'package:frontend/src/features/auth/data/auth_repository.dart' as _i9;
+import 'package:firebase_auth/firebase_auth.dart' as _i9;
+import 'package:frontend/src/core/api/api_client.dart' as _i2;
+import 'package:frontend/src/features/auth/data/auth_repository.dart' as _i8;
 import 'package:frontend/src/features/upload/data/datasources/upload_remote_data_source.dart'
     as _i5;
 import 'package:frontend/src/features/upload/data/models/upload_response_model.dart'
@@ -14,10 +15,8 @@ import 'package:frontend/src/features/upload/data/models/upload_response_model.d
 import 'package:frontend/src/features/upload/data/models/upload_status_response_model.dart'
     as _i4;
 import 'package:frontend/src/features/upload/domain/entities/app_file.dart'
-    as _i8;
-import 'package:http/http.dart' as _i2;
+    as _i7;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -34,8 +33,8 @@ import 'package:mockito/src/dummies.dart' as _i6;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
-class _FakeClient_0 extends _i1.SmartFake implements _i2.Client {
-  _FakeClient_0(Object parent, Invocation parentInvocation)
+class _FakeApiClient_0 extends _i1.SmartFake implements _i2.ApiClient {
+  _FakeApiClient_0(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -61,43 +60,32 @@ class MockUploadRemoteDataSource extends _i1.Mock
   }
 
   @override
-  _i2.Client get client =>
+  _i2.ApiClient get apiClient =>
       (super.noSuchMethod(
-            Invocation.getter(#client),
-            returnValue: _FakeClient_0(this, Invocation.getter(#client)),
+            Invocation.getter(#apiClient),
+            returnValue: _FakeApiClient_0(this, Invocation.getter(#apiClient)),
           )
-          as _i2.Client);
+          as _i2.ApiClient);
 
   @override
-  String get baseUrl =>
-      (super.noSuchMethod(
-            Invocation.getter(#baseUrl),
-            returnValue: _i6.dummyValue<String>(
-              this,
-              Invocation.getter(#baseUrl),
-            ),
-          )
-          as String);
-
-  @override
-  _i7.Future<_i3.UploadResponseModel> uploadFile(
-    _i8.AppFile? file, {
+  _i6.Future<_i3.UploadResponseModel> uploadFile(
+    _i7.AppFile? file, {
     String? token,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#uploadFile, [file], {#token: token}),
-            returnValue: _i7.Future<_i3.UploadResponseModel>.value(
+            returnValue: _i6.Future<_i3.UploadResponseModel>.value(
               _FakeUploadResponseModel_1(
                 this,
                 Invocation.method(#uploadFile, [file], {#token: token}),
               ),
             ),
           )
-          as _i7.Future<_i3.UploadResponseModel>);
+          as _i6.Future<_i3.UploadResponseModel>);
 
   @override
-  _i7.Future<_i3.UploadResponseModel> uploadB3File(
-    _i8.AppFile? file, {
+  _i6.Future<_i3.UploadResponseModel> uploadB3File(
+    _i7.AppFile? file, {
     String? token,
     String? profileId,
   }) =>
@@ -107,7 +95,7 @@ class MockUploadRemoteDataSource extends _i1.Mock
               [file],
               {#token: token, #profileId: profileId},
             ),
-            returnValue: _i7.Future<_i3.UploadResponseModel>.value(
+            returnValue: _i6.Future<_i3.UploadResponseModel>.value(
               _FakeUploadResponseModel_1(
                 this,
                 Invocation.method(
@@ -118,11 +106,11 @@ class MockUploadRemoteDataSource extends _i1.Mock
               ),
             ),
           )
-          as _i7.Future<_i3.UploadResponseModel>);
+          as _i6.Future<_i3.UploadResponseModel>);
 
   @override
-  _i7.Future<_i3.UploadResponseModel> uploadBrokerageNoteFile(
-    _i8.AppFile? file, {
+  _i6.Future<_i3.UploadResponseModel> uploadBrokerageNoteFile(
+    _i7.AppFile? file, {
     String? token,
     String? profileId,
   }) =>
@@ -132,7 +120,7 @@ class MockUploadRemoteDataSource extends _i1.Mock
               [file],
               {#token: token, #profileId: profileId},
             ),
-            returnValue: _i7.Future<_i3.UploadResponseModel>.value(
+            returnValue: _i6.Future<_i3.UploadResponseModel>.value(
               _FakeUploadResponseModel_1(
                 this,
                 Invocation.method(
@@ -143,10 +131,10 @@ class MockUploadRemoteDataSource extends _i1.Mock
               ),
             ),
           )
-          as _i7.Future<_i3.UploadResponseModel>);
+          as _i6.Future<_i3.UploadResponseModel>);
 
   @override
-  _i7.Future<_i4.UploadStatusResponseModel> fetchB3UploadStatus(
+  _i6.Future<_i4.UploadStatusResponseModel> fetchB3UploadStatus(
     String? correlationId, {
     String? token,
   }) =>
@@ -156,7 +144,7 @@ class MockUploadRemoteDataSource extends _i1.Mock
               [correlationId],
               {#token: token},
             ),
-            returnValue: _i7.Future<_i4.UploadStatusResponseModel>.value(
+            returnValue: _i6.Future<_i4.UploadStatusResponseModel>.value(
               _FakeUploadStatusResponseModel_2(
                 this,
                 Invocation.method(
@@ -167,72 +155,72 @@ class MockUploadRemoteDataSource extends _i1.Mock
               ),
             ),
           )
-          as _i7.Future<_i4.UploadStatusResponseModel>);
+          as _i6.Future<_i4.UploadStatusResponseModel>);
 }
 
 /// A class which mocks [AuthRepository].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockAuthRepository extends _i1.Mock implements _i9.AuthRepository {
+class MockAuthRepository extends _i1.Mock implements _i8.AuthRepository {
   MockAuthRepository() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i7.Stream<_i10.User?> get authStateChanges =>
+  _i6.Stream<_i9.User?> get authStateChanges =>
       (super.noSuchMethod(
             Invocation.getter(#authStateChanges),
-            returnValue: _i7.Stream<_i10.User?>.empty(),
+            returnValue: _i6.Stream<_i9.User?>.empty(),
           )
-          as _i7.Stream<_i10.User?>);
+          as _i6.Stream<_i9.User?>);
 
   @override
-  _i7.Future<_i10.UserCredential?> signInWithGoogle() =>
+  _i6.Future<_i9.UserCredential?> signInWithGoogle() =>
       (super.noSuchMethod(
             Invocation.method(#signInWithGoogle, []),
-            returnValue: _i7.Future<_i10.UserCredential?>.value(),
+            returnValue: _i6.Future<_i9.UserCredential?>.value(),
           )
-          as _i7.Future<_i10.UserCredential?>);
+          as _i6.Future<_i9.UserCredential?>);
 
   @override
-  _i7.Future<String?> getPersistedToken() =>
+  _i6.Future<String?> getPersistedToken() =>
       (super.noSuchMethod(
             Invocation.method(#getPersistedToken, []),
-            returnValue: _i7.Future<String?>.value(),
+            returnValue: _i6.Future<String?>.value(),
           )
-          as _i7.Future<String?>);
+          as _i6.Future<String?>);
 
   @override
-  _i7.Future<String?> getAccessToken() =>
+  _i6.Future<String?> getAccessToken() =>
       (super.noSuchMethod(
             Invocation.method(#getAccessToken, []),
-            returnValue: _i7.Future<String?>.value(),
+            returnValue: _i6.Future<String?>.value(),
           )
-          as _i7.Future<String?>);
+          as _i6.Future<String?>);
 
   @override
-  _i7.Future<String?> getRefreshToken() =>
+  _i6.Future<String?> getRefreshToken() =>
       (super.noSuchMethod(
             Invocation.method(#getRefreshToken, []),
-            returnValue: _i7.Future<String?>.value(),
+            returnValue: _i6.Future<String?>.value(),
           )
-          as _i7.Future<String?>);
+          as _i6.Future<String?>);
 
   @override
-  _i7.Future<void> clearSessionData() =>
+  _i6.Future<void> clearSessionData() =>
       (super.noSuchMethod(
             Invocation.method(#clearSessionData, []),
-            returnValue: _i7.Future<void>.value(),
-            returnValueForMissingStub: _i7.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i7.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i7.Future<void> signOut() =>
+  _i6.Future<void> signOut() =>
       (super.noSuchMethod(
             Invocation.method(#signOut, []),
-            returnValue: _i7.Future<void>.value(),
-            returnValueForMissingStub: _i7.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i7.Future<void>);
+          as _i6.Future<void>);
 }

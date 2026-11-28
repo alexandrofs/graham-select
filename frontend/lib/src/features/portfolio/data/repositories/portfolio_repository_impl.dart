@@ -4,25 +4,19 @@ import '../../domain/entities/custody_position.dart';
 import '../../domain/entities/monthly_evolution.dart';
 import '../../domain/repositories/portfolio_repository.dart';
 import '../datasources/portfolio_remote_data_source.dart';
-import '../../../auth/data/auth_repository.dart';
 
 class PortfolioRepositoryImpl implements PortfolioRepository {
   final PortfolioRemoteDataSource remoteDataSource;
-  final AuthRepository authRepository;
 
-  PortfolioRepositoryImpl(this.remoteDataSource, this.authRepository);
-
-  @override
-  Future<List<Trade>> getManualTrades() async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.getManualTrades(token: token);
-  }
+  PortfolioRepositoryImpl(this.remoteDataSource);
 
   @override
-  Future<PortfolioSummary> getSummary({String? tagId}) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.getSummary(token: token, tagId: tagId);
-  }
+  Future<List<Trade>> getManualTrades() =>
+      remoteDataSource.getManualTrades();
+
+  @override
+  Future<PortfolioSummary> getSummary({String? tagId}) =>
+      remoteDataSource.getSummary(tagId: tagId);
 
   @override
   Future<Trade> createManualTrade({
@@ -34,20 +28,17 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required String broker,
     String? assetClass,
     String? profileId,
-  }) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.createManualTrade(
-      ticker: ticker,
-      side: side,
-      tradeDate: tradeDate,
-      quantity: quantity,
-      price: price,
-      broker: broker,
-      assetClass: assetClass,
-      profileId: profileId,
-      token: token,
-    );
-  }
+  }) =>
+      remoteDataSource.createManualTrade(
+        ticker: ticker,
+        side: side,
+        tradeDate: tradeDate,
+        quantity: quantity,
+        price: price,
+        broker: broker,
+        assetClass: assetClass,
+        profileId: profileId,
+      );
 
   @override
   Future<Trade> updateManualTrade({
@@ -60,27 +51,22 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required String broker,
     String? assetClass,
     String? profileId,
-  }) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.updateManualTrade(
-      id: id,
-      ticker: ticker,
-      side: side,
-      tradeDate: tradeDate,
-      quantity: quantity,
-      price: price,
-      broker: broker,
-      assetClass: assetClass,
-      profileId: profileId,
-      token: token,
-    );
-  }
+  }) =>
+      remoteDataSource.updateManualTrade(
+        id: id,
+        ticker: ticker,
+        side: side,
+        tradeDate: tradeDate,
+        quantity: quantity,
+        price: price,
+        broker: broker,
+        assetClass: assetClass,
+        profileId: profileId,
+      );
 
   @override
-  Future<void> deleteManualTrade(String id) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.deleteManualTrade(id: id, token: token);
-  }
+  Future<void> deleteManualTrade(String id) =>
+      remoteDataSource.deleteManualTrade(id: id);
 
   @override
   Future<({
@@ -88,14 +74,10 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     DateTime? metaPriceUpdatedAt,
     int untaggedAssetsCount,
     List<String> untaggedTickers,
-  })> getCustodyPositions({String? tagId}) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.getCustodyPositions(token: token, tagId: tagId);
-  }
+  })> getCustodyPositions({String? tagId}) =>
+      remoteDataSource.getCustodyPositions(tagId: tagId);
 
   @override
-  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) async {
-    final token = await authRepository.getPersistedToken();
-    return remoteDataSource.getPortfolioEvolution(token: token, tagId: tagId);
-  }
+  Future<PortfolioEvolution> getPortfolioEvolution({String? tagId}) =>
+      remoteDataSource.getPortfolioEvolution(tagId: tagId);
 }

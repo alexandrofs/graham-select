@@ -1,34 +1,39 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+
+import 'package:dio/dio.dart';
+
+import '../../../../core/api/api_client.dart';
 import '../models/ranked_company_model.dart';
 
 class RankingRemoteDataSource {
-  final http.Client client;
-  final String baseUrl;
+  final ApiClient apiClient;
 
   const RankingRemoteDataSource({
-    required this.client,
-    this.baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8080/api/v1'),
+    required this.apiClient,
   });
 
   Future<List<RankedCompanyModel>> getRankedCompanies({String? token}) async {
     try {
-      final response = await client.get(
-        Uri.parse('$baseUrl/ranked-companies'),
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-      );
-
+      final response = await apiClient.get('/api/v1/ranked-companies');
       if (response.statusCode == 200) {
-        final List<dynamic> jsonList = jsonDecode(response.body);
-        return jsonList.map((json) => RankedCompanyModel.fromJson(json)).toList();
-      } else {
-        throw Exception('Falha ao carregar ranking. Status: ${response.statusCode}');
+        final raw = response.data;
+        final List<dynamic> jsonList = raw is List<dynamic>
+            ? raw
+            : jsonDecode(raw as String) as List<dynamic>;
+        return jsonList
+            .map((json) => RankedCompanyModel.fromJson(json))
+            .toList();
       }
+      throw Exception('Falha ao carregar ranking. Status: ${response.statusCode}');
+    } on DioException catch (e) {
+      if (e.response != null) {
+        throw Exception(
+          'Falha ao carregar ranking. Status: ${e.response!.statusCode}',
+        );
+      }
+      throw Exception('Erro de conexão ou ao processar dados: ${e.message ?? e.type.name}');
     } catch (e) {
-       throw Exception('Erro de conexão ou ao processar dados: $e');
+      throw Exception('Erro de conexão ou ao processar dados: $e');
     }
   }
 }

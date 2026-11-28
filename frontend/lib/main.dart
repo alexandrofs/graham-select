@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -179,7 +178,6 @@ class GrahamSelectApp extends StatefulWidget {
 }
 
 class _GrahamSelectAppState extends State<GrahamSelectApp> {
-  late final http.Client httpClient;
   late final FlutterSecureStorage effectiveStorage;
   late final ApiClient effectiveApiClient;
   late final BiometricAuthService effectiveBiometricAuthService;
@@ -254,13 +252,11 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
   void initState() {
     super.initState();
     // Shared dependencies
-    httpClient = http.Client();
-    // baseUrl para datasources que usam http.Client diretamente (inclui /api/v1)
+    // baseUrl para ApiClient (Dio) - sem /api/v1 pois os repos já incluem o prefixo nos paths
     const datasourceBaseUrl = String.fromEnvironment(
       'API_BASE_URL',
       defaultValue: 'http://localhost:8080/api/v1',
     );
-    // baseUrl para ApiClient (Dio) - sem /api/v1 pois os repos já incluem o prefixo nos paths
     final apiClientBaseUrl = datasourceBaseUrl.replaceFirst('/api/v1', '');
     effectiveStorage = widget.storage ?? EncryptedPortfolioCache.defaultSecureStorage;
     effectiveBiometricAuthService = widget.biometricAuthService ?? BiometricAuthService();
@@ -283,19 +279,19 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
 
     // Conecta o AuthRepository ao ApiClient para auto-refresh de token
     effectiveApiClient.setTokenProvider(effectiveAuthRepository);
-    uploadRemoteDataSource = UploadRemoteDataSource(client: httpClient, baseUrl: datasourceBaseUrl);
+    uploadRemoteDataSource = UploadRemoteDataSource(apiClient: effectiveApiClient);
     uploadRepository = UploadRepositoryImpl(uploadRemoteDataSource, effectiveAuthRepository);
     uploadUseCase = UploadFileUseCase(uploadRepository);
     uploadB3UseCase = UploadB3FileUseCase(uploadRepository);
     getB3UploadStatusUseCase = GetB3UploadStatusUseCase(uploadRepository);
 
     // Ranking Feature DI
-    rankingRemoteDataSource = RankingRemoteDataSource(client: httpClient, baseUrl: datasourceBaseUrl);
+    rankingRemoteDataSource = RankingRemoteDataSource(apiClient: effectiveApiClient);
     rankingRepository = RankingRepositoryImpl(rankingRemoteDataSource, effectiveAuthRepository);
     getRankingUseCase = GetRankingUseCase(rankingRepository);
 
     // Graham Recommendations DI
-    grahamRecommendationRemoteDataSource = GrahamRecommendationRemoteDataSource(client: httpClient, baseUrl: datasourceBaseUrl);
+    grahamRecommendationRemoteDataSource = GrahamRecommendationRemoteDataSource(apiClient: effectiveApiClient);
     grahamRecommendationRepository = GrahamRecommendationRepositoryImpl(
       remoteDataSource: grahamRecommendationRemoteDataSource,
       authRepository: effectiveAuthRepository,
@@ -316,7 +312,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
 
     // Portfolio Feature DI
     portfolioRemoteDataSource = PortfolioRemoteDataSource(apiClient: effectiveApiClient);
-    portfolioRepository = PortfolioRepositoryImpl(portfolioRemoteDataSource, effectiveAuthRepository);
+    portfolioRepository = PortfolioRepositoryImpl(portfolioRemoteDataSource);
 
     // Allocation Feature DI
     allocationRemoteDataSource = AllocationRemoteDataSource(apiClient: effectiveApiClient);

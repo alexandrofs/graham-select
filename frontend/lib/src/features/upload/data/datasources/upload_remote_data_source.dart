@@ -1,150 +1,110 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+
+import 'package:dio/dio.dart';
+
+import '../../../../core/api/api_client.dart';
 import '../../domain/entities/app_file.dart';
 import '../models/upload_response_model.dart';
 import '../models/upload_status_response_model.dart';
 
 class UploadRemoteDataSource {
-  final http.Client client;
-  final String baseUrl;
+  final ApiClient apiClient;
 
   const UploadRemoteDataSource({
-    required this.client,
-    this.baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8080/api/v1'),
+    required this.apiClient,
   });
 
-  Future<UploadResponseModel> uploadFile(AppFile file, {String? token}) async {
+  Map<String, dynamic> _asMap(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      return data;
+    }
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    if (data is String && data.trim().isNotEmpty) {
+      return jsonDecode(data) as Map<String, dynamic>;
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<UploadResponseModel> _postMultipart(
+    String path,
+    AppFile file, {
+    String? profileId,
+    required String errorPrefix,
+  }) async {
     try {
-      final uri = Uri.parse('$baseUrl/upload-financial-data');
-      final request = http.MultipartRequest('POST', uri);
-
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-
-      // Adicionar o arquivo como multipart usando os bytes
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          file.bytes,
-          filename: file.name,
-        ),
+      final formData = FormData.fromMap({
+        'file': MultipartFile.fromBytes(file.bytes, filename: file.name),
+        if (profileId != null && profileId.trim().isNotEmpty)
+          'profileId': profileId.trim(),
+      });
+      final response = await apiClient.post(path, data: formData);
+      return UploadResponseModel.fromJson(
+        _asMap(response.data),
+        response.statusCode ?? 200,
       );
-
-      // Enviar requisição
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      // Parsear resposta
-      final Map<String, dynamic> jsonResponse = response.body.isNotEmpty
-          ? jsonDecode(response.body) as Map<String, dynamic>
-          : {};
-
-      return UploadResponseModel.fromJson(jsonResponse, response.statusCode);
+    } on DioException catch (e) {
+      if (e.response != null) {
+        return UploadResponseModel.fromJson(
+          _asMap(e.response!.data),
+          e.response!.statusCode ?? 500,
+        );
+      }
+      throw Exception('$errorPrefix: ${e.message ?? e.type.name}');
     } catch (e) {
-      // Em caso de erro de rede ou outro erro
-      throw Exception('Erro ao fazer upload: ${e.toString()}');
+      throw Exception('$errorPrefix: $e');
     }
   }
+
+  Future<UploadResponseModel> uploadFile(AppFile file, {String? token}) =>
+      _postMultipart(
+        '/api/v1/upload-financial-data',
+        file,
+        errorPrefix: 'Erro ao fazer upload',
+      );
 
   Future<UploadResponseModel> uploadB3File(
     AppFile file, {
     String? token,
     String? profileId,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl/upload/b3');
-      final request = http.MultipartRequest('POST', uri);
-
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-
-      if (profileId != null && profileId.trim().isNotEmpty) {
-        request.fields['profileId'] = profileId.trim();
-      }
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          file.bytes,
-          filename: file.name,
-        ),
+  }) =>
+      _postMultipart(
+        '/api/v1/upload/b3',
+        file,
+        profileId: profileId,
+        errorPrefix: 'Erro ao fazer upload B3',
       );
-
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      final Map<String, dynamic> jsonResponse = response.body.isNotEmpty
-          ? jsonDecode(response.body) as Map<String, dynamic>
-          : {};
-
-      return UploadResponseModel.fromJson(jsonResponse, response.statusCode);
-    } catch (e) {
-      throw Exception('Erro ao fazer upload B3: ${e.toString()}');
-    }
-  }
 
   Future<UploadResponseModel> uploadBrokerageNoteFile(
     AppFile file, {
     String? token,
     String? profileId,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl/upload/brokerage-note');
-      final request = http.MultipartRequest('POST', uri);
-
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-
-      if (profileId != null && profileId.trim().isNotEmpty) {
-        request.fields['profileId'] = profileId.trim();
-      }
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          file.bytes,
-          filename: file.name,
-        ),
+  }) =>
+      _postMultipart(
+        '/api/v1/upload/brokerage-note',
+        file,
+        profileId: profileId,
+        errorPrefix: 'Erro ao fazer upload da nota de corretagem',
       );
-
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      final Map<String, dynamic> jsonResponse = response.body.isNotEmpty
-          ? jsonDecode(response.body) as Map<String, dynamic>
-          : {};
-
-      return UploadResponseModel.fromJson(jsonResponse, response.statusCode);
-    } catch (e) {
-      throw Exception('Erro ao fazer upload da nota de corretagem: ${e.toString()}');
-    }
-  }
 
   Future<UploadStatusResponseModel> fetchB3UploadStatus(
     String correlationId, {
     String? token,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl/upload/b3/status/$correlationId');
-      final response = await client.get(
-        uri,
-        headers: token == null ? null : {'Authorization': 'Bearer $token'},
-      );
-
-      if (response.statusCode == 404) {
+      final response =
+          await apiClient.get('/api/v1/upload/b3/status/$correlationId');
+      return UploadStatusResponseModel.fromJson(_asMap(response.data));
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
         throw Exception('Status de processamento não encontrado.');
       }
-
-      final Map<String, dynamic> jsonResponse = response.body.isNotEmpty
-          ? jsonDecode(response.body) as Map<String, dynamic>
-          : {};
-
-      return UploadStatusResponseModel.fromJson(jsonResponse);
+      throw Exception(
+        'Erro ao consultar status do upload B3: ${e.response?.statusCode ?? e.type.name}',
+      );
     } catch (e) {
-      throw Exception('Erro ao consultar status do upload B3: ${e.toString()}');
+      throw Exception('Erro ao consultar status do upload B3: $e');
     }
   }
 }
