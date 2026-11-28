@@ -8,6 +8,7 @@ import 'package:frontend/src/core/security/biometric_lock_gate.dart';
 import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/ai_analysis/presentation/pages/kerno_ai_page.dart';
 import 'package:frontend/src/features/auth/data/auth_repository.dart';
+import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_asset_grade.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_macro_class.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_preferences.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_template.dart';
@@ -88,6 +89,19 @@ class _StubCerradoDiagramRepository implements CerradoDiagramRepository {
     double? grahamMultiplier,
     bool? grahamFilterEnabled,
   }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<CerradoGradesSnapshot> getGrades() async =>
+      const CerradoGradesSnapshot(
+        hasPreferences: false,
+        defaultNeutralGrade: 6,
+        items: <CerradoAssetGradeItem>[],
+      );
+
+  @override
+  Future<CerradoGradesSnapshot> saveGrades(List<CerradoAssetGradeItem> items) {
     throw UnimplementedError();
   }
 }

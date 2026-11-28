@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/core/theme/kerno_accessibility.dart';
+import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_asset_grade.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_macro_class.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_preferences.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_template.dart';
@@ -18,6 +19,9 @@ class _StubCerradoRepository implements CerradoDiagramRepository {
     double? grahamMultiplier,
     bool? grahamFilterEnabled,
   })? onSavePreferences;
+  Future<CerradoGradesSnapshot> Function()? onGetGrades;
+  Future<CerradoGradesSnapshot> Function(List<CerradoAssetGradeItem> items)?
+  onSaveGrades;
 
   @override
   Future<CerradoTemplatesCatalog> getTemplates() => onGetTemplates!();
@@ -36,6 +40,25 @@ class _StubCerradoRepository implements CerradoDiagramRepository {
       grahamMultiplier: grahamMultiplier,
       grahamFilterEnabled: grahamFilterEnabled,
     );
+  }
+
+  @override
+  Future<CerradoGradesSnapshot> getGrades() {
+    if (onGetGrades != null) {
+      return onGetGrades!();
+    }
+    return Future<CerradoGradesSnapshot>.value(
+      const CerradoGradesSnapshot(
+        hasPreferences: false,
+        defaultNeutralGrade: 6,
+        items: <CerradoAssetGradeItem>[],
+      ),
+    );
+  }
+
+  @override
+  Future<CerradoGradesSnapshot> saveGrades(List<CerradoAssetGradeItem> items) {
+    return onSaveGrades!(items);
   }
 }
 

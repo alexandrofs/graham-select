@@ -11,6 +11,27 @@ class UserProfile {
   final int? daysRemaining;
   final String role; // USER, ADMIN
 
+  String get effectivePlan {
+    final plan = commercialPlan?.toUpperCase();
+    final normalizedTier = tier.toUpperCase();
+    if (plan == 'PRO_TRIAL' && normalizedTier == 'FREE') {
+      return 'FREE';
+    }
+    if (plan != null && plan.isNotEmpty) {
+      return plan;
+    }
+    switch (normalizedTier) {
+      case 'PREMIUM':
+        return 'FOUNDER_LIFETIME';
+      case 'TRIAL':
+        return 'PRO_TRIAL';
+      default:
+        return 'FREE';
+    }
+  }
+
+  bool get isFreePlan => effectivePlan == 'FREE';
+
   UserProfile({
     required this.id,
     required this.email,

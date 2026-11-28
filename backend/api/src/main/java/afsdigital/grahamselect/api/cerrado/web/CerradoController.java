@@ -1,5 +1,9 @@
 package afsdigital.grahamselect.api.cerrado.web;
 
+import afsdigital.grahamselect.api.auth.infrastructure.security.RequirePremium;
+import afsdigital.grahamselect.common.cerrado.application.service.CerradoAssetGradeService;
+import afsdigital.grahamselect.common.cerrado.application.service.CerradoAssetGradeUpdateCommand;
+import afsdigital.grahamselect.common.cerrado.application.service.CerradoGradesSnapshot;
 import afsdigital.grahamselect.common.cerrado.application.service.CerradoPreferencesService;
 import afsdigital.grahamselect.common.cerrado.domain.model.CerradoPreferences;
 import afsdigital.grahamselect.common.cerrado.domain.model.CerradoTemplate;
@@ -28,6 +32,7 @@ import java.util.Optional;
 public class CerradoController {
 
     private final CerradoPreferencesService cerradoPreferencesService;
+    private final CerradoAssetGradeService cerradoAssetGradeService;
 
     @GetMapping("/templates")
     public ResponseEntity<CerradoTemplatesResponse> getTemplates(Authentication authentication) {
@@ -103,6 +108,62 @@ public class CerradoController {
                 saved.getUpdatedAt()
         );
         return ResponseEntity.ok(CerradoPreferencesResponse.from(saved));
+    }
+
+    @GetMapping("/grades")
+    @Transactional(readOnly = true)
+    public ResponseEntity<CerradoGradesResponse> getGrades(Authentication authentication) {
+        Optional<Long> userIdOpt = extractAuthenticatedUserId(authentication);
+        if (userIdOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        Long userId = userIdOpt.get();
+        log.info("Received GET /api/v1/cerrado/grades userId={}", userId);
+        CerradoGradesSnapshot snapshot = cerradoAssetGradeService.getGrades(userId);
+        return ResponseEntity.ok(CerradoGradesResponse.from(snapshot));
+    }
+
+    @PutMapping("/grades")
+    @RequirePremium
+    @Transactional
+    public ResponseEntity<CerradoGradesResponse> saveGrades(
+            Authentication authentication,
+            @RequestBody(required = false) UpdateCerradoGradesRequest request
+    ) {
+        Optional<Long> userIdOpt = extractAuthenticatedUserId(authentication);
+        if (userIdOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        Long userId = userIdOpt.get();
+        List<UpdateCerradoGradeItemRequest> requestItems = request != null ? request.items() : null;
+        log.info(
+                "Received PUT /api/v1/cerrado/grades userId={}, itemCount={}",
+                userId,
+                requestItems != null ? requestItems.size() : 0
+        );
+
+        List<CerradoAssetGradeUpdateCommand> commands = requestItems == null
+                ? null
+                : requestItems.stream()
+                        .map(item -> item == null ? null : new CerradoAssetGradeUpdateCommand(
+                                item.ticker(),
+                                item.macroClass(),
+                                item.subClass(),
+                                item.qualityGrade(),
+                                item.customRiskCeiling(),
+                                item.quarantineCorporateEvent()
+                        ))
+                        .toList();
+
+        CerradoGradesSnapshot snapshot = cerradoAssetGradeService.saveGrades(userId, commands);
+        log.info(
+                "Saved Cerrado asset grades userId={}, activeItemsCount={}",
+                userId,
+                snapshot.items().size()
+        );
+        return ResponseEntity.ok(CerradoGradesResponse.from(snapshot));
     }
 
     private Optional<Long> extractAuthenticatedUserId(Authentication authentication) {
@@ -184,6 +245,73 @@ public class CerradoController {
                     preferences.getTargetCripto(),
                     preferences.getGrahamMultiplier(),
                     preferences.isGrahamFilterEnabled(),
+                    updatedAtUtc
+            );
+        }
+    }
+
+    public record UpdateCerradoGradesRequest(
+            List<UpdateCerradoGradeItemRequest> items
+    ) {
+    }
+
+    public record UpdateCerradoGradeItemRequest(
+            String ticker,
+            String macroClass,
+            String subClass,
+            Integer qualityGrade,
+            BigDecimal customRiskCeiling,
+            Boolean quarantineCorporateEvent
+    ) {
+    }
+
+    public record CerradoGradesResponse(
+            boolean hasPreferences,
+            int defaultNeutralGrade,
+            List<CerradoGradeItemResponse> items
+    ) {
+        public static CerradoGradesResponse from(CerradoGradesSnapshot snapshot) {
+            List<CerradoGradeItemResponse> itemResponses = snapshot.items().stream()
+                    .map(CerradoGradeItemResponse::from)
+                    .toList();
+            return new CerradoGradesResponse(
+                    snapshot.hasPreferences(),
+                    snapshot.defaultNeutralGrade(),
+                    itemResponses
+            );
+        }
+    }
+
+    public record CerradoGradeItemResponse(
+            String ticker,
+            String macroClass,
+            String subClass,
+            int qualityGrade,
+            BigDecimal riskCeilingPct,
+            boolean ceilingExempt,
+            boolean ceilingApplied,
+            boolean quarantined,
+            boolean quarantineCorporateEvent,
+            BigDecimal grossTargetPct,
+            BigDecimal effectiveTargetPct,
+            OffsetDateTime updatedAt
+    ) {
+        public static CerradoGradeItemResponse from(CerradoGradesSnapshot.CerradoGradeItem item) {
+            OffsetDateTime updatedAtUtc = item.updatedAt() != null
+                    ? item.updatedAt().atOffset(ZoneOffset.UTC)
+                    : null;
+            return new CerradoGradeItemResponse(
+                    item.ticker(),
+                    item.macroClass().name(),
+                    item.subClass().name(),
+                    item.qualityGrade(),
+                    item.riskCeilingPct(),
+                    item.ceilingExempt(),
+                    item.ceilingApplied(),
+                    item.quarantined(),
+                    item.quarantineCorporateEvent(),
+                    item.grossTargetPct(),
+                    item.effectiveTargetPct(),
                     updatedAtUtc
             );
         }

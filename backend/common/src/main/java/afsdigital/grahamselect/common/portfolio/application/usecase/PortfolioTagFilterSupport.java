@@ -21,7 +21,7 @@ import java.util.UUID;
  * identifying globally untagged active portfolio tickers.
  */
 @Slf4j
-final class PortfolioTagFilterSupport {
+public final class PortfolioTagFilterSupport {
 
     private PortfolioTagFilterSupport() {
     }
@@ -97,7 +97,7 @@ final class PortfolioTagFilterSupport {
                 .toList();
     }
 
-    static String stripFractionalSuffix(String ticker) {
+    public static String stripFractionalSuffix(String ticker) {
         String normalized = normalizeTicker(ticker);
         if (normalized.isEmpty()) {
             return "";

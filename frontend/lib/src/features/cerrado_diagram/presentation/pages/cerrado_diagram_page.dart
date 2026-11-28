@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/kerno_accessibility.dart';
 import '../../../../core/theme/kerno_tokens.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../providers/cerrado_diagram_provider.dart';
 import '../widgets/cerrado_macro_allocation_card.dart';
+import '../widgets/cerrado_quality_card.dart';
 import '../widgets/cerrado_template_selector_card.dart';
 import '../widgets/cvm_regulatory_footer.dart';
 
@@ -122,10 +125,20 @@ class _LoadedBody extends StatelessWidget {
 
   final CerradoDiagramProvider provider;
 
+  ProfileProvider? _maybeWatchProfileProvider(BuildContext context) {
+    try {
+      return context.watch<ProfileProvider>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = KernoThemeData.of(context);
     final catalog = provider.catalog;
+    final profileProvider = _maybeWatchProfileProvider(context);
+    final isFreePlan = profileProvider?.profile?.isFreePlan ?? false;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(KernoSpacing.screenMarginMobile),
@@ -164,6 +177,24 @@ class _LoadedBody extends StatelessWidget {
                 onSave: () => provider.savePreferences(),
                 saveSuccessMessage: provider.saveSuccessMessage,
                 saveErrorMessage: provider.saveErrorMessage,
+              ),
+              const SizedBox(height: KernoSpacing.sectionGap),
+              CerradoQualityCard(
+                items: provider.gradeItems,
+                hasPreferences: provider.hasPreferencesForGrades,
+                isReadOnly:
+                    isFreePlan || provider.gradesReadOnlyUpgradeRequired,
+                isSaving: provider.isSavingGrades,
+                canSave: provider.canSaveGrades,
+                dirtyTickers: provider.dirtyGradeTickers,
+                errorMessage: provider.gradesErrorMessage,
+                saveSuccessMessage: provider.gradesSaveSuccessMessage,
+                saveErrorMessage: provider.gradesSaveErrorMessage,
+                onGradeChanged: provider.updateAssetGrade,
+                onSaveGrades: () => provider.saveGrades(),
+                onOpenUpgrade: () {
+                  GoRouter.maybeOf(context)?.go('/profile');
+                },
               ),
               if (catalog != null &&
                   catalog.cvmDisclaimer.trim().isNotEmpty) ...<Widget>[

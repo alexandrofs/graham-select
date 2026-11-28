@@ -1,3 +1,4 @@
+import '../../domain/entities/cerrado_asset_grade.dart';
 import '../../domain/entities/cerrado_macro_class.dart';
 import '../../domain/entities/cerrado_preferences.dart';
 import '../../domain/entities/cerrado_template.dart';
@@ -149,5 +150,108 @@ class CerradoPreferencesModel extends CerradoPreferences {
       payload['grahamFilterEnabled'] = grahamFilterEnabled;
     }
     return payload;
+  }
+}
+
+class CerradoAssetGradeItemModel extends CerradoAssetGradeItem {
+  const CerradoAssetGradeItemModel({
+    required super.ticker,
+    required super.macroClass,
+    required super.subClass,
+    required super.qualityGrade,
+    required super.riskCeilingPct,
+    required super.ceilingExempt,
+    required super.ceilingApplied,
+    required super.quarantined,
+    required super.quarantineCorporateEvent,
+    required super.grossTargetPct,
+    required super.effectiveTargetPct,
+    super.updatedAt,
+  });
+
+  factory CerradoAssetGradeItemModel.fromJson(Map<String, dynamic> json) {
+    final rawGrade = json['qualityGrade'];
+    final parsedGrade = rawGrade is int
+        ? rawGrade
+        : int.tryParse(rawGrade?.toString() ?? '') ?? 6;
+    final rawUpdatedAt = json['updatedAt']?.toString();
+
+    return CerradoAssetGradeItemModel(
+      ticker: (json['ticker'] ?? '').toString(),
+      macroClass: (json['macroClass'] ?? '').toString(),
+      subClass: (json['subClass'] ?? '').toString(),
+      qualityGrade: parsedGrade.clamp(1, 10),
+      riskCeilingPct: _parseOptionalDouble(json['riskCeilingPct']),
+      ceilingExempt: json['ceilingExempt'] as bool? ?? false,
+      ceilingApplied: json['ceilingApplied'] as bool? ?? false,
+      quarantined: json['quarantined'] as bool? ?? false,
+      quarantineCorporateEvent:
+          json['quarantineCorporateEvent'] as bool? ?? false,
+      grossTargetPct: _parseOptionalDouble(json['grossTargetPct']),
+      effectiveTargetPct: _parseOptionalDouble(json['effectiveTargetPct']),
+      updatedAt:
+          rawUpdatedAt != null && rawUpdatedAt.isNotEmpty
+              ? DateTime.tryParse(rawUpdatedAt)
+              : null,
+    );
+  }
+
+  static Map<String, dynamic> toUpdateItemPayload(CerradoAssetGradeItem item) {
+    return <String, dynamic>{
+      'ticker': item.ticker,
+      'macroClass': item.macroClass,
+      'subClass': item.subClass,
+      'qualityGrade': item.qualityGrade.clamp(1, 10),
+      'quarantineCorporateEvent': item.quarantineCorporateEvent,
+    };
+  }
+
+  static double? _parseOptionalDouble(Object? raw) {
+    if (raw == null) {
+      return null;
+    }
+    if (raw is num) {
+      final value = raw.toDouble();
+      return value.isFinite ? value : null;
+    }
+    final parsed = double.tryParse(raw.toString());
+    return parsed != null && parsed.isFinite ? parsed : null;
+  }
+}
+
+class CerradoGradesSnapshotModel extends CerradoGradesSnapshot {
+  const CerradoGradesSnapshotModel({
+    required super.hasPreferences,
+    required super.defaultNeutralGrade,
+    required super.items,
+  });
+
+  factory CerradoGradesSnapshotModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    if (rawItems is! List) {
+      throw const FormatException(
+        'Resposta inválida: lista de notas de ativos ausente.',
+      );
+    }
+
+    final items = rawItems
+        .whereType<Map>()
+        .map(
+          (item) => CerradoAssetGradeItemModel.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList(growable: false);
+
+    final rawDefault = json['defaultNeutralGrade'];
+    final defaultNeutralGrade = rawDefault is int
+        ? rawDefault
+        : int.tryParse(rawDefault?.toString() ?? '') ?? 6;
+
+    return CerradoGradesSnapshotModel(
+      hasPreferences: json['hasPreferences'] as bool? ?? false,
+      defaultNeutralGrade: defaultNeutralGrade,
+      items: items,
+    );
   }
 }

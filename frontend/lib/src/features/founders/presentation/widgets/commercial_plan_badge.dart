@@ -6,24 +6,7 @@ class CommercialPlanBadge extends StatelessWidget {
 
   const CommercialPlanBadge({super.key, required this.profile});
 
-  String _resolvePlan() {
-    final plan = profile.commercialPlan?.toUpperCase();
-    final tier = profile.tier.toUpperCase();
-    if (plan == 'PRO_TRIAL' && tier == 'FREE') {
-      return 'FREE';
-    }
-    if (plan != null && plan.isNotEmpty) {
-      return plan;
-    }
-    switch (tier) {
-      case 'PREMIUM':
-        return 'FOUNDER_LIFETIME';
-      case 'TRIAL':
-        return 'PRO_TRIAL';
-      default:
-        return 'FREE';
-    }
-  }
+  String _resolvePlan() => profile.effectivePlan;
 
   int _resolveDaysRemaining() {
     if (profile.daysRemaining != null) {

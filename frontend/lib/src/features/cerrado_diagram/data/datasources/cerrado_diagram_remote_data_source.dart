@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/api/api_client.dart';
+import '../../domain/entities/cerrado_asset_grade.dart';
 import '../../domain/entities/cerrado_macro_class.dart';
 import '../models/cerrado_models.dart';
 
@@ -14,6 +15,7 @@ class CerradoDiagramRemoteDataSource {
 
   static const String _templatesPath = '/api/v1/cerrado/templates';
   static const String _preferencesPath = '/api/v1/cerrado/preferences';
+  static const String _gradesPath = '/api/v1/cerrado/grades';
 
   Future<CerradoTemplatesCatalogModel> fetchTemplates() async {
     debugPrint('[CerradoDiagramRemoteDataSource] Requesting GET $_templatesPath');
@@ -115,6 +117,67 @@ class CerradoDiagramRemoteDataSource {
     }
   }
 
+  Future<CerradoGradesSnapshotModel> fetchGrades() async {
+    debugPrint('[CerradoDiagramRemoteDataSource] Requesting GET $_gradesPath');
+    try {
+      final response = await apiClient.get(_gradesPath);
+      if (response.statusCode == 200) {
+        final body = _asStringMap(
+          response.data,
+          'Resposta inválida ao carregar notas de qualidade do Diagrama do Cerrado.',
+        );
+        return CerradoGradesSnapshotModel.fromJson(body);
+      }
+      throw Exception(
+        'Erro ao carregar notas de qualidade do Diagrama do Cerrado: ${response.statusCode}',
+      );
+    } on DioException catch (e, stackTrace) {
+      debugPrint(
+        '[CerradoDiagramRemoteDataSource] ERROR on GET $_gradesPath: $e\n$stackTrace',
+      );
+      throw _mapDioException(e);
+    } catch (e, stackTrace) {
+      debugPrint(
+        '[CerradoDiagramRemoteDataSource] ERROR unexpected on fetchGrades: $e\n$stackTrace',
+      );
+      rethrow;
+    }
+  }
+
+  Future<CerradoGradesSnapshotModel> saveGrades(
+    List<CerradoAssetGradeItem> items,
+  ) async {
+    debugPrint('[CerradoDiagramRemoteDataSource] Requesting PUT $_gradesPath');
+    try {
+      final payload = <String, dynamic>{
+        'items': items
+            .map(CerradoAssetGradeItemModel.toUpdateItemPayload)
+            .toList(growable: false),
+      };
+      final response = await apiClient.put(_gradesPath, data: payload);
+      if (response.statusCode == 200) {
+        final body = _asStringMap(
+          response.data,
+          'Resposta inválida ao salvar notas de qualidade do Diagrama do Cerrado.',
+        );
+        return CerradoGradesSnapshotModel.fromJson(body);
+      }
+      throw Exception(
+        'Erro ao salvar notas de qualidade do Diagrama do Cerrado: ${response.statusCode}',
+      );
+    } on DioException catch (e, stackTrace) {
+      debugPrint(
+        '[CerradoDiagramRemoteDataSource] ERROR on PUT $_gradesPath: $e\n$stackTrace',
+      );
+      throw _mapDioException(e);
+    } catch (e, stackTrace) {
+      debugPrint(
+        '[CerradoDiagramRemoteDataSource] ERROR unexpected on saveGrades: $e\n$stackTrace',
+      );
+      rethrow;
+    }
+  }
+
   Map<String, dynamic> _asStringMap(Object? raw, String errorMessage) {
     if (raw is Map) {
       return Map<String, dynamic>.from(raw);
@@ -142,13 +205,24 @@ class CerradoDiagramRemoteDataSource {
       }
     }
 
+    final isUpgradeRequired =
+        e.response?.statusCode == 403 ||
+        parsedMap?['type']?.toString() == 'urn:problem-type:upgrade-required';
+
     if (parsedMap != null) {
       for (final key in const ['detail', 'message', 'title']) {
         final candidate = parsedMap[key]?.toString().trim();
         if (candidate != null && candidate.isNotEmpty) {
+          if (isUpgradeRequired) {
+            return CerradoUpgradeRequiredException(candidate);
+          }
           return Exception(candidate);
         }
       }
+    }
+
+    if (isUpgradeRequired) {
+      return const CerradoUpgradeRequiredException();
     }
 
     return Exception('Erro de comunicação com o servidor.');

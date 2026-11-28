@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/src/core/api/api_client.dart';
 import 'package:frontend/src/features/cerrado_diagram/data/datasources/cerrado_diagram_remote_data_source.dart';
+import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_asset_grade.dart';
 import 'package:frontend/src/features/cerrado_diagram/domain/entities/cerrado_macro_class.dart';
 
 class _FakeApiClient extends Fake implements ApiClient {
@@ -190,5 +191,154 @@ void main() {
 
     expect(capturedPayload?['grahamMultiplier'], 1.5);
     expect(capturedPayload?['grahamFilterEnabled'], false);
+  });
+
+  test('fetchGrades faz parse de snapshot com itens isentos e quarentenados', () async {
+    apiClient.onGet = (path) async {
+      expect(path, '/api/v1/cerrado/grades');
+      return Response(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 200,
+        data: <String, dynamic>{
+          'hasPreferences': true,
+          'defaultNeutralGrade': 6,
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'ticker': 'BOVA11F',
+              'macroClass': 'ACOES_BR',
+              'subClass': 'EQUITY_DEFENSIVE',
+              'qualityGrade': 6,
+              'riskCeilingPct': null,
+              'ceilingExempt': true,
+              'ceilingApplied': false,
+              'quarantined': false,
+              'quarantineCorporateEvent': false,
+              'grossTargetPct': 15.0,
+              'effectiveTargetPct': 15.0,
+            },
+            <String, dynamic>{
+              'ticker': 'WEGE3',
+              'macroClass': 'ACOES_BR',
+              'subClass': 'EQUITY_GROWTH',
+              'qualityGrade': 3,
+              'riskCeilingPct': 0.0,
+              'ceilingExempt': false,
+              'ceilingApplied': false,
+              'quarantined': true,
+              'quarantineCorporateEvent': false,
+              'grossTargetPct': 0.0,
+              'effectiveTargetPct': 0.0,
+            },
+          ],
+        },
+      );
+    };
+
+    final snapshot = await dataSource.fetchGrades();
+    expect(snapshot.hasPreferences, isTrue);
+    expect(snapshot.defaultNeutralGrade, 6);
+    expect(snapshot.items, hasLength(2));
+    expect(snapshot.items[0].ceilingExempt, isTrue);
+    expect(snapshot.items[0].riskCeilingPct, isNull);
+    expect(snapshot.items[1].quarantined, isTrue);
+    expect(snapshot.items[1].riskCeilingPct, 0.0);
+  });
+
+  test('saveGrades lança CerradoUpgradeRequiredException quando API retorna 403', () async {
+    apiClient.onPut = (path, data) async {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 403,
+          data: <String, dynamic>{
+            'type': 'urn:problem-type:upgrade-required',
+            'detail': 'Recurso exclusivo para assinantes Pro.',
+          },
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    };
+
+    await expectLater(
+      dataSource.saveGrades(const <CerradoAssetGradeItem>[
+        CerradoAssetGradeItem(
+          ticker: 'WEGE3',
+          macroClass: 'ACOES_BR',
+          subClass: 'EQUITY_GROWTH',
+          qualityGrade: 9,
+          riskCeilingPct: 10.0,
+          ceilingExempt: false,
+          ceilingApplied: false,
+          quarantined: false,
+          quarantineCorporateEvent: false,
+          grossTargetPct: null,
+          effectiveTargetPct: null,
+        ),
+      ]),
+      throwsA(isA<CerradoUpgradeRequiredException>()),
+    );
+  });
+
+  test('saveGrades serializa toUpdateItemPayload e faz parse de CerradoGradesSnapshotModel em 200', () async {
+    Map<String, dynamic>? capturedPayload;
+    apiClient.onPut = (path, data) async {
+      expect(path, '/api/v1/cerrado/grades');
+      capturedPayload = Map<String, dynamic>.from(data as Map);
+      return Response(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 200,
+        data: <String, dynamic>{
+          'hasPreferences': true,
+          'defaultNeutralGrade': 6,
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'ticker': 'WEGE3',
+              'macroClass': 'ACOES_BR',
+              'subClass': 'EQUITY_GROWTH',
+              'qualityGrade': 9,
+              'riskCeilingPct': 10.0,
+              'ceilingExempt': false,
+              'ceilingApplied': false,
+              'quarantined': false,
+              'quarantineCorporateEvent': true,
+              'grossTargetPct': 12.0,
+              'effectiveTargetPct': 10.0,
+            },
+          ],
+        },
+      );
+    };
+
+    final snapshot = await dataSource.saveGrades(const <CerradoAssetGradeItem>[
+      CerradoAssetGradeItem(
+        ticker: 'WEGE3',
+        macroClass: 'ACOES_BR',
+        subClass: 'EQUITY_GROWTH',
+        qualityGrade: 9,
+        riskCeilingPct: 10.0,
+        ceilingExempt: false,
+        ceilingApplied: false,
+        quarantined: false,
+        quarantineCorporateEvent: true,
+        grossTargetPct: null,
+        effectiveTargetPct: null,
+      ),
+    ]);
+
+    expect(capturedPayload?['items'], <Map<String, dynamic>>[
+      <String, dynamic>{
+        'ticker': 'WEGE3',
+        'macroClass': 'ACOES_BR',
+        'subClass': 'EQUITY_GROWTH',
+        'qualityGrade': 9,
+        'quarantineCorporateEvent': true,
+      },
+    ]);
+    expect(snapshot.hasPreferences, isTrue);
+    expect(snapshot.items, hasLength(1));
+    expect(snapshot.items.first.ticker, 'WEGE3');
+    expect(snapshot.items.first.qualityGrade, 9);
+    expect(snapshot.items.first.effectiveTargetPct, 10.0);
   });
 }
