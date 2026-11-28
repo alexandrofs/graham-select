@@ -70,7 +70,7 @@ development_status:
   5-1-modelo-de-dados-de-cache-analítico-controle-finops-e-migrati: done
   5-2-sanitizador-lgpd-de-pii-normalização-canônica-e-validador-pr: done
   5-3-adaptador-vertex-ai-gemini-enterprise-zdr-e-validação-determ: done
-  5-4-interface-do-kerno-ai-cartões-de-diagnóstico-feedback-e-fall: backlog
+  5-4-interface-do-kerno-ai-cartões-de-diagnóstico-feedback-e-fall: ready-for-dev
   5-5-expurgo-em-cascata-lgpd-direito-ao-esquecimento-e-teste-de-i: backlog
   epic-5-retrospective: optional
 action_items:
