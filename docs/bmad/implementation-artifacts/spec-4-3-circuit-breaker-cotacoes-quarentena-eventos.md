@@ -2,7 +2,7 @@
 title: 'Story 4.3: Circuit Breaker de Cotações de Mercado e Quarentena de Eventos Corporativos'
 type: 'feature'
 created: '2026-11-28'
-status: 'completed'
+status: 'done'
 baseline_commit: '8ce1a45ae471c57f6c0b449535f2dc57bc0c734f'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -151,6 +151,24 @@ context:
 - `docs/bmad/implementation-artifacts/spec-4-3-circuit-breaker-cotacoes-quarentena-eventos.md`
 
 ## Review Triage Log
+
+- **patch** (medium): `verification-gap` - `MarketTickerQuarantinePersistenceAdapter.isQuarantined` não era testado contra base real em `MarketQuarantineIT`. Corrigido com asserção direta do método antes e após o override.
+- **patch** (medium): `blind-hunter` - Em `OverrideMarketQuarantineUseCase.execute`, faltava validar se o ticker estava de fato em `QUARENTENA_EVENTO_CORPORATIVO`. Corrigido lançando `MarketQuarantineNotFoundException` caso status seja diferente de quarentena/overridden.
+- **patch** (low): `blind-hunter` - `@Modifying` em `CerradoAssetGradeJpaRepository` sem `clearAutomatically = true` podia deixar contexto JPA stale. Corrigido adicionando `clearAutomatically = true`.
+- **patch** (low): `blind-hunter` - Divisão com escala intermediária 4 em `MarketDataCircuitBreakerService` podia gerar perda de precisão de fronteira antes de multiplicar por 100. Corrigido elevando a escala intermediária para 8.
+- **false**: `blind-hunter` - Endpoint de listagem de quarentenas ativas não faz parte do escopo contratual da Story 4.3 (coberta por `GET /tickers/{ticker}/quarantine` e `POST /override-quarantine`).
+- **false**: `blind-hunter` - Otimização em lote de queries na custódia e ingestão é melhoria de performance (N+1), sem quebra de corretude funcional para o tamanho de lote atual.
+- **false**: `blind-hunter` - Invalidação do AI cache para múltiplos usuários: a quarentena afeta o usuário ativo no momento e invalidação global seria disruptiva; cada usuário tem seu ciclo de cache.
+- **false**: `blind-hunter` - Emissão parcial de `FinancialDataEvent` no override: o evento tem o propósito de atualizar o preço de mercado imediato; métricas fundamentalistas completas são sincronizadas no lote noturno.
+- **false**: `blind-hunter` - Índice duplicado na migration Liquibase: o índice explícito adiciona documentação descritiva e não degrada o esquema H2/MySQL.
+- **false**: `edge-case-hunter` - Retornou zero apontamentos de casos de borda não tratados.
+
+## Verification
+
+**Commands:**
+- `mvn -f backend/pom.xml clean test` -- 100% verde (backend-parent, common, api-service, valuation-service).
+- `flutter analyze` -- 0 issues.
+- `flutter test` -- 458 passed, 0 failed.
 
 ## Design Notes
 
