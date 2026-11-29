@@ -118,6 +118,21 @@ class OverrideMarketQuarantineUseCaseTest {
     }
 
     @Test
+    @DisplayName("Should throw MarketQuarantineNotFoundException when quarantine record has status other than QUARENTENA or OVERRIDDEN")
+    void shouldThrowNotFoundWhenStatusNotQuarantineOrOverridden() {
+        when(companyRepository.existsByTicker("VALE3")).thenReturn(true);
+        MarketTickerQuarantine normal = MarketTickerQuarantine.builder()
+                .ticker("VALE3")
+                .status(MarketQuarantineStatus.NORMAL)
+                .build();
+        when(marketTickerQuarantinePort.findByTicker("VALE3")).thenReturn(Optional.of(normal));
+
+        assertThatThrownBy(() -> useCase.execute("VALE3", 42L))
+                .isInstanceOf(MarketQuarantineNotFoundException.class)
+                .hasMessageContaining("nao esta em quarentena de evento corporativo");
+    }
+
+    @Test
     @DisplayName("Should throw MarketQuarantineNotFoundException when ticker does not exist in master company repository")
     void shouldThrowNotFoundWhenTickerNotInCompanyRepository() {
         when(companyRepository.existsByTicker("INVALID99")).thenReturn(false);

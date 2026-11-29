@@ -18,7 +18,7 @@ public interface CerradoAssetGradeJpaRepository extends JpaRepository<CerradoAss
 
     void deleteByUserId(Long userId);
 
-    @Modifying
+    @Modifying(clearAutomatically = true)
     @Query("UPDATE CerradoAssetGradeEntity g SET g.quarantineCorporateEvent = :quarantine, g.updatedAt = :now WHERE UPPER(g.ticker) = UPPER(:ticker)")
     int updateCorporateQuarantineByTicker(
             @Param("ticker") String ticker,
