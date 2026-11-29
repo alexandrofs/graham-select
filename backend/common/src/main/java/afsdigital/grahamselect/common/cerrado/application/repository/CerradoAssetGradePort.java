@@ -14,4 +14,6 @@ public interface CerradoAssetGradePort {
     CerradoAssetGrade save(CerradoAssetGrade assetGrade);
 
     void deleteByUserId(Long userId);
+
+    void updateCorporateQuarantineByTicker(String ticker, boolean quarantine);
 }

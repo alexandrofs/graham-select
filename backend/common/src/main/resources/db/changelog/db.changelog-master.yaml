@@ -83,5 +83,7 @@ databaseChangeLog:
       file: db/changelog/42-add-dividend-schedule-indexes.yaml
   - include:
       file: db/changelog/43-add-lgpd-minor-consent-to-family-profiles.yaml
+  - include:
+      file: db/changelog/44-create-market-ticker-quarantine-table.yaml
 
 

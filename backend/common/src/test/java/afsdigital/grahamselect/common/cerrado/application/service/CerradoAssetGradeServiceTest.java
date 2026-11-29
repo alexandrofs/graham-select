@@ -15,6 +15,7 @@ import afsdigital.grahamselect.common.portfolio.application.dto.CustodyPositionD
 import afsdigital.grahamselect.common.portfolio.application.usecase.GetCustodyPositionsUseCase;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
+import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,9 @@ class CerradoAssetGradeServiceTest {
     @Mock
     private AiDiagnosticCachePort aiDiagnosticCachePort;
 
+    @Mock
+    private MarketTickerQuarantinePort marketTickerQuarantinePort;
+
     private CerradoAssetGradeService service;
 
     @BeforeEach
@@ -70,7 +74,8 @@ class CerradoAssetGradeServiceTest {
                 getCustodyPositionsUseCase,
                 userRepository,
                 engine,
-                cacheService
+                cacheService,
+                marketTickerQuarantinePort
         );
     }
 
@@ -278,6 +283,55 @@ class CerradoAssetGradeServiceTest {
                 new CerradoAssetGradeUpdateCommand("WEGE3", "ACOES_BR", "EQUITY_GROWTH", 8, null, null)
         ))).isInstanceOf(IllegalStateException.class);
         verify(assetGradePort, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should mark quarantineCorporateEvent=true when ticker is in active market quarantine even without saved grade")
+    void shouldMarkQuarantineCorporateEventTrueWhenInMarketQuarantineWithoutSavedGrade() {
+        User user = User.builder().id(20L).googleSub("sub-20").email("u20@test.com").build();
+        when(userRepository.findById(20L)).thenReturn(Optional.of(user));
+        when(preferencesPort.findByUserId(20L)).thenReturn(Optional.empty());
+        when(getCustodyPositionsUseCase.execute("sub-20")).thenReturn(List.of(position("PETR4", "ACOES_BR")));
+        when(assetGradePort.findAllByUserId(20L)).thenReturn(List.of());
+        when(marketTickerQuarantinePort.isQuarantined("PETR4")).thenReturn(true);
+
+        CerradoGradesSnapshot snapshot = service.getGrades(20L);
+
+        assertThat(snapshot.items()).hasSize(1);
+        CerradoGradesSnapshot.CerradoGradeItem item = snapshot.items().get(0);
+        assertThat(item.ticker()).isEqualTo("PETR4");
+        assertThat(item.quarantineCorporateEvent()).isTrue();
+        assertThat(item.quarantined()).isTrue();
+        assertThat(item.riskCeilingPct()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    @DisplayName("Should mark quarantineCorporateEvent=true when ticker is in active market quarantine even if saved grade had false")
+    void shouldMarkQuarantineCorporateEventTrueWhenInMarketQuarantineWithSavedGradeFalse() {
+        User user = User.builder().id(21L).googleSub("sub-21").email("u21@test.com").build();
+        when(userRepository.findById(21L)).thenReturn(Optional.of(user));
+        when(preferencesPort.findByUserId(21L)).thenReturn(Optional.empty());
+        when(getCustodyPositionsUseCase.execute("sub-21")).thenReturn(List.of(position("VALE3", "ACOES_BR")));
+        when(assetGradePort.findAllByUserId(21L)).thenReturn(List.of(
+                CerradoAssetGrade.builder()
+                        .userId(21L)
+                        .ticker("VALE3")
+                        .macroClass(afsdigital.grahamselect.common.cerrado.domain.model.MacroClass.ACOES_BR)
+                        .subClass(afsdigital.grahamselect.common.cerrado.domain.model.CerradoSubClass.EQUITY_DEFENSIVE)
+                        .qualityGrade(8)
+                        .quarantineCorporateEvent(false)
+                        .build()
+        ));
+        when(marketTickerQuarantinePort.isQuarantined("VALE3")).thenReturn(true);
+
+        CerradoGradesSnapshot snapshot = service.getGrades(21L);
+
+        assertThat(snapshot.items()).hasSize(1);
+        CerradoGradesSnapshot.CerradoGradeItem item = snapshot.items().get(0);
+        assertThat(item.ticker()).isEqualTo("VALE3");
+        assertThat(item.quarantineCorporateEvent()).isTrue();
+        assertThat(item.quarantined()).isTrue();
+        assertThat(item.riskCeilingPct()).isEqualByComparingTo("0.00");
     }
 
     private CustodyPositionDTO position(String ticker, String assetClass) {

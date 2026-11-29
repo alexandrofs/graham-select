@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: '2026-06-13'
-last_updated: 11-28-2026 20:40
+last_updated: 11-28-2026 21:59
 project: graham-select
 project_key: NOKEY
 tracking_system: file-system
@@ -61,7 +61,7 @@ development_status:
   epic-4: in-progress
   4-1-motor-stateless-do-gps-de-aporte-com-regra-de-transbordament: done
   4-2-integração-da-margem-de-segurança-de-graham-e-multiplicador: done
-  4-3-circuit-breaker-de-cotações-de-mercado-e-quarentena-de-event: backlog
+  4-3-circuit-breaker-de-cotações-de-mercado-e-quarentena-de-event: review
   4-4-api-rest-do-gps-de-aporte-com-explicabilidade-matemática-e-a: backlog
   4-5-interface-do-gps-de-aporte-calculadora-cotas-inteiras-e-acor: backlog
   epic-4-retrospective: optional

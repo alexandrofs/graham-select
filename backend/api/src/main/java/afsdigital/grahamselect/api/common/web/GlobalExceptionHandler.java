@@ -16,6 +16,7 @@ import afsdigital.grahamselect.common.user.application.service.exceptions.Deleti
 import afsdigital.grahamselect.api.upload.web.B3UploadValidationException;
 import afsdigital.grahamselect.goals.application.service.exceptions.FinancialGoalNotFoundException;
 import afsdigital.grahamselect.valuation.application.usecase.exceptions.AllocationGoalValidationException;
+import afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,14 @@ public class GlobalExceptionHandler {
         log.error("Cerrado preferences not found: {}", ex.getMessage(), ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Cerrado Preferences Not Found");
+        return problem;
+    }
+
+    @ExceptionHandler(MarketQuarantineNotFoundException.class)
+    public ProblemDetail handleMarketQuarantineNotFound(MarketQuarantineNotFoundException ex) {
+        log.error("Market quarantine not found: {}", ex.getMessage(), ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Market Quarantine Not Found");
         return problem;
     }
 

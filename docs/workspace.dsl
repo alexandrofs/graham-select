@@ -89,12 +89,20 @@ workspace {
                     technology "Java Domain Service"
                     contributionGpsSimulator -> grahamValuationEngine "Calcula VI e Margem de Segurança para aplicar bônus de prioridade"
                 }
+                marketDataCircuitBreaker = component "Market Data Circuit Breaker & Quarantine" {
+                    description "Monitora oscilações diárias (> 40%), ativa quarentena persistente de eventos corporativos, congela cotações e expõe override manual"
+                    technology "Java Domain Service, Spring Data JPA"
+                    marketDataCircuitBreaker -> database "Lê e grava tb_market_ticker_quarantine"
+                    marketDataCircuitBreaker -> cerradoService "Propaga quarentena de ativos e desfaz no override"
+                    marketDataCircuitBreaker -> kafka "Suspende envio em anomalia e republica cotação pós-override"
+                }
                 apiController -> geradorEventosService 
                 apiController -> rankCompaniesService
                 apiController -> whatsappNotificationsService "Expõe endpoints /api/v1/notifications/whatsapp/*"
                 apiController -> webPushNotificationsService "Expõe endpoints /api/v1/notifications/web-push/*"
                 apiController -> founderQuotaService "Expõe GET /api/v1/founders/slots e aloca vagas Founders no onboarding OAuth2"
                 apiController -> cerradoService "Expõe endpoints /api/v1/cerrado/templates, /api/v1/cerrado/preferences e /api/v1/cerrado/grades"
+                apiController -> marketDataCircuitBreaker "Expõe POST /api/v1/market/tickers/{ticker}/override-quarantine e GET /api/v1/market/tickers/{ticker}/quarantine"
                 geradorEventosService -> producerService
                 producerService -> kafka "Publica evento de dados de empresas"
             }

@@ -63,6 +63,7 @@ public class AccountDeletionIT extends BaseRepositoryIT {
         jdbcTemplate.update("DELETE FROM family_profiles");
         jdbcTemplate.update("DELETE FROM tb_cerrado_asset_grade");
         jdbcTemplate.update("DELETE FROM tb_cerrado_preferences");
+        jdbcTemplate.update("DELETE FROM tb_market_ticker_quarantine");
         jdbcTemplate.update("DELETE FROM web_push_notification_logs");
         jdbcTemplate.update("DELETE FROM web_push_subscriptions");
         jdbcTemplate.update("DELETE FROM web_push_preferences");
@@ -174,6 +175,11 @@ public class AccountDeletionIT extends BaseRepositoryIT {
                         "VALUES (?, ?, ?, 'b3-dep.xlsx', 'COMPLETED', 1, 1, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
                 java.util.UUID.randomUUID().toString(), sub, dependentProfileId
         );
+        jdbcTemplate.update(
+                "INSERT INTO tb_market_ticker_quarantine (ticker, status, frozen_price, anomalous_price, variation_percent, created_at, updated_at, overridden_at, overridden_by_user_id) " +
+                        "VALUES ('PETR4', 'OVERRIDDEN', 40.0000, 20.0000, 50.0000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?)",
+                user.getId()
+        );
 
         Integer waPrefsBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM whatsapp_notification_preferences WHERE user_id = ?", Integer.class, sub);
         assertThat(waPrefsBefore).isEqualTo(1);
@@ -212,6 +218,8 @@ public class AccountDeletionIT extends BaseRepositoryIT {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM family_profiles WHERE master_user_id = ?", Integer.class, user.getId().toString())).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM trades WHERE user_id = ?", Integer.class, sub)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM b3_import_status WHERE user_id = ?", Integer.class, sub)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_market_ticker_quarantine WHERE overridden_by_user_id = ?", Integer.class, user.getId())).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_market_ticker_quarantine WHERE ticker = 'PETR4' AND overridden_by_user_id IS NULL", Integer.class)).isEqualTo(1);
     }
 
     @Test

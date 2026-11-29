@@ -85,6 +85,9 @@ public class UserDataPurgeAdapter implements UserDataPurgePort {
         deleteQuietly("tb_ai_diagnostic_cache", "user_id", userId);
         deleteQuietly("tb_ai_usage_counter", "user_id", userId);
 
+        // 11. Quarentena de Mercado (Epic 4 - anulacao de overridden_by_user_id para LGPD)
+        nullifyQuietly("tb_market_ticker_quarantine", "overridden_by_user_id", userId);
+
         log.info("Expurgo definitivo de dados pessoais concluído com sucesso para userId={}", userId);
     }
 
@@ -104,6 +107,18 @@ public class UserDataPurgeAdapter implements UserDataPurgePort {
             }
         } catch (Exception e) {
             log.error("Erro ao expurgar dados na tabela {} para {}={}: {}", table, column, value, e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    private void nullifyQuietly(String table, String column, Long value) {
+        try {
+            int rows = jdbcTemplate.update("UPDATE " + table + " SET " + column + " = NULL WHERE " + column + " = ?", value);
+            if (rows > 0) {
+                log.info("LGPD Purge: desvinculados {} registros de {}.{}={}", rows, table, column, value);
+            }
+        } catch (Exception e) {
+            log.error("Erro ao anular referencia de dados pessoais na tabela {} para {}={}: {}", table, column, value, e.getMessage(), e);
             throw e;
         }
     }

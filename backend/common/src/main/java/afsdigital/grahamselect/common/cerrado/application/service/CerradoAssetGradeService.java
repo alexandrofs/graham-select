@@ -18,6 +18,7 @@ import afsdigital.grahamselect.common.portfolio.application.usecase.GetCustodyPo
 import afsdigital.grahamselect.common.portfolio.application.usecase.PortfolioTagFilterSupport;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
+import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
@@ -57,6 +58,7 @@ public class CerradoAssetGradeService {
     private final UserRepository userRepository;
     private final CerradoAllocationEngine allocationEngine;
     private final AiDiagnosticCacheService aiDiagnosticCacheService;
+    private final MarketTickerQuarantinePort marketTickerQuarantinePort;
 
     public CerradoAssetGradeService(
             CerradoAssetGradePort assetGradePort,
@@ -65,6 +67,26 @@ public class CerradoAssetGradeService {
             UserRepository userRepository,
             CerradoAllocationEngine allocationEngine,
             AiDiagnosticCacheService aiDiagnosticCacheService
+    ) {
+        this(
+                assetGradePort,
+                preferencesPort,
+                getCustodyPositionsUseCase,
+                userRepository,
+                allocationEngine,
+                aiDiagnosticCacheService,
+                null
+        );
+    }
+
+    public CerradoAssetGradeService(
+            CerradoAssetGradePort assetGradePort,
+            CerradoPreferencesPort preferencesPort,
+            GetCustodyPositionsUseCase getCustodyPositionsUseCase,
+            UserRepository userRepository,
+            CerradoAllocationEngine allocationEngine,
+            AiDiagnosticCacheService aiDiagnosticCacheService,
+            MarketTickerQuarantinePort marketTickerQuarantinePort
     ) {
         this.assetGradePort = Objects.requireNonNull(assetGradePort, "assetGradePort must not be null");
         this.preferencesPort = Objects.requireNonNull(preferencesPort, "preferencesPort must not be null");
@@ -78,6 +100,7 @@ public class CerradoAssetGradeService {
                 aiDiagnosticCacheService,
                 "aiDiagnosticCacheService must not be null"
         );
+        this.marketTickerQuarantinePort = marketTickerQuarantinePort;
     }
 
     public CerradoGradesSnapshot getGrades(Long userId) {
@@ -331,14 +354,17 @@ public class CerradoAssetGradeService {
             CerradoAssetGrade saved
     ) {
         boolean isBroadEtf = GetCustodyPositionsUseCase.isDiversifiedBroadEtf(normalizedTicker);
+        boolean isQuarantinedInMarket = marketTickerQuarantinePort != null && marketTickerQuarantinePort.isQuarantined(normalizedTicker);
+
         if (saved != null) {
+            boolean effectiveQuarantine = isQuarantinedInMarket || saved.isQuarantineCorporateEvent();
             return new ResolvedCustodyAsset(
                     normalizedTicker,
                     saved.getMacroClass(),
                     saved.getSubClass(),
                     saved.getQualityGrade(),
                     saved.getCustomRiskCeiling(),
-                    saved.isQuarantineCorporateEvent(),
+                    effectiveQuarantine,
                     isBroadEtf,
                     saved.getUpdatedAt()
             );
@@ -351,7 +377,7 @@ public class CerradoAssetGradeService {
                 classification.subClass(),
                 CerradoAssetGrade.DEFAULT_QUALITY_GRADE,
                 null,
-                false,
+                isQuarantinedInMarket,
                 isBroadEtf,
                 null
         );
