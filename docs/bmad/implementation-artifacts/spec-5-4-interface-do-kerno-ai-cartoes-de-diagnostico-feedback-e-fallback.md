@@ -2,7 +2,8 @@
 title: 'Interface do Kerno AI: Cartões de Diagnóstico, Feedback 👍/👎 e Fallback Gracioso'
 type: 'feature'
 created: '2026-11-28'
-status: 'ready-for-dev'
+status: 'in-review'
+baseline_commit: '83480bdc668861328b4e3cb8b7941bed4602f738'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -71,12 +72,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/common/` -- Adicionar constantes de tópicos Kafka (`TopicConstants`), eventos `AiDiagnosticRequestedEvent` / `AiDiagnosticCompletedEvent`, DTOs `AiDiagnosticResponseDto` / `AiLocalMetricsDto` e migration `44-add-feedback-to-ai-cache.yaml` -- Infraestrutura de eventos, DTOs e persistência de feedback.
-- [ ] `backend/valuation-service/` -- Implementar `AiDiagnosticRequestedConsumer` e testes unitários/integração -- Processamento de IA assíncrono via Kafka no worker.
-- [ ] `backend/api/` -- Implementar `AiDiagnosticService`, `AiController` (`GET/POST /api/v1/ai/diagnostic`, `POST /feedback` anti-IDOR), `AiDiagnosticCompletedConsumer` (broadcast), atualização do repositório de cache e testes com `MockMvc` -- Orquestração REST, FinOps e fallback determinístico.
-- [ ] `frontend/lib/src/features/ai_analysis/` -- Implementar modelos, data source (`ApiClient`), repositório, `KernoAiProvider`, widgets dos 4 cartões, banner LGPD Art. 9º (`FlutterSecureStorage`), feedback 👍/👎, `KernoAiPaywallCard` e página `/kerno-ai` -- Interface reativa, acessível e aderente ao design system Kerno.
-- [ ] `frontend/lib/main.dart` e `frontend/test/features/ai_analysis/` -- Registrar providers no `main.dart` e implementar testes unitários e de widget cobrindo 4 cartões, privacy mode, feedback e degradação graciosa -- Garantir cobertura e paridade de UI.
-- [ ] `docs/workspace.dsl` -- Atualizar documentação arquitetural C4 com os fluxos Kafka de diagnóstico de IA -- Manter conformidade com AGENTS.md.
+- [x] `backend/common/` -- Adicionar constantes de tópicos Kafka (`TopicConstants`), eventos `AiDiagnosticRequestedEvent` / `AiDiagnosticCompletedEvent`, DTOs `AiDiagnosticResponseDto` / `AiLocalMetricsDto` e migration `44-add-feedback-to-ai-cache.yaml` -- Infraestrutura de eventos, DTOs e persistência de feedback.
+- [x] `backend/valuation-service/` -- Implementar `AiDiagnosticRequestedConsumer` e testes unitários/integração -- Processamento de IA assíncrono via Kafka no worker.
+- [x] `backend/api/` -- Implementar `AiDiagnosticService`, `AiController` (`GET/POST /api/v1/ai/diagnostic`, `POST /feedback` anti-IDOR), `AiDiagnosticCompletedConsumer` (broadcast), atualização do repositório de cache e testes com `MockMvc` -- Orquestração REST, FinOps e fallback determinístico.
+- [x] `frontend/lib/src/features/ai_analysis/` -- Implementar modelos, data source (`ApiClient`), repositório, `KernoAiProvider`, widgets dos 4 cartões, banner LGPD Art. 9º (`FlutterSecureStorage`), feedback 👍/👎, `KernoAiPaywallCard` e página `/kerno-ai` -- Interface reativa, acessível e aderente ao design system Kerno.
+- [x] `frontend/lib/main.dart` e `frontend/test/features/ai_analysis/` -- Registrar providers no `main.dart` e implementar testes unitários e de widget cobrindo 4 cartões, privacy mode, feedback e degradação graciosa -- Garantir cobertura e paridade de UI.
+- [x] `docs/workspace.dsl` -- Atualizar documentação arquitetural C4 com os fluxos Kafka de diagnóstico de IA -- Manter conformidade com AGENTS.md.
 
 **Acceptance Criteria:**
 - Given a tela `/kerno-ai` (Aba 3), when o diagnóstico é renderizado, then exibe os 4 cartões `KernoAiDiagnosticCard` (*Resumo Executivo*, *Pontos Fortes*, *Alertas de Risco e Concentração*, *Racional do Plano de Aporte*), combinando badges locais determinísticos em R$ com a narrativa percentual gerada pela IA, respeitando o Modo Privacidade (`R$ ••••••`).
@@ -85,6 +86,62 @@ context:
 - Given situação de timeout da IA externa (> 15s) ou conta na camada Free pós-trial, when solicitado o diagnóstico, then renderiza o painel determinístico local com mensagem informativa não-bloqueante, garantindo continuidade de uso e zero débito de cota.
 
 ## Implementation Notes
+
+- **Migration renumerada para `45-add-feedback-to-ai-cache.yaml`:** o número `44` já estava ocupado por `44-create-market-ticker-quarantine-table.yaml` (Story 4.3). A nova migration é incremental e idempotente (`preConditions` com `tableExists` + `not: columnExists`, `onFail: MARK_RAN`) e foi registrada no fim de `db.changelog-master.yaml`; nenhuma migration existente (01–44) foi alterada.
+- **Cache-key:** `CACHE_MODEL_VERSION = gemini-2.5-flash` e `CACHE_PROMPT_VERSION = kerno-ai-v1` (constantes no `AiDiagnosticService`); nenhuma nova propriedade/env var foi criada, portanto Helm/`deploy.yml` não mudaram.
+- **GET < 400ms:** usa apenas `findLatestByUserId` + checagem de TTL (sem recomputar snapshot/custódia); a invalidação por mudança de carteira já é feita por `CerradoAssetGradeService` (5.1). `localMetrics` são gravados no `json_payload` junto dos blocos no momento da geração.
+- **Apenas resultados `LLM` são cacheados**; fallbacks (timeout, falha Kafka, rejeição CVM/ancoragem no worker, Free) não são persistidos, não debitam cota e retornam `diagnosticId: null` (feedback oculto na UI).
+- **Cota:** verificada antes do envio (`getUsageStatus`); débito `consumeQuotaOrThrow` só após `source == LLM`. 429 tratado por `@ExceptionHandler` local do `AiController`, devolvendo `latestDiagnostic` já no formato `AiDiagnosticResponseDto`.
+- **Kafka:** publicação em virtual thread (evita bloqueio de `max.block.ms` além dos 15s); `CompletableFuture.orTimeout(15s)` + `whenComplete` remove o `requestId` do mapa. O listener `ai-diagnostic-completed` usa `${spring.kafka.consumer.group-id}-${random.uuid}` e aceita payload `String`/objeto (o `api` usa `StringDeserializer`). O worker descarta pedidos com mais de 15s sem chamar o LLM.
+- **Free pós-trial:** resolvido via `SubscriptionTierService.resolveEffectiveTier`; resposta com somente `resumoExecutivo` preenchido e `usage: null`.
+- **Frontend:** aviso de primeiro uso renderizado inline (não modal) em `KernoAiFirstUseDialog`; geração bloqueada até a confirmação (`kerno_ai_first_use_acknowledged`). `KernoAiPage` tolera ausência de `KernoAiProvider`/`PrivacyProvider` na árvore (card introdutório estático). CTA de upgrade navega para `/profile`.
+
+### File List
+
+- `backend/common/src/main/java/afsdigital/grahamselect/common/domain/entities/TopicConstants.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/domain/events/AiDiagnosticRequestedEvent.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/domain/events/AiDiagnosticCompletedEvent.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/domain/model/AiFeedbackRating.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/domain/model/AiDiagnosticCacheEntry.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/application/dto/AiDiagnosticResponseDto.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/application/dto/AiLocalMetricsDto.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/application/port/AiDiagnosticCachePort.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/common/ai/application/service/exceptions/AiDiagnosticNotFoundException.java`
+- `backend/common/src/main/resources/db/changelog/45-add-feedback-to-ai-cache.yaml`
+- `backend/common/src/main/resources/db/changelog/db.changelog-master.yaml`
+- `backend/common/src/test/java/afsdigital/grahamselect/common/ai/domain/model/AiFeedbackRatingTest.java`
+- `backend/valuation-service/src/main/java/afsdigital/grahamselect/valuation/infrastructure/kafka/AiDiagnosticRequestedConsumer.java`
+- `backend/valuation-service/src/test/java/afsdigital/grahamselect/valuation/infrastructure/kafka/AiDiagnosticRequestedConsumerTest.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiDiagnosticService.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssembler.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/web/AiController.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/kafka/AiDiagnosticCompletedConsumer.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/spring/AiConfiguration.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/persistence/JpaAiDiagnosticCacheAdapter.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/persistence/jpa/entities/AiDiagnosticCacheEntity.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/persistence/jpa/repository/AiDiagnosticCacheJpaRepository.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/ai/application/AiDiagnosticServiceTest.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssemblerTest.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/ai/web/AiControllerTest.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/ai/infrastructure/kafka/AiDiagnosticCompletedConsumerTest.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/ai/AiDiagnosticFeedbackIT.java`
+- `frontend/lib/main.dart`
+- `frontend/lib/src/features/ai_analysis/domain/entities/kerno_ai_diagnostic.dart`
+- `frontend/lib/src/features/ai_analysis/domain/repositories/kerno_ai_repository.dart`
+- `frontend/lib/src/features/ai_analysis/data/models/kerno_ai_models.dart`
+- `frontend/lib/src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart`
+- `frontend/lib/src/features/ai_analysis/data/repositories/kerno_ai_repository_impl.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/providers/kerno_ai_provider.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/widgets/kerno_ai_diagnostic_card.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/widgets/kerno_ai_feedback_bar.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/widgets/kerno_ai_first_use_dialog.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/widgets/kerno_ai_paywall_card.dart`
+- `frontend/lib/src/features/ai_analysis/presentation/pages/kerno_ai_page.dart`
+- `frontend/test/features/ai_analysis/kerno_ai_test_fixtures.dart`
+- `frontend/test/features/ai_analysis/kerno_ai_remote_data_source_test.dart`
+- `frontend/test/features/ai_analysis/kerno_ai_provider_test.dart`
+- `frontend/test/features/ai_analysis/kerno_ai_page_test.dart`
+- `docs/workspace.dsl`
 
 ## Spec Change Log
 
@@ -99,6 +156,24 @@ context:
 | Comportamento de `GET /api/v1/ai/diagnostic` em Cache Miss | contract | medium | patch | Confirmado; padronizado retorno HTTP 204 No Content. |
 | Anti-IDOR no endpoint de feedback 👍/👎 | security | low | patch | Confirmado; validação de titularidade `(id, userId)` adicionada ao endpoint e repositório. |
 | Widget de Paywall para camada Free pós-trial no Flutter | ui-ux | low | patch | Confirmado no mockup UX; adicionado `KernoAiPaywallCard` no Code Map e tarefas. |
+| Revisão de código: `send` assíncrono do worker para `ai-diagnostic-completed` sem tratamento de falha | edge-case | medium | patch | Confirmado em `AiDiagnosticRequestedConsumer`; adicionado `whenComplete` com log ERROR e teste `shouldNotThrowWhenAsyncPublishFails`. |
+| Revisão de código: `AiPortfolioSnapshotAssembler` sem teste que execute `assemble()` | verification-gap | medium | patch | Confirmado; criado `AiPortfolioSnapshotAssemblerTest` (pesos, merge de tickers, classificação ausente, notas 0/11, quarentena, alvos, carteira vazia). |
+| Revisão de código: caminhos pós-LLM (falha no débito de cota / falha ao salvar cache) sem teste | verification-gap | medium | patch | Confirmado; dois casos adicionados em `AiDiagnosticServiceTest`. |
+| Revisão de código: carteira sem nenhuma posição classificada gera snapshot vazio com patrimônio > 0 | edge-case | medium | defer | Não verificado se validador/fallback tolera; registrado em `deferred-work.md`. |
+| Revisão de código: tópicos Kafka sem provisionamento/teste E2E; ITs fora do `mvn test`; 5 classes de IT com erros prováveis pré-existentes | verification-gap | medium | defer | Dependem de configuração do broker e de CI; registrado em `deferred-work.md`. |
+| Revisão de código: débito/persistência pós-LLM engolem exceções (cota subcontada, `diagnosticId` nulo) | edge-case | low | rejected | Comportamento deliberado e logado em ERROR; agora coberto por teste; sem mudança. |
+| Revisão de código: duas POST simultâneas do mesmo usuário geram LLM extra | edge-case | low | rejected | Custo limitado a 1 chamada extra; frontend bloqueia via `isBusy`; fix exigiria lock por usuário. |
+| Revisão de código: `AiFreeTierNotAllowedException` vira 500 | edge-case | false | rejected | `GlobalExceptionHandler` já mapeia a exceção e `getUsageStatus` não a lança. |
+| Revisão de código: GET serve diagnóstico de carteira antiga | edge-case | false | rejected | `CerradoAssetGradeService`/`CerradoPreferencesService` chamam `invalidateByUserId`; documentado nas Implementation Notes. |
+| Revisão de código: novas colunas/BRL fora do expurgo LGPD | blind | false | rejected | A tabela `tb_ai_diagnostic_cache` já é coberta por `UserDataPurgeAdapter`; colunas novas ficam na mesma linha. |
+| Revisão de código: respostas com `userId` divergente aceitas | edge-case | false | rejected | `requestId` é UUID gerado no servidor e só existe no pod dono; sem vetor demonstrado. |
+| Revisão de código: logs ERROR em 4xx no `AiController` | blind | false | rejected | Segue a regra do `AGENTS.md` (exceção lançada/capturada registrada em ERROR com stack trace). |
+| Revisão de código: grupo consumer aleatório por pod / `auto.offset.reset` | blind | low | rejected | Desenho exigido pela spec (broadcast multi-pod); `api` usa o padrão `latest`, sem replay; grupos órfãos expiram no broker. |
+| Revisão de código: feedback aceito em linha expirada e re-avaliação sobrescreve timestamp | edge-case | low | rejected | UI bloqueia após envio; ganho pequeno frente à complexidade. |
+| Revisão de código: aviso LGPD guardado por dispositivo, não por usuário | blind | low | rejected | Chave de storage prescrita pela spec; sinalizado ao humano na apresentação. |
+| Revisão de código: retry do `_ErrorCard` chama `load`; `load` sem guarda durante `generate`; `dailyLimit` default 0; mensagens cruas do servidor; nomenclatura "Dialog" | edge-case | low | rejected | Impacto cosmético ou improvável; o fluxo cai no estado vazio com botão Gerar. |
+| Revisão de código: spec cita migration 44 enquanto o arquivo é 45; status da spec vs `sprint-status.yaml` | blind | low | rejected | Fix editaria o bloco congelado da spec; renumeração já registrada nas Implementation Notes. |
+| Revisão de código: staleness/timeout de 15s sem margem, worker não rechecha após `analyze`, custo LLM pago após fallback | edge-case | low | rejected | Consequência prevista pelo desenho (débito só pós-sucesso); sem correção barata. |
 
 ## Verification
 

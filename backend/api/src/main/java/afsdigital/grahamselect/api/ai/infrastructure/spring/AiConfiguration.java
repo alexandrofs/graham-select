@@ -6,6 +6,7 @@ import afsdigital.grahamselect.common.ai.application.port.AiUsageCounterPort;
 import afsdigital.grahamselect.common.ai.application.service.AiDiagnosticCacheService;
 import afsdigital.grahamselect.common.ai.application.service.AiFinOpsRateLimitService;
 import afsdigital.grahamselect.common.ai.application.service.AiPayloadValidator;
+import afsdigital.grahamselect.common.ai.application.service.DeterministicPortfolioFallbackGenerator;
 import afsdigital.grahamselect.common.ai.application.service.PiiSanitizer;
 import afsdigital.grahamselect.common.ai.application.service.PortfolioStateHashCalculator;
 import afsdigital.grahamselect.common.ai.domain.model.AiFinOpsProperties;
@@ -45,6 +46,11 @@ public class AiConfiguration {
     @Bean
     public AiPayloadValidator aiPayloadValidator() {
         return new AiPayloadValidator();
+    }
+
+    @Bean
+    public DeterministicPortfolioFallbackGenerator deterministicPortfolioFallbackGenerator() {
+        return new DeterministicPortfolioFallbackGenerator();
     }
 
     @Bean

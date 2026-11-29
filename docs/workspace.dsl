@@ -103,6 +103,19 @@ workspace {
                     marketDataCircuitBreaker -> cerradoService "Propaga quarentena de ativos e desfaz no override"
                     marketDataCircuitBreaker -> kafka "Suspende envio em anomalia e republica cotação pós-override"
                 }
+                kernoAiDiagnosticService = component "Kerno AI Diagnostic Service" {
+                    description "Agrega snapshot determinístico e métricas locais em R$, sanitiza via PiiSanitizer, serve cache 24h, verifica cota FinOps (5/dia) antes do envio, aguarda resposta Kafka por até 15s e debita cota somente após sucesso LLM; fallback determinístico local em timeout/falha/Free"
+                    technology "Java Service, Spring Kafka, CompletableFuture"
+                    kernoAiDiagnosticService -> database "Lê/grava tb_ai_diagnostic_cache (inclui feedback SM-5 com anti-IDOR) e tb_ai_usage_counter"
+                    kernoAiDiagnosticService -> kafka "Publica ai-diagnostic-requested (snapshot percentual sanitizado, zero PII/R$)"
+                    kernoAiDiagnosticService -> cerradoService "Lê metas por Macro Classe e notas de qualidade"
+                }
+                kernoAiCompletedConsumer = component "Kerno AI Completed Consumer" {
+                    description "Listener broadcast (group-id por pod com random.uuid) de ai-diagnostic-completed que completa o CompletableFuture pendente do requestId"
+                    technology "Kafka Listener"
+                    kafka -> kernoAiCompletedConsumer "Entrega ai-diagnostic-completed (broadcast multi-pod)"
+                    kernoAiCompletedConsumer -> kernoAiDiagnosticService "Completa requisição pendente por requestId"
+                }
                 apiController -> geradorEventosService 
                 apiController -> rankCompaniesService
                 apiController -> whatsappNotificationsService "Expõe endpoints /api/v1/notifications/whatsapp/*"
@@ -110,6 +123,7 @@ workspace {
                 apiController -> founderQuotaService "Expõe GET /api/v1/founders/slots e aloca vagas Founders no onboarding OAuth2"
                 apiController -> cerradoService "Expõe endpoints /api/v1/cerrado/templates, /api/v1/cerrado/preferences e /api/v1/cerrado/grades"
                 apiController -> contributionGpsApi "Expõe POST /api/v1/gps/simulate"
+                apiController -> kernoAiDiagnosticService "Expõe GET/POST /api/v1/ai/diagnostic e POST /api/v1/ai/diagnostic/feedback"
                 apiController -> marketDataCircuitBreaker "Expõe POST /api/v1/market/tickers/{ticker}/override-quarantine e GET /api/v1/market/tickers/{ticker}/quarantine"
                 geradorEventosService -> producerService
                 producerService -> kafka "Publica evento de dados de empresas"
@@ -157,6 +171,12 @@ workspace {
                     description "Gera diagnóstico quantitativo local em 4 blocos quando o LLM falha, excede 15s ou viola CVM/ancoragem"
                     technology "Java Service"
                 }
+                aiDiagnosticRequestedConsumer = component "AI Diagnostic Requested Consumer" {
+                    description "Consome ai-diagnostic-requested, descarta pedidos com mais de 15s (FinOps), executa AiPortfolioAnalyzerPort e publica ai-diagnostic-completed"
+                    technology "Kafka Listener"
+                    kafka -> aiDiagnosticRequestedConsumer "Entrega ai-diagnostic-requested"
+                    aiDiagnosticRequestedConsumer -> kafka "Publica ai-diagnostic-completed"
+                }
                 vertexAiGeminiAdapter = component "Vertex AI Gemini Adapter" {
                     description "Implementa AiPortfolioAnalyzerPort via RestClient (timeout 15s, OAuth2 ADC, gemini-2.5-flash, ZDR)"
                     technology "Java Service, RestClient, Google Auth"
@@ -164,6 +184,7 @@ workspace {
                     vertexAiGeminiAdapter -> postGenerationValidator "Valida blocos gerados contra alucinações e CVM 19/20"
                     vertexAiGeminiAdapter -> deterministicFallbackGenerator "Aciona fallback local sem retry síncrono"
                 }
+                aiDiagnosticRequestedConsumer -> vertexAiGeminiAdapter "Executa diagnóstico via AiPortfolioAnalyzerPort"
             }
     
         }
