@@ -13,9 +13,9 @@
 [core]
 user_name = "BMad"
 communication_language = "English"
+project_name = "Kerno"
 document_output_language = "Português do Brasil"
 output_folder = "{project-root}/docs/bmad"
-project_name = "graham-select"
 
 [modules.bmm]
 user_skill_level = "intermediate"
