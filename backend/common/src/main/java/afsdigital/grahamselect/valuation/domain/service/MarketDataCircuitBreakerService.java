@@ -15,7 +15,7 @@ public class MarketDataCircuitBreakerService {
 
     public static final BigDecimal THRESHOLD = new BigDecimal("0.4000");
     public static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
-    private static final int INTERMEDIATE_SCALE = 4;
+    private static final int INTERMEDIATE_SCALE = 8;
     private static final int OUTPUT_SCALE = 2;
     private static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
 

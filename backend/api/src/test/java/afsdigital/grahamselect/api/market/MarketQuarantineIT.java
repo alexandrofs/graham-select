@@ -15,6 +15,7 @@ import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataEventPublisherPort;
+import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
 import afsdigital.grahamselect.valuation.domain.model.MarketQuarantineStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +60,9 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
     private MarketTickerQuarantineJpaRepository quarantineJpaRepository;
 
     @Autowired
+    private MarketTickerQuarantinePort marketTickerQuarantinePort;
+
+    @Autowired
     private CerradoAssetGradeJpaRepository cerradoAssetGradeJpaRepository;
 
     @Autowired
@@ -98,6 +102,8 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
                 .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                 .updatedAt(LocalDateTime.now(ZoneOffset.UTC))
                 .build());
+
+        assertThat(marketTickerQuarantinePort.isQuarantined("PETR4")).isTrue();
 
         mockMvc.perform(get("/api/v1/market/tickers/PETR4/quarantine")
                         .header("Authorization", "Bearer " + token))
@@ -182,6 +188,8 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
                 .updatedAt(LocalDateTime.now(ZoneOffset.UTC))
                 .build());
 
+        assertThat(marketTickerQuarantinePort.isQuarantined("PETR4")).isTrue();
+
         cerradoAssetGradeJpaRepository.save(CerradoAssetGradeEntity.builder()
                 .userId(user.getId())
                 .ticker("PETR4")
@@ -207,6 +215,8 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
         assertThat(updatedQuarantine.get().getStatus()).isEqualTo(MarketQuarantineStatus.OVERRIDDEN);
         assertThat(updatedQuarantine.get().getOverriddenByUserId()).isEqualTo(user.getId());
         assertThat(updatedQuarantine.get().getOverriddenAt()).isNotNull();
+
+        assertThat(marketTickerQuarantinePort.isQuarantined("PETR4")).isFalse();
 
         Optional<CerradoAssetGradeEntity> updatedCerrado = cerradoAssetGradeJpaRepository.findByUserIdAndTicker(user.getId(), "PETR4");
         assertThat(updatedCerrado).isPresent();

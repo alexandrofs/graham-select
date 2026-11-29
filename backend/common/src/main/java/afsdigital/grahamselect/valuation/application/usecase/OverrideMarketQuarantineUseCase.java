@@ -40,6 +40,11 @@ public class OverrideMarketQuarantineUseCase {
         MarketTickerQuarantine quarantine = marketTickerQuarantinePort.findByTicker(ticker)
                 .orElseThrow(() -> new MarketQuarantineNotFoundException("Ticker " + ticker + " nao possui registro de quarentena."));
 
+        if (quarantine.getStatus() != MarketQuarantineStatus.QUARENTENA_EVENTO_CORPORATIVO
+                && quarantine.getStatus() != MarketQuarantineStatus.OVERRIDDEN) {
+            throw new MarketQuarantineNotFoundException("Ticker " + ticker + " nao esta em quarentena de evento corporativo.");
+        }
+
         if (quarantine.getStatus() == MarketQuarantineStatus.OVERRIDDEN) {
             log.info("Ticker {} is already in OVERRIDDEN state. Idempotent return.", ticker);
             return quarantine;
