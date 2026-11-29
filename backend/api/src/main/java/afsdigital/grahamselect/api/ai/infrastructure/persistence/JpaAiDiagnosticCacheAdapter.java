@@ -4,6 +4,7 @@ import afsdigital.grahamselect.api.ai.infrastructure.persistence.jpa.entities.Ai
 import afsdigital.grahamselect.api.ai.infrastructure.persistence.jpa.repository.AiDiagnosticCacheJpaRepository;
 import afsdigital.grahamselect.common.ai.application.port.AiDiagnosticCachePort;
 import afsdigital.grahamselect.common.ai.domain.model.AiDiagnosticCacheEntry;
+import afsdigital.grahamselect.common.ai.domain.model.AiFeedbackRating;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,9 +57,31 @@ public class JpaAiDiagnosticCacheAdapter implements AiDiagnosticCachePort {
                 .jsonPayload(entry.jsonPayload())
                 .createdAt(entry.createdAt())
                 .expiresAt(entry.expiresAt())
+                .feedbackRating(entry.feedbackRating() != null ? entry.feedbackRating().name() : null)
+                .feedbackCreatedAt(entry.feedbackCreatedAt())
                 .build();
         AiDiagnosticCacheEntity saved = jpaRepository.save(entity);
         return toDomain(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<AiDiagnosticCacheEntry> findByIdAndUserId(Long id, Long userId) {
+        if (id == null || userId == null) {
+            return Optional.empty();
+        }
+        return jpaRepository.findByIdAndUserId(id, userId)
+                .map(JpaAiDiagnosticCacheAdapter::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public boolean updateFeedback(Long id, Long userId, AiFeedbackRating rating, LocalDateTime feedbackCreatedAtUtc) {
+        if (id == null || userId == null || rating == null) {
+            return false;
+        }
+        int updatedRows = jpaRepository.updateFeedbackByIdAndUserId(id, userId, rating.name(), feedbackCreatedAtUtc);
+        return updatedRows == 1;
     }
 
     @Override
@@ -76,7 +99,9 @@ public class JpaAiDiagnosticCacheAdapter implements AiDiagnosticCachePort {
                 entity.getPromptVersion(),
                 entity.getJsonPayload(),
                 entity.getCreatedAt(),
-                entity.getExpiresAt()
+                entity.getExpiresAt(),
+                AiFeedbackRating.parse(entity.getFeedbackRating()).orElse(null),
+                entity.getFeedbackCreatedAt()
         );
     }
 }

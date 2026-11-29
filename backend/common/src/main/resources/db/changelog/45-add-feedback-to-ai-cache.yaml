@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 45-add-feedback-rating-to-tb-ai-diagnostic-cache
+      author: bmad-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: tb_ai_diagnostic_cache
+        - not:
+            - columnExists:
+                tableName: tb_ai_diagnostic_cache
+                columnName: feedback_rating
+      changes:
+        - addColumn:
+            tableName: tb_ai_diagnostic_cache
+            columns:
+              - column:
+                  name: feedback_rating
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: true
+      rollback:
+        - dropColumn:
+            tableName: tb_ai_diagnostic_cache
+            columnName: feedback_rating
+
+  - changeSet:
+      id: 45-add-feedback-created-at-to-tb-ai-diagnostic-cache
+      author: bmad-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: tb_ai_diagnostic_cache
+        - not:
+            - columnExists:
+                tableName: tb_ai_diagnostic_cache
+                columnName: feedback_created_at
+      changes:
+        - addColumn:
+            tableName: tb_ai_diagnostic_cache
+            columns:
+              - column:
+                  name: feedback_created_at
+                  type: DATETIME
+                  constraints:
+                    nullable: true
+      rollback:
+        - dropColumn:
+            tableName: tb_ai_diagnostic_cache
+            columnName: feedback_created_at

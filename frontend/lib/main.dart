@@ -70,6 +70,10 @@ import 'src/features/gps_aporte/data/datasources/gps_remote_data_source.dart';
 import 'src/features/gps_aporte/data/repositories/gps_repository_impl.dart';
 import 'src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
 import 'src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
+// Kerno AI Feature Imports
+import 'src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart';
+import 'src/features/ai_analysis/data/repositories/kerno_ai_repository_impl.dart';
+import 'src/features/ai_analysis/presentation/providers/kerno_ai_provider.dart';
 
 // Goals Feature Imports
 import 'src/features/goals/data/datasources/goals_remote_datasource.dart';
@@ -220,6 +224,10 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
   late final GpsAporteProvider gpsAporteProvider;
   String? _activeCerradoUserId;
 
+  late final KernoAiRemoteDataSource kernoAiRemoteDataSource;
+  late final KernoAiRepositoryImpl kernoAiRepository;
+  late final KernoAiProvider kernoAiProvider;
+
   late final GoalsRemoteDatasource goalsRemoteDatasource;
   late final GoalsRepositoryImpl goalsRepository;
 
@@ -333,6 +341,11 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
         remoteDataSource: GpsRemoteDataSource(apiClient: effectiveApiClient),
       ),
     );
+
+    // Kerno AI Feature DI
+    kernoAiRemoteDataSource = KernoAiRemoteDataSource(apiClient: effectiveApiClient);
+    kernoAiRepository = KernoAiRepositoryImpl(remoteDataSource: kernoAiRemoteDataSource);
+    kernoAiProvider = KernoAiProvider(repository: kernoAiRepository, storage: effectiveStorage);
     _activeCerradoUserId = effectiveAuthRepository.currentUser?.uid;
     _cerradoAuthSubscription = effectiveAuthRepository.authStateChanges.listen((user) {
       final nextUserId = user?.uid;
@@ -340,6 +353,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
           (_activeCerradoUserId != null && _activeCerradoUserId != nextUserId)) {
         cerradoDiagramProvider.reset();
         gpsAporteProvider.reset();
+        kernoAiProvider.reset();
       }
       _activeCerradoUserId = nextUserId;
     });
@@ -416,6 +430,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
     _cerradoAuthSubscription?.cancel();
     cerradoDiagramProvider.dispose();
     gpsAporteProvider.dispose();
+    kernoAiProvider.dispose();
     authListenable.dispose();
     router.dispose();
     super.dispose();
@@ -452,6 +467,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
         ChangeNotifierProvider(create: (_) => AllocationProvider(allocationRepository)),
         ChangeNotifierProvider<CerradoDiagramProvider>.value(value: cerradoDiagramProvider),
         ChangeNotifierProvider<GpsAporteProvider>.value(value: gpsAporteProvider),
+        ChangeNotifierProvider<KernoAiProvider>.value(value: kernoAiProvider),
         ChangeNotifierProvider(create: (_) => GoalsProvider(repository: goalsRepository)),
         ChangeNotifierProvider(create: (_) => DividendProvider(repository: dividendRepository)),
         ChangeNotifierProvider(create: (_) => OpenFinanceProvider(repository: openFinanceRepository)),

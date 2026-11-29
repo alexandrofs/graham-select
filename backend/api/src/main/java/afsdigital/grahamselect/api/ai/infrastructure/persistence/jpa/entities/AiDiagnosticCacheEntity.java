@@ -47,4 +47,10 @@ public class AiDiagnosticCacheEntity {
 
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
+
+    @Column(name = "feedback_rating", length = 16)
+    private String feedbackRating;
+
+    @Column(name = "feedback_created_at")
+    private LocalDateTime feedbackCreatedAt;
 }

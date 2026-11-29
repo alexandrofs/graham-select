@@ -9,4 +9,6 @@ public class TopicConstants {
     public static final String VALUATION_REQUESTED_TOPIC = "valuation-requested";
     public static final String VALUATION_COMPLETED_TOPIC = "valuation-completed";
     public static final String VALUATION_FAILED_TOPIC = "valuation-failed";
+    public static final String AI_DIAGNOSTIC_REQUESTED_TOPIC = "ai-diagnostic-requested";
+    public static final String AI_DIAGNOSTIC_COMPLETED_TOPIC = "ai-diagnostic-completed";
 }

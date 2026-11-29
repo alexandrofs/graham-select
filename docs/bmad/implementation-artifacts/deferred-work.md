@@ -152,3 +152,13 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - source_spec: `docs/bmad/implementation-artifacts/spec-epic-2-retro-item-11-api-client-correlation-id.md`
   summary: [RESOLVIDO em 2026-11-28] Avaliar adição de `Options?` / `CancelToken?` nos atalhos de `ApiClient` (`get`/`post`/`put`/`patch`/`delete`) com regeneração dos mocks `mockito` e timeouts padrão em `BaseOptions`.
   evidence: Adicionados `queryParameters`, `Options?` e `CancelToken?` em `get`/`post`/`patch`/`put`/`delete`, timeouts padrão (`connectTimeout: 15s`, `receiveTimeout: 60s`, `sendTimeout: 60s`) em `BaseOptions`, mocks `mockito` regenerados via `build_runner` e teste adicionado em `api_client_test.dart`.
+
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
+  summary: Tópicos `ai-diagnostic-requested` e `ai-diagnostic-completed` dependem de auto-criação do broker e não há partições/retenção definidas nem teste ponta a ponta api -> valuation-service -> api com Kafka real.
+  evidence: Nenhum `NewTopic` nem config em `helm/kafka` (consistente com os tópicos existentes); se a auto-criação estiver desativada no OKE, todo pedido cai em fallback após 15s (severidade média, não verificada). Confirmar a configuração do broker e rodar validação E2E com broker e Vertex reais antes do merge.
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
+  summary: `AiPortfolioSnapshotAssembler` pode enviar snapshot com `positions` vazio e patrimônio > 0 quando nenhuma posição tem classificação Cerrado.
+  evidence: Posições sem classificação são puladas (log WARN) mas contam em `totalNetWorth`; não foi verificado se o validador/fallback tolera snapshot sem posições (severidade média, não verificada). Testar com carteira totalmente não classificada.
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
+  summary: `mvn clean test`/`verify` pulam os `*IT`, então o anti-IDOR do feedback (`AND c.userId = :userId`) só é verificado se `AiDiagnosticFeedbackIT` rodar explicitamente; 5 classes de IT (ApiAutomationIT, MarketQuarantineIT, KafkaBrokerageNoteUploadIT, TradeDeduplicationIT, RankedCompanyIT) falham com 10 erros, provavelmente pré-existentes.
+  evidence: Relatado pelo subagente de implementação; a baseline não pôde ser reexecutada em worktree. Rodar `mvn test -pl api -Dtest=AiDiagnosticFeedbackIT` antes do merge e confirmar na `main` que as 5 classes já falhavam.
