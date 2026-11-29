@@ -9,6 +9,7 @@ import afsdigital.grahamselect.common.cerrado.domain.service.CerradoAllocationEn
 import afsdigital.grahamselect.common.cerrado.domain.service.CerradoTemplateCatalog;
 import afsdigital.grahamselect.common.portfolio.application.usecase.GetCustodyPositionsUseCase;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
+import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -47,7 +48,8 @@ public class CerradoConfiguration {
             GetCustodyPositionsUseCase getCustodyPositionsUseCase,
             UserRepository userRepository,
             CerradoAllocationEngine allocationEngine,
-            AiDiagnosticCacheService aiDiagnosticCacheService
+            AiDiagnosticCacheService aiDiagnosticCacheService,
+            MarketTickerQuarantinePort marketTickerQuarantinePort
     ) {
         return new CerradoAssetGradeService(
                 assetGradePort,
@@ -55,7 +57,8 @@ public class CerradoConfiguration {
                 getCustodyPositionsUseCase,
                 userRepository,
                 allocationEngine,
-                aiDiagnosticCacheService
+                aiDiagnosticCacheService,
+                marketTickerQuarantinePort
         );
     }
 }

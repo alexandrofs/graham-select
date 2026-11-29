@@ -46,6 +46,18 @@ public class CerradoAssetGradePersistenceAdapter implements CerradoAssetGradePor
         jpaRepository.deleteByUserId(userId);
     }
 
+    @Override
+    @Transactional
+    public void updateCorporateQuarantineByTicker(String ticker, boolean quarantine) {
+        if (ticker != null && !ticker.isBlank()) {
+            jpaRepository.updateCorporateQuarantineByTicker(
+                    ticker.trim(),
+                    quarantine,
+                    java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
+            );
+        }
+    }
+
     private static CerradoAssetGrade toDomain(CerradoAssetGradeEntity entity) {
         return CerradoAssetGrade.builder()
                 .id(entity.getId())

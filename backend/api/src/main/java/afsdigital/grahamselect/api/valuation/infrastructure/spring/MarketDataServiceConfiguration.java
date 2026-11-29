@@ -6,10 +6,17 @@ import afsdigital.grahamselect.api.valuation.infrastructure.kafka.KafkaMarketDat
 import afsdigital.grahamselect.api.valuation.infrastructure.persistence.CustodyTickerRepositoryImpl;
 import afsdigital.grahamselect.common.domain.entities.FinancialDataEvent;
 import afsdigital.grahamselect.common.domain.entities.FinancialDataKey;
+import afsdigital.grahamselect.common.ai.application.service.AiDiagnosticCacheService;
+import afsdigital.grahamselect.common.cerrado.application.repository.CerradoAssetGradePort;
+import afsdigital.grahamselect.common.domain.repository.CompanyRepository;
+import afsdigital.grahamselect.common.domain.repository.StockPricePort;
 import afsdigital.grahamselect.valuation.application.repository.CustodyTickerPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataEventPublisherPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataPort;
+import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
+import afsdigital.grahamselect.valuation.application.usecase.OverrideMarketQuarantineUseCase;
 import afsdigital.grahamselect.valuation.application.usecase.SyncMarketDataUseCase;
+import afsdigital.grahamselect.valuation.domain.service.MarketDataCircuitBreakerService;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
@@ -73,11 +80,47 @@ public class MarketDataServiceConfiguration {
     }
 
     @Bean
+    public MarketDataCircuitBreakerService marketDataCircuitBreakerService() {
+        return new MarketDataCircuitBreakerService();
+    }
+
+    @Bean
     public SyncMarketDataUseCase syncMarketDataUseCase(
             MarketDataPort marketDataPort,
             CustodyTickerPort custodyTickerPort,
-            MarketDataEventPublisherPort marketDataEventPublisherPort
+            MarketDataEventPublisherPort marketDataEventPublisherPort,
+            StockPricePort stockPricePort,
+            CompanyRepository companyRepository,
+            MarketTickerQuarantinePort marketTickerQuarantinePort,
+            MarketDataCircuitBreakerService marketDataCircuitBreakerService,
+            CerradoAssetGradePort cerradoAssetGradePort
     ) {
-        return new SyncMarketDataUseCase(marketDataPort, custodyTickerPort, marketDataEventPublisherPort);
+        return new SyncMarketDataUseCase(
+                marketDataPort,
+                custodyTickerPort,
+                marketDataEventPublisherPort,
+                stockPricePort,
+                companyRepository,
+                marketTickerQuarantinePort,
+                marketDataCircuitBreakerService,
+                cerradoAssetGradePort
+        );
+    }
+
+    @Bean
+    public OverrideMarketQuarantineUseCase overrideMarketQuarantineUseCase(
+            CompanyRepository companyRepository,
+            MarketTickerQuarantinePort marketTickerQuarantinePort,
+            CerradoAssetGradePort cerradoAssetGradePort,
+            MarketDataEventPublisherPort marketDataEventPublisherPort,
+            AiDiagnosticCacheService aiDiagnosticCacheService
+    ) {
+        return new OverrideMarketQuarantineUseCase(
+                companyRepository,
+                marketTickerQuarantinePort,
+                cerradoAssetGradePort,
+                marketDataEventPublisherPort,
+                aiDiagnosticCacheService
+        );
     }
 }

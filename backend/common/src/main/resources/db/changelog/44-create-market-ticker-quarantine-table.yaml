@@ -1,0 +1,97 @@
+databaseChangeLog:
+  - changeSet:
+      id: 44-create-tb-market-ticker-quarantine
+      author: bmad-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: tb_market_ticker_quarantine
+      changes:
+        - createTable:
+            tableName: tb_market_ticker_quarantine
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: ticker
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: frozen_price
+                  type: DECIMAL(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: anomalous_price
+                  type: DECIMAL(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: variation_percent
+                  type: DECIMAL(10,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: overridden_at
+                  type: DATETIME
+                  constraints:
+                    nullable: true
+              - column:
+                  name: overridden_by_user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+        - addForeignKeyConstraint:
+            baseTableName: tb_market_ticker_quarantine
+            baseColumnNames: overridden_by_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_market_ticker_quarantine_user
+            onDelete: SET NULL
+        - addUniqueConstraint:
+            tableName: tb_market_ticker_quarantine
+            columnNames: ticker
+            constraintName: uq_market_ticker_quarantine_ticker
+        - createIndex:
+            tableName: tb_market_ticker_quarantine
+            indexName: idx_market_ticker_quarantine_ticker
+            columns:
+              - column:
+                  name: ticker
+        - createIndex:
+            tableName: tb_market_ticker_quarantine
+            indexName: idx_market_ticker_quarantine_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: tb_market_ticker_quarantine
+            indexName: idx_market_ticker_quarantine_user_id
+            columns:
+              - column:
+                  name: overridden_by_user_id
+      rollback:
+        - dropTable:
+            tableName: tb_market_ticker_quarantine
