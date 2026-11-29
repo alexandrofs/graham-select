@@ -19,6 +19,10 @@ import 'package:frontend/src/features/expenses/presentation/pages/expenses_page.
 import 'package:frontend/src/features/profile/data/models/user_profile_model.dart';
 import 'package:frontend/src/features/profile/data/repositories/profile_repository.dart';
 import 'package:frontend/src/features/profile/presentation/providers/profile_provider.dart';
+import 'package:frontend/src/features/gps_aporte/domain/entities/gps_simulation.dart';
+import 'package:frontend/src/features/gps_aporte/domain/repositories/gps_repository.dart';
+import 'package:frontend/src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
+import 'package:frontend/src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
 import 'package:frontend/src/features/tags/domain/repositories/tag_repository.dart';
 import 'package:frontend/src/features/tags/presentation/providers/tag_provider.dart';
 import 'package:provider/provider.dart';
@@ -286,4 +290,77 @@ void main() {
     await gate.onSignOut();
     expect(cerradoProvider.status, CerradoDiagramStatus.initial);
   });
+
+  testWidgets(
+      'Rota /gps-aporte renderiza GpsAportePage por padrão e onSignOut reseta GpsAporteProvider',
+      (tester) async {
+    FeatureFlags.setEnableExpensesModuleForTest(false);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authRepo = _AuthenticatedFakeAuthRepository();
+    final authListenable = AuthStateListenable(authRepo);
+    final profileProvider = ProfileProvider(_StubProfileRepository());
+    final tagProvider = TagProvider(repository: _StubTagRepository());
+    final gpsProvider = GpsAporteProvider(repository: _StubGpsRepository());
+    addTearDown(authListenable.dispose);
+    addTearDown(profileProvider.dispose);
+    addTearDown(tagProvider.dispose);
+    addTearDown(gpsProvider.dispose);
+
+    final router = createAppRouter(
+      authRepository: authRepo,
+      authListenable: authListenable,
+      biometricAuthService: BiometricAuthService()..markInteractiveLoginSuccess(),
+      profileProvider: profileProvider,
+      tagProvider: tagProvider,
+      gpsAporteProvider: gpsProvider,
+      dashboardBuilder: (_) => const SizedBox(),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ProfileProvider>.value(value: profileProvider),
+          ChangeNotifierProvider<GpsAporteProvider>.value(value: gpsProvider),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.go('/gps-aporte');
+    await tester.pumpAndSettle();
+    expect(find.byType(GpsAportePage), findsOneWidget);
+
+    gpsProvider.amountInput.setAmount(1500);
+    await gpsProvider.simulate();
+    expect(gpsProvider.status, GpsAporteStatus.loaded);
+
+    final gate = tester.widget<BiometricLockGate>(find.byType(BiometricLockGate));
+    await gate.onSignOut();
+    expect(gpsProvider.status, GpsAporteStatus.initial);
+    expect(gpsProvider.simulation, isNull);
+    expect(gpsProvider.amountInput.amount, isNull);
+  });
+}
+
+class _StubGpsRepository implements GpsRepository {
+  @override
+  Future<GpsSimulation> simulate(double amount) async => GpsSimulation(
+        contributionAmount: amount,
+        totalAllocatedAmount: 0,
+        unallocatedRiskProtectedBalance: 0,
+        unallocatedEmptyClassBalance: 0,
+        residualChangeBalance: 0,
+        lines: const <GpsLine>[],
+        macroClassSummary: const <GpsMacroClassSummary>[],
+        upgradeRequired: false,
+        cvmDisclaimer: '',
+      );
 }
