@@ -1,5 +1,6 @@
 package afsdigital.grahamselect.common.portfolio.application.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import java.math.BigDecimal;
@@ -27,6 +28,23 @@ public record CustodyPositionDTO(
         
         Instant priceUpdatedAt,
         
-        String assetClass
+        String assetClass,
+
+        @JsonIgnore
+        boolean priceFallback
 ) {
+    public CustodyPositionDTO(
+            String ticker,
+            BigDecimal quantity,
+            BigDecimal averagePrice,
+            BigDecimal currentPrice,
+            BigDecimal marketValue,
+            BigDecimal gainLossPercentage,
+            String priceSource,
+            Instant priceUpdatedAt,
+            String assetClass
+    ) {
+        this(ticker, quantity, averagePrice, currentPrice, marketValue, gainLossPercentage,
+                priceSource, priceUpdatedAt, assetClass, false);
+    }
 }

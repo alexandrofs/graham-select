@@ -3,6 +3,7 @@ package afsdigital.grahamselect.common.cerrado.application.service;
 import afsdigital.grahamselect.common.ai.application.service.AiDiagnosticCacheService;
 import afsdigital.grahamselect.common.cerrado.application.repository.CerradoAssetGradePort;
 import afsdigital.grahamselect.common.cerrado.application.repository.CerradoPreferencesPort;
+import afsdigital.grahamselect.common.cerrado.application.service.exceptions.CerradoPreferencesNotFoundException;
 import afsdigital.grahamselect.common.cerrado.application.service.CerradoGradesSnapshot.CerradoGradeItem;
 import afsdigital.grahamselect.common.cerrado.domain.exceptions.CerradoValidationException;
 import afsdigital.grahamselect.common.cerrado.domain.model.CerradoAllocationResult;
@@ -127,27 +128,7 @@ public class CerradoAssetGradeService {
             );
         }
 
-        Map<String, CerradoAssetGrade> savedByTicker = new HashMap<>();
-        for (CerradoAssetGrade grade : assetGradePort.findAllByUserId(userId)) {
-            if (grade != null && grade.getTicker() != null) {
-                savedByTicker.put(normalizeTicker(grade.getTicker()), grade);
-            }
-        }
-
-        Map<String, ResolvedCustodyAsset> activeAssetsByTicker = new HashMap<>();
-        for (CustodyPositionDTO position : custodyPositions) {
-            if (position == null || position.ticker() == null || position.ticker().isBlank()) {
-                continue;
-            }
-            String normalizedTicker = normalizeTicker(position.ticker());
-            if (activeAssetsByTicker.containsKey(normalizedTicker)) {
-                continue;
-            }
-            CerradoAssetGrade saved = savedByTicker.get(normalizedTicker);
-            ResolvedCustodyAsset resolved = resolveCustodyAsset(normalizedTicker, position.assetClass(), saved);
-            activeAssetsByTicker.put(normalizedTicker, resolved);
-        }
-
+        Map<String, ResolvedCustodyAsset> activeAssetsByTicker = resolveActiveAssets(userId, custodyPositions);
         if (activeAssetsByTicker.isEmpty()) {
             return new CerradoGradesSnapshot(
                     hasPreferences,
@@ -212,6 +193,80 @@ public class CerradoAssetGradeService {
                 CerradoAssetGrade.DEFAULT_QUALITY_GRADE,
                 items
         );
+    }
+
+    /**
+     * Calcula a alocacao efetiva do Cerrado para o usuario, reutilizando custodia, notas e quarentena.
+     *
+     * @throws CerradoPreferencesNotFoundException quando o usuario nao possui preferencias
+     */
+    public CerradoAllocationSnapshot resolveAllocation(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId must not be null");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalStateException("Usuario nao encontrado para userId=" + userId));
+        CerradoPreferences preferences = preferencesPort.findByUserId(userId)
+                .orElseThrow(() -> new CerradoPreferencesNotFoundException(
+                        "Preferencias do Diagrama do Cerrado nao encontradas para userId=" + userId));
+
+        String googleSub = user.getGoogleSub();
+        List<CustodyPositionDTO> custody = (googleSub == null || googleSub.isBlank())
+                ? List.of()
+                : getCustodyPositionsUseCase.execute(googleSub);
+        if (custody == null) {
+            custody = List.of();
+        }
+
+        List<CerradoAssetInput> inputs = resolveActiveAssets(userId, custody).values().stream()
+                .sorted(Comparator.comparing(ResolvedCustodyAsset::ticker))
+                .map(asset -> new CerradoAssetInput(
+                        asset.ticker(),
+                        asset.macroClass(),
+                        asset.subClass(),
+                        asset.qualityGrade(),
+                        asset.customRiskCeiling(),
+                        asset.quarantineCorporateEvent(),
+                        asset.isBroadEtf()
+                ))
+                .toList();
+        CerradoAllocationResult result = allocationEngine.calculate(preferences, inputs);
+        return new CerradoAllocationSnapshot(preferences, custody, result);
+    }
+
+    public record CerradoAllocationSnapshot(
+            CerradoPreferences preferences,
+            List<CustodyPositionDTO> custody,
+            CerradoAllocationResult result
+    ) {
+    }
+
+    /**
+     * Resolve os ativos em custodia (notas salvas ou classificacao padrao) ordenados por ticker.
+     */
+    private Map<String, ResolvedCustodyAsset> resolveActiveAssets(Long userId, List<CustodyPositionDTO> custodyPositions) {
+        Map<String, CerradoAssetGrade> savedByTicker = new HashMap<>();
+        for (CerradoAssetGrade grade : assetGradePort.findAllByUserId(userId)) {
+            if (grade != null && grade.getTicker() != null) {
+                savedByTicker.put(normalizeTicker(grade.getTicker()), grade);
+            }
+        }
+
+        Map<String, ResolvedCustodyAsset> activeAssetsByTicker = new HashMap<>();
+        for (CustodyPositionDTO position : custodyPositions) {
+            if (position == null || position.ticker() == null || position.ticker().isBlank()) {
+                continue;
+            }
+            String normalizedTicker = normalizeTicker(position.ticker());
+            if (activeAssetsByTicker.containsKey(normalizedTicker)) {
+                continue;
+            }
+            CerradoAssetGrade saved = savedByTicker.get(normalizedTicker);
+            ResolvedCustodyAsset resolved = resolveCustodyAsset(normalizedTicker, position.assetClass(), saved);
+            activeAssetsByTicker.put(normalizedTicker, resolved);
+        }
+
+        return activeAssetsByTicker;
     }
 
     public CerradoGradesSnapshot saveGrades(Long userId, List<CerradoAssetGradeUpdateCommand> commands) {

@@ -16,6 +16,8 @@ import afsdigital.grahamselect.common.tags.domain.entities.PortfolioTag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -30,10 +32,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class GetCustodyPositionsUseCaseTest {
 
     @Mock
@@ -56,6 +60,14 @@ class GetCustodyPositionsUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new GetCustodyPositionsUseCase(tradePort, companyRepository, stockPricePort);
+        // A custodia busca empresas em lote; o mock delega ao stub individual por ticker.
+        when(companyRepository.findAllByTickerIn(any())).thenAnswer(inv -> {
+            java.util.Collection<String> tickers = inv.getArgument(0);
+            return tickers.stream()
+                    .map(companyRepository::findByTicker)
+                    .filter(java.util.Objects::nonNull)
+                    .toList();
+        });
     }
 
     @Test
@@ -196,6 +208,7 @@ class GetCustodyPositionsUseCaseTest {
         assertEquals(new BigDecimal("0.00"), pos.gainLossPercentage());
         assertEquals("CACHE", pos.priceSource());
         assertNull(pos.priceUpdatedAt());
+        assertTrue(pos.priceFallback());
     }
 
     @Test

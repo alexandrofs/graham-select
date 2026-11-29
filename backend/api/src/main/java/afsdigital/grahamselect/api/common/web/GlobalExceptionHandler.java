@@ -63,6 +63,14 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(afsdigital.grahamselect.common.gps.domain.exceptions.GpsValidationException.class)
+    public ProblemDetail handleGpsValidation(afsdigital.grahamselect.common.gps.domain.exceptions.GpsValidationException ex) {
+        log.warn("GPS validation failed: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        problem.setTitle("Invalid GPS Simulation Request");
+        return problem;
+    }
+
     @ExceptionHandler(MarketQuarantineNotFoundException.class)
     public ProblemDetail handleMarketQuarantineNotFound(MarketQuarantineNotFoundException ex) {
         log.error("Market quarantine not found: {}", ex.getMessage(), ex);

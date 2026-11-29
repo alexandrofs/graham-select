@@ -23,7 +23,11 @@ public record ContributionGpsLine(
         BigDecimal intrinsicValue,
         BigDecimal grahamMarginPct,
         String grahamStatus,
-        BigDecimal priorityScore
+        BigDecimal priorityScore,
+        BigDecimal effectiveTargetPct,
+        BigDecimal riskCeilingPct,
+        BigDecimal lpa,
+        BigDecimal vpa
 ) {
     public int quantity() {
         return qty;
