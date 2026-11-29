@@ -37,7 +37,6 @@ import 'src/features/ranking/presentation/pages/ranking_page.dart';
 import 'src/features/ranking/data/datasources/graham_recommendation_remote_data_source.dart';
 import 'src/features/ranking/data/repositories/graham_recommendation_repository_impl.dart';
 import 'src/features/ranking/presentation/providers/graham_recommendation_provider.dart';
-import 'src/features/ranking/presentation/pages/graham_recommendations_page.dart';
 
 // Docs Feature Imports
 import 'src/features/docs/presentation/pages/docs_screen.dart';
@@ -65,6 +64,12 @@ import 'src/features/cerrado_diagram/data/datasources/cerrado_diagram_remote_dat
 import 'src/features/cerrado_diagram/data/repositories/cerrado_diagram_repository_impl.dart';
 import 'src/features/cerrado_diagram/presentation/pages/cerrado_diagram_page.dart';
 import 'src/features/cerrado_diagram/presentation/providers/cerrado_diagram_provider.dart';
+
+// GPS de Aporte Feature Imports
+import 'src/features/gps_aporte/data/datasources/gps_remote_data_source.dart';
+import 'src/features/gps_aporte/data/repositories/gps_repository_impl.dart';
+import 'src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
+import 'src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
 
 // Goals Feature Imports
 import 'src/features/goals/data/datasources/goals_remote_datasource.dart';
@@ -212,6 +217,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
   late final CerradoDiagramRepositoryImpl cerradoDiagramRepository;
   late final CerradoDiagramProvider cerradoDiagramProvider;
   StreamSubscription<dynamic>? _cerradoAuthSubscription;
+  late final GpsAporteProvider gpsAporteProvider;
   String? _activeCerradoUserId;
 
   late final GoalsRemoteDatasource goalsRemoteDatasource;
@@ -322,12 +328,18 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
     cerradoDiagramRemoteDataSource = CerradoDiagramRemoteDataSource(apiClient: effectiveApiClient);
     cerradoDiagramRepository = CerradoDiagramRepositoryImpl(remoteDataSource: cerradoDiagramRemoteDataSource);
     cerradoDiagramProvider = CerradoDiagramProvider(repository: cerradoDiagramRepository);
+    gpsAporteProvider = GpsAporteProvider(
+      repository: GpsRepositoryImpl(
+        remoteDataSource: GpsRemoteDataSource(apiClient: effectiveApiClient),
+      ),
+    );
     _activeCerradoUserId = effectiveAuthRepository.currentUser?.uid;
     _cerradoAuthSubscription = effectiveAuthRepository.authStateChanges.listen((user) {
       final nextUserId = user?.uid;
       if (nextUserId == null ||
           (_activeCerradoUserId != null && _activeCerradoUserId != nextUserId)) {
         cerradoDiagramProvider.reset();
+        gpsAporteProvider.reset();
       }
       _activeCerradoUserId = nextUserId;
     });
@@ -388,6 +400,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
       profileProvider: profileProvider,
       tagProvider: tagProvider,
       cerradoDiagramProvider: cerradoDiagramProvider,
+      gpsAporteProvider: gpsAporteProvider,
     );
   }
 
@@ -402,6 +415,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
     tagProvider.dispose();
     _cerradoAuthSubscription?.cancel();
     cerradoDiagramProvider.dispose();
+    gpsAporteProvider.dispose();
     authListenable.dispose();
     router.dispose();
     super.dispose();
@@ -437,6 +451,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
         ChangeNotifierProvider<TagProvider>.value(value: tagProvider),
         ChangeNotifierProvider(create: (_) => AllocationProvider(allocationRepository)),
         ChangeNotifierProvider<CerradoDiagramProvider>.value(value: cerradoDiagramProvider),
+        ChangeNotifierProvider<GpsAporteProvider>.value(value: gpsAporteProvider),
         ChangeNotifierProvider(create: (_) => GoalsProvider(repository: goalsRepository)),
         ChangeNotifierProvider(create: (_) => DividendProvider(repository: dividendRepository)),
         ChangeNotifierProvider(create: (_) => OpenFinanceProvider(repository: openFinanceRepository)),
@@ -499,6 +514,7 @@ GoRouter createAppRouter({
   required ProfileProvider profileProvider,
   required TagProvider tagProvider,
   CerradoDiagramProvider? cerradoDiagramProvider,
+  GpsAporteProvider? gpsAporteProvider,
   WidgetBuilder? dashboardBuilder,
   WidgetBuilder? gpsAporteBuilder,
   WidgetBuilder? allocationStrategyBuilder,
@@ -550,6 +566,7 @@ GoRouter createAppRouter({
             profileProvider.reset();
             tagProvider.reset();
             cerradoDiagramProvider?.reset();
+            gpsAporteProvider?.reset();
           },
           child: MainLayout(navigationShell: navigationShell),
         ),
@@ -583,7 +600,7 @@ GoRouter createAppRouter({
               GoRoute(
                 path: '/gps-aporte',
                 builder: (context, state) =>
-                    gpsAporteBuilder?.call(context) ?? const GrahamRecommendationsPage(),
+                    gpsAporteBuilder?.call(context) ?? const GpsAportePage(),
               ),
               GoRoute(
                 path: '/graham-recommendations',

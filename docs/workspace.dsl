@@ -121,6 +121,7 @@ workspace {
                 webApplication -> apiController "Chama API de consulta de empresas mais baratas"
                 webApplication -> apiController "Chama API de Upload de arquivo de dados"
                 webApplication -> browserPushServices "Registra service worker e subscreve a notificações push"
+                webApplication -> contributionGpsApi "Simula aporte via POST /api/v1/gps/simulate (tela GPS de Aporte)"
             }
             
             dataProcessor = container "Financial Data Processor" {
