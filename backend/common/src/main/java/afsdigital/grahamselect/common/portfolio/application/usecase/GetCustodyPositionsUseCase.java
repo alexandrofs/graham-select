@@ -154,14 +154,22 @@ public class GetCustodyPositionsUseCase {
         }
 
         // 2. Map Tickers to Companies (with fractional suffix fallback, e.g. BOVA11F -> BOVA11)
+        Set<String> lookupTickers = new LinkedHashSet<>();
+        for (String activeTicker : activeTickers) {
+            lookupTickers.add(activeTicker);
+            lookupTickers.add(stripFractionalSuffix(activeTicker));
+        }
+        Map<String, Company> companiesByTicker = new HashMap<>();
+        for (Company company : companyRepository.findAllByTickerIn(lookupTickers)) {
+            if (company != null && company.getTicker() != null) {
+                companiesByTicker.putIfAbsent(company.getTicker().trim().toUpperCase(Locale.ROOT), company);
+            }
+        }
         Map<String, Company> tickerToCompany = new HashMap<>();
         for (String activeTicker : activeTickers) {
-            Company company = companyRepository.findByTicker(activeTicker);
+            Company company = companiesByTicker.get(activeTicker.trim().toUpperCase(Locale.ROOT));
             if (company == null) {
-                String baseTicker = stripFractionalSuffix(activeTicker);
-                if (!baseTicker.equalsIgnoreCase(activeTicker)) {
-                    company = companyRepository.findByTicker(baseTicker);
-                }
+                company = companiesByTicker.get(stripFractionalSuffix(activeTicker).trim().toUpperCase(Locale.ROOT));
             }
             if (company != null) {
                 tickerToCompany.putIfAbsent(activeTicker, company);
@@ -191,11 +199,13 @@ public class GetCustodyPositionsUseCase {
             BigDecimal currentPrice = averagePrice; // Fallback se não encontrar cotação
             String priceSource = "CACHE";
             Instant priceUpdatedAt = null;
+            boolean priceFallback = true;
 
             if (company != null) {
                 StockPrice sp = latestPrices.get(company.getId());
                 if (sp != null) {
                     currentPrice = sp.getPrice();
+                    priceFallback = false;
                     if (sp.getDate() != null) {
                         priceUpdatedAt = sp.getDate().atStartOfDay(ZoneOffset.UTC).toInstant();
                         
@@ -244,7 +254,8 @@ public class GetCustodyPositionsUseCase {
                     gainLossPercentage.setScale(2, RoundingMode.HALF_UP),
                     priceSource,
                     priceUpdatedAt,
-                    assetClass
+                    assetClass,
+                    priceFallback
             ));
         }
 

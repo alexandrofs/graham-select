@@ -33,6 +33,7 @@ public class ContributionGpsSimulator {
     private static final BigDecimal ZERO_2 = BigDecimal.ZERO.setScale(OUTPUT_SCALE, ROUNDING);
     private static final BigDecimal ZERO_4 = BigDecimal.ZERO.setScale(INTERMEDIATE_SCALE, ROUNDING);
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
+    public static final String STATUS_STALE_FUNDAMENTALS = "N/A (dados desatualizados)";
     public static final BigDecimal DEFAULT_GRAHAM_MULTIPLIER = new BigDecimal("1.30");
 
     private final GrahamValuationEngine grahamValuationEngine;
@@ -153,7 +154,12 @@ public class ContributionGpsSimulator {
                 boolean bonusApplied = false;
                 BigDecimal appliedMultiplier = BigDecimal.ONE.setScale(INTERMEDIATE_SCALE, ROUNDING);
 
-                if (asset.macroClass() == MacroClass.ACOES_BR) {
+                if (asset.macroClass() == MacroClass.ACOES_BR && pos.fundamentalsStale()) {
+                    grahamEval = GrahamEvaluation.builder()
+                            .hasPositiveMargin(false)
+                            .status(STATUS_STALE_FUNDAMENTALS)
+                            .build();
+                } else if (asset.macroClass() == MacroClass.ACOES_BR) {
                     BigDecimal lpa = pos.lpa();
                     BigDecimal vpa = pos.vpa();
                     BigDecimal price = pos.unitPrice();
@@ -281,6 +287,10 @@ public class ContributionGpsSimulator {
                     .grahamMarginPct(candidate.grahamEvaluation().marginOfSafetyPct())
                     .grahamStatus(candidate.grahamEvaluation().status())
                     .priorityScore(candidate.priorityScore())
+                    .effectiveTargetPct(candidate.asset().effectiveTargetPct())
+                    .riskCeilingPct(candidate.asset().ceilingApplied() ? candidate.asset().riskCeilingPct() : null)
+                    .lpa(candidate.position().lpa())
+                    .vpa(candidate.position().vpa())
                     .build());
         }
 
@@ -369,12 +379,10 @@ public class ContributionGpsSimulator {
                 .build();
     }
 
-    private void validateInputs(
-            BigDecimal amount,
-            CerradoAllocationResult cerradoResult,
-            List<GpsPosition> positions,
-            BigDecimal grahamMultiplier
-    ) {
+    /**
+     * Valida o valor do aporte: nao nulo, positivo e com no maximo 2 casas decimais.
+     */
+    public static void validateAmount(BigDecimal amount) {
         if (amount == null) {
             throw new GpsValidationException("Valor do aporte não pode ser nulo.");
         }
@@ -384,6 +392,15 @@ public class ContributionGpsSimulator {
         if (amount.stripTrailingZeros().scale() > OUTPUT_SCALE) {
             throw new GpsValidationException("Valor do aporte deve ter no máximo 2 casas decimais.");
         }
+    }
+
+    private void validateInputs(
+            BigDecimal amount,
+            CerradoAllocationResult cerradoResult,
+            List<GpsPosition> positions,
+            BigDecimal grahamMultiplier
+    ) {
+        validateAmount(amount);
         if (cerradoResult == null) {
             throw new GpsValidationException("Resultado do Diagrama do Cerrado não pode ser nulo.");
         }

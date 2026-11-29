@@ -80,6 +80,73 @@ class CerradoAssetGradeServiceTest {
     }
 
     @Test
+    @DisplayName("resolveAllocation should throw when user has no Cerrado preferences")
+    void resolveAllocationShouldFailWithoutPreferences() {
+        User user = User.builder().id(20L).googleSub("sub-20").email("u20@kerno.test").build();
+        when(userRepository.findById(20L)).thenReturn(Optional.of(user));
+        when(preferencesPort.findByUserId(20L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.resolveAllocation(20L))
+                .isInstanceOf(afsdigital.grahamselect.common.cerrado.application.service.exceptions.CerradoPreferencesNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("resolveAllocation should return empty custody for blank googleSub without querying positions")
+    void resolveAllocationShouldHandleBlankGoogleSub() {
+        User user = User.builder().id(21L).googleSub(" ").email("u21@kerno.test").build();
+        when(userRepository.findById(21L)).thenReturn(Optional.of(user));
+        when(preferencesPort.findByUserId(21L)).thenReturn(Optional.of(preferences(21L)));
+        when(assetGradePort.findAllByUserId(21L)).thenReturn(List.of());
+
+        CerradoAssetGradeService.CerradoAllocationSnapshot snapshot = service.resolveAllocation(21L);
+
+        assertThat(snapshot.custody()).isEmpty();
+        assertThat(snapshot.result().allocations()).isEmpty();
+        verify(getCustodyPositionsUseCase, never()).execute(any());
+    }
+
+    @Test
+    @DisplayName("resolveAllocation should propagate quarantine and custom ceiling to the engine, ordered by ticker")
+    void resolveAllocationShouldPropagateQuarantineAndCeiling() {
+        User user = User.builder().id(22L).googleSub("sub-22").email("u22@kerno.test").build();
+        when(userRepository.findById(22L)).thenReturn(Optional.of(user));
+        when(preferencesPort.findByUserId(22L)).thenReturn(Optional.of(preferences(22L)));
+        when(getCustodyPositionsUseCase.execute("sub-22")).thenReturn(List.of(
+                position("WEGE3", "Ações"),
+                position("PETR4", "Ações")
+        ));
+        when(marketTickerQuarantinePort.isQuarantined("WEGE3")).thenReturn(false);
+        when(marketTickerQuarantinePort.isQuarantined("PETR4")).thenReturn(true);
+        when(assetGradePort.findAllByUserId(22L)).thenReturn(List.of(
+                CerradoAssetGrade.builder()
+                        .id(5L).userId(22L).ticker("WEGE3")
+                        .macroClass(MacroClass.ACOES_BR).subClass(CerradoSubClass.EQUITY_GROWTH)
+                        .qualityGrade(9).customRiskCeiling(new BigDecimal("40.00"))
+                        .build()
+        ));
+
+        CerradoAssetGradeService.CerradoAllocationSnapshot snapshot = service.resolveAllocation(22L);
+
+        assertThat(snapshot.result().allocations())
+                .extracting(a -> a.ticker())
+                .containsExactly("PETR4", "WEGE3");
+        assertThat(snapshot.result().allocations().get(0).quarantineCorporateEvent()).isTrue();
+        assertThat(snapshot.result().allocations().get(1).riskCeilingPct()).isEqualByComparingTo("40.00");
+        assertThat(snapshot.custody()).hasSize(2);
+    }
+
+    private static CerradoPreferences preferences(Long userId) {
+        return CerradoPreferences.builder()
+                .userId(userId)
+                .targetAcoesBr(new BigDecimal("100.00"))
+                .targetFiis(BigDecimal.ZERO)
+                .targetRendaFixa(BigDecimal.ZERO)
+                .targetInternacional(BigDecimal.ZERO)
+                .targetCripto(BigDecimal.ZERO)
+                .build();
+    }
+
+    @Test
     @DisplayName("getGrades should merge active custody with defaults (grade=6), handle F-suffix broad ETF and TESOURO*, and hide sold assets")
     void shouldMergeCustodyDefaultsAndHideSoldAssets() {
         User user = User.builder().id(10L).googleSub("sub-10").email("u10@kerno.test").build();

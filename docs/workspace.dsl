@@ -89,6 +89,13 @@ workspace {
                     technology "Java Domain Service"
                     contributionGpsSimulator -> grahamValuationEngine "Calcula VI e Margem de Segurança para aplicar bônus de prioridade"
                 }
+                contributionGpsApi = component "Contribution GPS API" {
+                    description "Caso de uso e endpoint POST /api/v1/gps/simulate: orquestra metas do Cerrado, custódia, fundamentos de Graham e simulador; Free recebe apenas agregação por Macro Classe; inclui disclaimer CVM"
+                    technology "Spring REST Controller, Java Application Service"
+                    contributionGpsApi -> cerradoService "Resolve metas efetivas, tetos e quarentenas do usuário"
+                    contributionGpsApi -> contributionGpsSimulator "Executa simulação stateless do aporte"
+                    contributionGpsApi -> database "Lê custódia, cotações e fundamentos (LPA/VPA) mais recentes"
+                }
                 marketDataCircuitBreaker = component "Market Data Circuit Breaker & Quarantine" {
                     description "Monitora oscilações diárias (> 40%), ativa quarentena persistente de eventos corporativos, congela cotações e expõe override manual"
                     technology "Java Domain Service, Spring Data JPA"
@@ -102,6 +109,7 @@ workspace {
                 apiController -> webPushNotificationsService "Expõe endpoints /api/v1/notifications/web-push/*"
                 apiController -> founderQuotaService "Expõe GET /api/v1/founders/slots e aloca vagas Founders no onboarding OAuth2"
                 apiController -> cerradoService "Expõe endpoints /api/v1/cerrado/templates, /api/v1/cerrado/preferences e /api/v1/cerrado/grades"
+                apiController -> contributionGpsApi "Expõe POST /api/v1/gps/simulate"
                 apiController -> marketDataCircuitBreaker "Expõe POST /api/v1/market/tickers/{ticker}/override-quarantine e GET /api/v1/market/tickers/{ticker}/quarantine"
                 geradorEventosService -> producerService
                 producerService -> kafka "Publica evento de dados de empresas"
