@@ -193,7 +193,7 @@ void main() {
     final androidGradle = File(
       '${root.path}/android/app/build.gradle.kts',
     ).readAsStringSync();
-    expect(androidGradle, contains('applicationId = "com.example.frontend"'));
+    expect(androidGradle, contains('applicationId = "com.afsdigital.kerno"'));
 
     final iosPlist = File('${root.path}/ios/Runner/Info.plist')
         .readAsStringSync()
@@ -215,7 +215,7 @@ void main() {
     expect(macosConfig, contains('PRODUCT_NAME = Kerno'));
     expect(
       macosConfig,
-      contains('PRODUCT_BUNDLE_IDENTIFIER = com.example.frontend'),
+      contains('PRODUCT_BUNDLE_IDENTIFIER = com.afsdigital.kerno'),
     );
 
     final macosPbxproj = File(
@@ -230,7 +230,7 @@ void main() {
     );
     expect(
       macosPbxproj,
-      contains('PRODUCT_BUNDLE_IDENTIFIER = com.example.frontend.RunnerTests;'),
+      contains('PRODUCT_BUNDLE_IDENTIFIER = com.afsdigital.kerno.RunnerTests;'),
     );
     expect(macosPbxproj, isNot(contains('frontend.app')));
     expect(macosPbxproj, isNot(contains('/frontend"')));
