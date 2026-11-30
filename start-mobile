@@ -1,0 +1,172 @@
+#!/bin/bash
+#
+# Sobe a infraestrutura + backend (api e valuation-service) e roda o app mobile (iOS).
+#
+# Uso:
+#   ./start-mobile                 # simulador iOS (primeiro iPhone disponível)
+#   ./start-mobile "iPhone 17"     # simulador específico (nome ou UDID)
+#   ./start-mobile --device <id>   # iPhone físico (id de `flutter devices`); usa o IP do Mac na rede
+#
+# Variáveis opcionais (também lidas de .env.local):
+#   MOBILE_API_BASE_URL   sobrescreve a URL da API usada pelo app
+#   FIREBASE_APP_ID_IOS   App ID do app iOS no Firebase (1:<num>:ios:<hash>). OBRIGATÓRIO:
+#                         o App ID web do FIREBASE_APP_ID faz o Firebase nativo derrubar o app.
+#   GOOGLE_CLIENT_ID_IOS  Client ID OAuth iOS (clientId do Google Sign-In no app)
+#                         O GOOGLE_CLIENT_ID (client Web) vira o serverClientId.
+
+# Cores para o output
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+echo -e "${BLUE}=== Graham Select - Inicializador Mobile (iOS) ===${NC}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/.env.local"
+cd "$SCRIPT_DIR" || exit 1
+
+# CocoaPods exige locale UTF-8
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+
+# Java compatível com o backend Spring Boot / Lombok
+if command -v /usr/libexec/java_home >/dev/null 2>&1; then
+  COMPATIBLE_JAVA=$(/usr/libexec/java_home -v 22 2>/dev/null || /usr/libexec/java_home -v 21 2>/dev/null)
+  if [ -n "$COMPATIBLE_JAVA" ]; then
+    export JAVA_HOME="$COMPATIBLE_JAVA"
+    export PATH="$JAVA_HOME/bin:$PATH"
+  fi
+fi
+
+# 0. Variáveis de ambiente
+if [ -f "$ENV_FILE" ]; then
+  echo -e "${GREEN}[0/5] Carregando variáveis de .env.local...${NC}"
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+else
+  echo -e "${YELLOW}[AVISO] .env.local não encontrado. Usando valores padrão (crie a partir de .env.local.example).${NC}"
+fi
+
+# 1. Resolver o dispositivo alvo
+PHYSICAL=false
+if [ "$1" = "--device" ]; then
+  DEVICE="$2"
+  PHYSICAL=true
+  if [ -z "$DEVICE" ]; then
+    echo -e "${RED}Informe o id do dispositivo: ./start-mobile --device <id> (veja 'flutter devices').${NC}"
+    exit 1
+  fi
+elif [ -n "$1" ]; then
+  DEVICE="$1"
+else
+  DEVICE=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+  if [ -z "$DEVICE" ]; then
+    echo -e "${RED}Nenhum simulador de iPhone encontrado. Instale um runtime no Xcode.${NC}"
+    exit 1
+  fi
+fi
+
+# 2. URL da API: simulador enxerga o Mac via localhost; iPhone físico precisa do IP da rede
+if [ -n "$MOBILE_API_BASE_URL" ]; then
+  MOBILE_API="$MOBILE_API_BASE_URL"
+elif [ "$PHYSICAL" = true ]; then
+  LAN_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
+  if [ -z "$LAN_IP" ]; then
+    echo -e "${RED}Não foi possível descobrir o IP do Mac. Defina MOBILE_API_BASE_URL.${NC}"
+    exit 1
+  fi
+  MOBILE_API="http://$LAN_IP:8080/api/v1"
+else
+  MOBILE_API="http://localhost:8080/api/v1"
+fi
+echo -e "${YELLOW}  Dispositivo: ${DEVICE}${NC}"
+echo -e "${YELLOW}  API_BASE_URL (app): ${MOBILE_API}${NC}"
+
+# 2b. Firebase no iOS exige um App ID do tipo ios (o App ID web causa crash nativo no boot)
+FIREBASE_APP_ID_MOBILE="${FIREBASE_APP_ID_IOS:-}"
+if ! echo "$FIREBASE_APP_ID_MOBILE" | grep -qE '^1:[0-9]+:ios:[0-9a-fA-F]+$'; then
+  echo -e "${RED}FIREBASE_APP_ID_IOS ausente ou inválido (esperado 1:<numero>:ios:<hash>).${NC}"
+  echo -e "${YELLOW}Registre um app iOS (bundle ID com.afsdigital.kerno) no console do Firebase,${NC}"
+  echo -e "${YELLOW}copie o App ID e adicione FIREBASE_APP_ID_IOS=... ao .env.local.${NC}"
+  exit 1
+fi
+# clientId = client iOS; serverClientId = client Web (o que backend/Firebase validam)
+GOOGLE_CLIENT_ID_MOBILE="${GOOGLE_CLIENT_ID_IOS:-${GOOGLE_CLIENT_ID:-}}"
+GOOGLE_SERVER_CLIENT_ID_MOBILE="${GOOGLE_CLIENT_ID:-}"
+
+# 3. Infraestrutura Docker
+echo -e "${GREEN}[1/5] Iniciando infraestrutura (MySQL & Kafka)...${NC}"
+if ! docker-compose up -d; then
+  echo -e "${RED}Erro ao subir os containers Docker. Verifique se o Docker Desktop está rodando.${NC}"
+  exit 1
+fi
+
+# 4. Módulo common
+echo -e "${GREEN}[2/5] Instalando módulo common...${NC}"
+(cd backend && mvn clean install -pl common -am -DskipTests) || exit 1
+
+# Libera portas do backend (evita processos órfãos)
+kill_backend_ports() {
+  local pids
+  pids=$( (lsof -ti tcp:8080; lsof -ti tcp:8081) 2>/dev/null)
+  if [ -n "$pids" ]; then
+    echo -e "${YELLOW}  Liberando portas 8080/8081 (PIDs: $(echo "$pids" | tr '\n' ' '))...${NC}"
+    echo "$pids" | xargs kill -9 2>/dev/null
+    sleep 1
+  fi
+}
+
+cleanup() {
+  echo -e "\n${RED}Finalizando serviços...${NC}"
+  kill $API_PID $VALUATION_PID 2>/dev/null
+  docker-compose down
+  kill_backend_ports
+  exit
+}
+trap cleanup SIGINT SIGTERM EXIT
+
+kill_backend_ports
+
+# 5. Backend
+echo -e "${GREEN}[3/5] Iniciando backend...${NC}"
+echo -e "${BLUE}API Service na porta 8080...${NC}"
+(cd backend && mvn spring-boot:run -pl api -Dspring-boot.run.profiles=local > ../api.log 2>&1) &
+API_PID=$!
+
+echo -e "${BLUE}Valuation Service na porta 8081...${NC}"
+(cd backend && mvn spring-boot:run -pl valuation-service -Dspring-boot.run.profiles=local > ../valuation.log 2>&1) &
+VALUATION_PID=$!
+
+echo -e "${GREEN}[4/5] Aguardando a API responder em :8080 (logs em api.log)...${NC}"
+for i in $(seq 1 90); do
+  if curl -s -o /dev/null http://localhost:8080/actuator/health; then
+    echo -e "${GREEN}  API no ar.${NC}"
+    break
+  fi
+  sleep 2
+  if [ "$i" -eq 90 ]; then
+    echo -e "${YELLOW}  API ainda não respondeu; seguindo mesmo assim. Veja api.log.${NC}"
+  fi
+done
+
+# 6. App mobile (em primeiro plano, para aceitar r/R/q do hot reload)
+echo -e "${GREEN}[5/5] Iniciando app mobile (Flutter iOS)...${NC}"
+echo -e "Logs do backend: ${BLUE}api.log${NC} e ${BLUE}valuation.log${NC}. Use ${RED}q${NC} (ou CTRL+C) para encerrar tudo."
+
+cd "$SCRIPT_DIR/frontend" || exit 1
+flutter run -d "$DEVICE" \
+  --dart-define=API_BASE_URL="$MOBILE_API" \
+  --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID_MOBILE" \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID_MOBILE" \
+  --dart-define=FIREBASE_API_KEY="${FIREBASE_API_KEY:-dummy-api-key}" \
+  --dart-define=FIREBASE_AUTH_DOMAIN="${FIREBASE_AUTH_DOMAIN:-dummy-auth-domain}" \
+  --dart-define=FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-dummy-project-id}" \
+  --dart-define=FIREBASE_STORAGE_BUCKET="${FIREBASE_STORAGE_BUCKET:-dummy-storage-bucket}" \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID="${FIREBASE_MESSAGING_SENDER_ID:-dummy-sender-id}" \
+  --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID_MOBILE" \
+  --dart-define=FIREBASE_MEASUREMENT_ID="${FIREBASE_MEASUREMENT_ID:-dummy-measurement-id}" \
+  --dart-define=ENABLE_EXPENSES_MODULE="${ENABLE_EXPENSES_MODULE:-false}"
