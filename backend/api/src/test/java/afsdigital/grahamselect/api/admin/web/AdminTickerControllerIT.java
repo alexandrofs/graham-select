@@ -5,6 +5,8 @@ import afsdigital.grahamselect.api.admin.dto.UpdateAdminTickerRequest;
 import afsdigital.grahamselect.api.valuation.infrastructure.persistence.BaseRepositoryIT;
 import afsdigital.grahamselect.api.valuation.infrastructure.persistence.jpa.entities.CompanyEntity;
 import afsdigital.grahamselect.api.valuation.infrastructure.persistence.jpa.repository.CompanyJpaRepository;
+import afsdigital.grahamselect.api.valuation.infrastructure.persistence.jpa.repository.IntrinsicValueJpaRepository;
+import afsdigital.grahamselect.api.valuation.infrastructure.persistence.jpa.repository.StockPriceJpaRepository;
 import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.domain.entities.UserRole;
@@ -43,6 +45,12 @@ class AdminTickerControllerIT extends BaseRepositoryIT {
     private CompanyJpaRepository companyJpaRepository;
 
     @Autowired
+    private StockPriceJpaRepository stockPriceJpaRepository;
+
+    @Autowired
+    private IntrinsicValueJpaRepository intrinsicValueJpaRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -53,6 +61,8 @@ class AdminTickerControllerIT extends BaseRepositoryIT {
 
     @BeforeEach
     void setUp() {
+        intrinsicValueJpaRepository.deleteAll();
+        stockPriceJpaRepository.deleteAll();
         companyJpaRepository.deleteAll();
         userRepository.deleteAll();
 
