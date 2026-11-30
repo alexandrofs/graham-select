@@ -1,4 +1,4 @@
-package com.example.frontend
+package com.afsdigital.kerno
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
