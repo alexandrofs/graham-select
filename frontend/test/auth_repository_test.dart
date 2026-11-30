@@ -43,6 +43,20 @@ void main() {
     );
   });
 
+  group('AuthRepository.pickServerClientId', () {
+    test('prioriza o client Web dedicado quando informado', () {
+      expect(AuthRepository.pickServerClientId(server: 'web-id', client: 'ios-id'), 'web-id');
+    });
+
+    test('cai para o clientId da plataforma quando não há server client', () {
+      expect(AuthRepository.pickServerClientId(server: '', client: 'ios-id'), 'ios-id');
+    });
+
+    test('retorna null quando nenhum id é informado', () {
+      expect(AuthRepository.pickServerClientId(server: '', client: ''), isNull);
+    });
+  });
+
   group('AuthRepository JWT Persistence Tests', () {
     test('getPersistedToken should read from storage then hit cache', () async {
       when(mockStorage.read(key: anyNamed('key'))).thenAnswer((_) async => 'mock_token');
