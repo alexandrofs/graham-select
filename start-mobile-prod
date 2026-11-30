@@ -1,0 +1,132 @@
+#!/bin/bash
+#
+# Roda o app mobile (iOS) apontando para o backend de PRODUÇÃO (nuvem).
+# Não sobe Docker nem backend local: use ./start-mobile para o ambiente local.
+#
+# Uso:
+#   ./start-mobile-prod                 # simulador iOS (primeiro iPhone disponível), debug
+#   ./start-mobile-prod "iPhone 17"     # simulador específico (nome ou UDID)
+#   ./start-mobile-prod --device <id>   # iPhone físico (id de `flutter devices`), release
+#   ./start-mobile-prod --yes ...       # pula a confirmação de uso de dados reais
+#
+# Variáveis (lidas de .env.local):
+#   FIREBASE_APP_ID_IOS   OBRIGATÓRIO (1:<num>:ios:<hash>)
+#   GOOGLE_CLIENT_ID_IOS  OBRIGATÓRIO (client OAuth iOS)
+#   GOOGLE_CLIENT_ID      client Web (vira o serverClientId)
+#   FIREBASE_*            demais chaves do Firebase (as mesmas da web)
+#   PROD_API_BASE_URL     opcional; padrão https://kerno.afsdigital.com.br/api/v1
+
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/.env.local"
+cd "$SCRIPT_DIR" || exit 1
+
+# CocoaPods exige locale UTF-8
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+
+echo -e "${BLUE}=== Graham Select - Mobile (iOS) contra PRODUÇÃO ===${NC}"
+
+# Argumentos
+ASSUME_YES=false
+PHYSICAL=false
+DEVICE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes|-y) ASSUME_YES=true ;;
+    --device)
+      PHYSICAL=true
+      DEVICE="$2"
+      shift
+      ;;
+    *) DEVICE="$1" ;;
+  esac
+  shift
+done
+
+if [ "$PHYSICAL" = true ] && [ -z "$DEVICE" ]; then
+  echo -e "${RED}Informe o id do dispositivo: ./start-mobile-prod --device <id> (veja 'flutter devices').${NC}"
+  exit 1
+fi
+
+# Variáveis de ambiente
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+else
+  echo -e "${RED}.env.local não encontrado. Crie com FIREBASE_APP_ID_IOS e GOOGLE_CLIENT_ID_IOS.${NC}"
+  exit 1
+fi
+
+# Firebase no iOS exige um App ID do tipo ios (o App ID web causa crash nativo no boot)
+if ! echo "${FIREBASE_APP_ID_IOS:-}" | grep -qE '^1:[0-9]+:ios:[0-9a-fA-F]+$'; then
+  echo -e "${RED}FIREBASE_APP_ID_IOS ausente ou inválido (esperado 1:<numero>:ios:<hash>).${NC}"
+  echo -e "${YELLOW}Registre o app iOS (com.afsdigital.kerno) no Firebase e adicione ao .env.local.${NC}"
+  exit 1
+fi
+if [ -z "${GOOGLE_CLIENT_ID_IOS:-}" ]; then
+  echo -e "${RED}GOOGLE_CLIENT_ID_IOS ausente no .env.local (client OAuth iOS).${NC}"
+  exit 1
+fi
+
+# Dispositivo
+if [ -z "$DEVICE" ]; then
+  DEVICE=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+  if [ -z "$DEVICE" ]; then
+    echo -e "${RED}Nenhum simulador de iPhone encontrado. Instale um runtime no Xcode.${NC}"
+    exit 1
+  fi
+fi
+
+# Simulador não suporta release; iPhone físico roda release (debug fica lento e preso ao Mac)
+if [ "$PHYSICAL" = true ]; then
+  MODE_FLAG="--release"
+  MODE_LABEL="release"
+else
+  MODE_FLAG=""
+  MODE_LABEL="debug"
+fi
+
+PROD_API="${PROD_API_BASE_URL:-https://kerno.afsdigital.com.br/api/v1}"
+case "$PROD_API" in
+  https://*) ;;
+  *)
+    echo -e "${RED}PROD_API_BASE_URL deve usar HTTPS (recebido: $PROD_API).${NC}"
+    exit 1
+    ;;
+esac
+
+echo -e "${YELLOW}  Dispositivo: ${DEVICE} (${MODE_LABEL})${NC}"
+echo -e "${YELLOW}  API: ${PROD_API}${NC}"
+echo -e "${RED}  ATENÇÃO: você usará o backend de PRODUÇÃO com dados reais.${NC}"
+
+if [ "$ASSUME_YES" != true ]; then
+  printf "Continuar? [s/N] "
+  read -r ANSWER
+  case "$ANSWER" in
+    s|S|sim|SIM) ;;
+    *) echo "Cancelado."; exit 0 ;;
+  esac
+fi
+
+cd "$SCRIPT_DIR/frontend" || exit 1
+# shellcheck disable=SC2086
+flutter run $MODE_FLAG -d "$DEVICE" \
+  --dart-define=API_BASE_URL="$PROD_API" \
+  --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID_IOS" \
+  --dart-define=GOOGLE_SERVER_CLIENT_ID="${GOOGLE_CLIENT_ID:-}" \
+  --dart-define=FIREBASE_API_KEY="${FIREBASE_API_KEY:-}" \
+  --dart-define=FIREBASE_AUTH_DOMAIN="${FIREBASE_AUTH_DOMAIN:-}" \
+  --dart-define=FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-}" \
+  --dart-define=FIREBASE_STORAGE_BUCKET="${FIREBASE_STORAGE_BUCKET:-}" \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID="${FIREBASE_MESSAGING_SENDER_ID:-}" \
+  --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID_IOS" \
+  --dart-define=FIREBASE_MEASUREMENT_ID="${FIREBASE_MEASUREMENT_ID:-}" \
+  --dart-define=ENABLE_EXPENSES_MODULE="${ENABLE_EXPENSES_MODULE:-false}"
