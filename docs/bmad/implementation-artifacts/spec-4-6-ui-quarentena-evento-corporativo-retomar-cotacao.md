@@ -26,7 +26,7 @@ context:
 **Always:**
 - Backend (mudança mínima, aprovada por humano por tocar autenticação/valores financeiros): (a) novo `GET /api/v1/market/tickers/quarantines` com as quarentenas ativas dos tickers em custódia do usuário, em uma única consulta por lote (`MarketTickerQuarantinePort.findActiveByTickers`), sem alterar o contrato de `GET /api/v1/portfolios/custody`; (b) a Aba 2 reutiliza a mesma listagem para exibir o motivo da exclusão do ativo; (c) `POST /override-quarantine` só aceita usuário que possua o ticker na custódia (`Authentication.getName()` → custódia); caso contrário `403` no envelope `ApiErrorResponse` (ver Decisão em aberto 1).
 - Valores monetários e percentuais seguem o contrato atual (`BigDecimal` serializado; Dart: `isFinite`, valor inválido vira "—"); respeitar Modo Privacidade (`PrivacyProvider.formatCurrencyOrMask`).
-- Cartão/linha em quarentena: `badge-quarantine` com ícone + rótulo (nunca só cor), texto "Cotação em verificação de evento corporativo", saldo exibido com a cotação congelada e rótulo "cotação congelada em R$ X"; mostrar variação detectada (`variationPercent`).
+- Cartão de alerta em quarentena: `badge-quarantine` com ícone + rótulo (nunca só cor), texto "Cotação em verificação de evento corporativo", saldo exibido com a cotação congelada e rótulo "cotação congelada em R$ X"; mostrar variação detectada (`variationPercent`).
 - Ação "Confirmar posição atual / Retomar cotação": abre diálogo de confirmação com linguagem neutra (explica que a cotação recebida passa a valer e o ativo volta ao GPS), alvo de toque ≥ 48dp, estados loading/sucesso/erro com "Tentar novamente", anúncio `SemanticsService` ao concluir; após `200` recarrega custódia e invalida o resultado do GPS exibido. A chamada é idempotente (já `OVERRIDDEN` retorna `200`).
 - Erros: `404` (ticker sem quarentena/ativo) → mensagem "Este ativo não está mais em quarentena" e recarga; `403` → mensagem de permissão; `401` → fluxo de sessão existente; 5xx → mensagem genérica sem texto bruto do servidor. Log `ERROR` com stack trace no data source, sem `catch` vazio, sem PII/token.
 - Cada endpoint tocado registra `INFO` de entrada com contexto sem PII; datas em `ZoneOffset.UTC`.
@@ -43,7 +43,7 @@ context:
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Ticker em quarentena na carteira | custódia com `corporateEventQuarantine: true` | Linha com `badge-quarantine`, cotação congelada, variação detectada e botão "Confirmar posição atual / Retomar cotação" | N/A |
+| Ticker em quarentena na carteira | `GET /api/v1/market/tickers/quarantines` retorna o ticker | Cartão de alerta acima da tabela com `badge-quarantine`, cotação congelada, variação detectada e botão "Confirmar posição atual / Retomar cotação" | N/A |
 | Retomar cotação | Confirma no diálogo | `POST /override-quarantine` → `200`; badge some; custódia recarregada; ativo volta a ser elegível no GPS | N/A |
 | Ticker em quarentena no GPS | ativo excluído por quarentena | Aviso explicando que o ativo está fora da simulação, com a mesma ação | N/A |
 | Já retomado (concorrência/outra aba) | `OVERRIDDEN` | `200` idempotente; UI atualiza sem erro | N/A |
@@ -90,7 +90,7 @@ context:
 - [ ] Validação E2E contra backend real antes do merge na `main` (AGENTS.md: mudança em autenticação e valores financeiros) — pendente, humana.
 
 **Acceptance Criteria:**
-- Given um ticker em `QUARENTENA_EVENTO_CORPORATIVO` na carteira do usuário, when a Aba 1 é renderizada, then a linha exibe `badge-quarantine`, cotação congelada e variação detectada.
+- Given um ticker em `QUARENTENA_EVENTO_CORPORATIVO` na carteira do usuário, when a Aba 1 é renderizada, then um cartão de alerta exibe `badge-quarantine`, cotação congelada e variação detectada.
 - Given o mesmo ticker, when o usuário aciona "Confirmar posição atual / Retomar cotação" e confirma, then a API responde `200`, a quarentena encerra, o badge some e o ativo volta a ser elegível no GPS.
 - Given um usuário sem posição no ticker, when chama `POST /override-quarantine`, then recebe `403` e o estado não muda.
 - Given a Aba 2 (GPS), when há ativo excluído por quarentena, then a tela explica o motivo e oferece a mesma ação.
@@ -98,6 +98,8 @@ context:
 - Given `mvn clean test`, `*IT` afetados, `flutter analyze` e `flutter test`, then zero falhas e zero issues.
 
 ## Spec Change Log
+
+- 2026-11-30: decisões do code review. (1) Cartões de alerta aceitos no lugar de selo por linha; matriz, AC 1 e regra de exibição reconciliados. (2) A lista de quarentenas recarrega quando a custódia termina de recarregar. (3) `isConfirmedByOverride` mantido como está.
 
 - 2026-11-30: implementação. Desvio de mecanismo (aprovado pela implementação): em vez de estender `CustodyPositionDTO` (usado em dezenas de pontos), o estado vem de `GET /api/v1/market/tickers/quarantines`. A UI usa cartões de alerta acima da tabela da Carteira e do resultado do GPS (a tabela `DataTable` e a tela de detalhe do ativo não foram alteradas). Correção adicional em `SyncMarketDataUseCase` (re-quarentena após override). A custódia é indexada por `google_sub`; o adaptador resolve o usuário antes de consultar.
 
@@ -138,9 +140,9 @@ context:
 
 Revisão em 2026-11-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor), diff da branch contra `main`. Veredito por achado verificado no código.
 
-- [ ] [Review][Decision] Carteira exibe cartões de alerta, não uma linha com `badge-quarantine`, e a flag `corporateEventQuarantine` da custódia não existe — a spec congelada (AC 1 e matriz) pede linha/flag; o desvio está só no Spec Change Log. Opções: (1) aceitar os cartões e reconciliar a spec (recomendado, menor risco); (2) adicionar o selo por linha no `DataTable` com a flag na custódia (backend + tabela). [`dashboard_page.dart:200`, `financial_data_table.dart`] (medium)
-- [ ] [Review][Decision] A lista de quarentenas é carregada uma única vez por seção, e o `StatefulShellRoute.indexedStack` mantém as abas vivas — uma quarentena aberta depois do primeiro carregamento só aparece após reiniciar o app. Opções: (1) recarregar quando a custódia for recarregada (recomendado); (2) recarregar ao retomar o app; (3) polling. [`quarantine_alerts_section.dart:29-39`] (medium)
-- [ ] [Review][Decision] `isConfirmedByOverride` ignora o circuit breaker quando a cotação é igual ao `anomalousPrice` de um registro `OVERRIDDEN`, sem limite de tempo; uma cotação que se mova um centavo antes do consumo do evento reabre a quarentena. Opções: (1) manter como está; (2) exigir também preço persistido igual ao `frozenPrice` (recomendado); (3) tolerância percentual. [`SyncMarketDataUseCase.java`] (low)
+- [x] [Review][Decision] Resolvido (opção 1, aceitar os cartões; spec reconciliada em 2026-11-30): Carteira exibe cartões de alerta, não uma linha com `badge-quarantine`, e a flag `corporateEventQuarantine` da custódia não existe — a spec congelada (AC 1 e matriz) pede linha/flag; o desvio está só no Spec Change Log. Opções: (1) aceitar os cartões e reconciliar a spec (recomendado, menor risco); (2) adicionar o selo por linha no `DataTable` com a flag na custódia (backend + tabela). [`dashboard_page.dart:200`, `financial_data_table.dart`] (medium)
+- [x] [Review][Decision] Resolvido (opção 1, recarregar quando a custódia recarregar; implementado em `quarantine_alerts_section.dart`): A lista de quarentenas é carregada uma única vez por seção, e o `StatefulShellRoute.indexedStack` mantém as abas vivas — uma quarentena aberta depois do primeiro carregamento só aparece após reiniciar o app. Opções: (1) recarregar quando a custódia for recarregada (recomendado); (2) recarregar ao retomar o app; (3) polling. [`quarantine_alerts_section.dart:29-39`] (medium)
+- [x] [Review][Decision] Resolvido (opção 1, manter como está; nenhuma alteração): `isConfirmedByOverride` ignora o circuit breaker quando a cotação é igual ao `anomalousPrice` de um registro `OVERRIDDEN`, sem limite de tempo; uma cotação que se mova um centavo antes do consumo do evento reabre a quarentena. Opções: (1) manter como está; (2) exigir também preço persistido igual ao `frozenPrice` (recomendado); (3) tolerância percentual. [`SyncMarketDataUseCase.java`] (low)
 - [x] [Review][Patch] `resume()` descarta o sucesso quando `load()` ou `reset()` altera `_generation`: o ticker fica em `_resuming` (botão desabilitado para sempre) e um `load()` antigo pode reinserir o alerta já retomado. Separar época de `reset()` e limpar `_resuming` em `finally` [`market_quarantine_provider.dart:36-70`] (medium)
 - [x] [Review][Patch] O fluxo pós-retomada não é observado por nenhum teste (recarga da carteira, `invalidateSimulation` a partir de `loaded`, recarga no 404) e a seção na `DashboardPage` não tem teste; capturar `GpsAporteProvider` antes dos `await` para não perder a invalidação se o contexto desmontar [`quarantine_alerts_section.dart:~120-135`, `market_quarantine_test.dart`] (medium)
 - [x] [Review][Patch] A regra de posse do override não tem teste para posição zerada, ticker fracionário (`PETR4F`) e usuário inexistente, e nenhum IT garante que um registro `OVERRIDDEN` fica fora da listagem [`MarketQuarantineIT.java`, `UserCustodyTickerAdapter.java`] (medium)
