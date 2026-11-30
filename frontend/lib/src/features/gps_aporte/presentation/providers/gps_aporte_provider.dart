@@ -108,6 +108,18 @@ class GpsAporteProvider extends ChangeNotifier {
   }
 
   /// Limpa todo o estado (logout / troca de usuário). Nada é persistido.
+  /// Descarta o resultado exibido mantendo o valor digitado (ex.: após a
+  /// quarentena de um ativo ser encerrada e a simulação ficar desatualizada).
+  void invalidateSimulation() {
+    if (_status == GpsAporteStatus.initial) return;
+    _generation++;
+    _status = GpsAporteStatus.initial;
+    _simulation = null;
+    _errorMessage = null;
+    _errorKind = null;
+    _safeNotify();
+  }
+
   void reset() {
     _generation++;
     _status = GpsAporteStatus.initial;

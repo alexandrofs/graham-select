@@ -21,6 +21,9 @@ import 'package:frontend/src/features/profile/data/repositories/profile_reposito
 import 'package:frontend/src/features/profile/presentation/providers/profile_provider.dart';
 import 'package:frontend/src/features/gps_aporte/domain/entities/gps_simulation.dart';
 import 'package:frontend/src/features/gps_aporte/domain/repositories/gps_repository.dart';
+import 'package:frontend/src/features/market_quarantine/domain/entities/market_quarantine.dart';
+import 'package:frontend/src/features/market_quarantine/domain/repositories/market_quarantine_repository.dart';
+import 'package:frontend/src/features/market_quarantine/presentation/providers/market_quarantine_provider.dart';
 import 'package:frontend/src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
 import 'package:frontend/src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
 import 'package:frontend/src/features/tags/domain/repositories/tag_repository.dart';
@@ -348,6 +351,63 @@ void main() {
     expect(gpsProvider.simulation, isNull);
     expect(gpsProvider.amountInput.amount, isNull);
   });
+  testWidgets('onSignOut reseta MarketQuarantineProvider', (tester) async {
+    FeatureFlags.setEnableExpensesModuleForTest(false);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authRepo = _AuthenticatedFakeAuthRepository();
+    final authListenable = AuthStateListenable(authRepo);
+    final profileProvider = ProfileProvider(_StubProfileRepository());
+    final tagProvider = TagProvider(repository: _StubTagRepository());
+    final quarantineProvider = MarketQuarantineProvider(repository: _StubQuarantineRepository());
+    addTearDown(authListenable.dispose);
+    addTearDown(profileProvider.dispose);
+    addTearDown(tagProvider.dispose);
+    addTearDown(quarantineProvider.dispose);
+
+    final router = createAppRouter(
+      authRepository: authRepo,
+      authListenable: authListenable,
+      biometricAuthService: BiometricAuthService()..markInteractiveLoginSuccess(),
+      profileProvider: profileProvider,
+      tagProvider: tagProvider,
+      marketQuarantineProvider: quarantineProvider,
+      dashboardBuilder: (_) => const SizedBox(),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ProfileProvider>.value(value: profileProvider),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await quarantineProvider.load();
+    expect(quarantineProvider.items, hasLength(1));
+
+    final gate = tester.widget<BiometricLockGate>(find.byType(BiometricLockGate));
+    await gate.onSignOut();
+    expect(quarantineProvider.items, isEmpty);
+    expect(quarantineProvider.status, MarketQuarantineStatus.initial);
+  });
+}
+
+class _StubQuarantineRepository implements MarketQuarantineRepository {
+  @override
+  Future<List<MarketQuarantine>> listMine() async =>
+      const <MarketQuarantine>[MarketQuarantine(ticker: 'PETR4')];
+
+  @override
+  Future<void> overrideQuarantine(String ticker) async {}
 }
 
 class _StubGpsRepository implements GpsRepository {
