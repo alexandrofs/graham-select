@@ -79,6 +79,9 @@ void main() {
     expect(find.textContaining('91,6%'), findsOneWidget);
     expect(find.text('Cota: 1/5 hoje · Cache 24h'), findsOneWidget);
     expect(find.textContaining('CVM 19/20'), findsOneWidget);
+    expect(find.textContaining('Google Gemini'), findsOneWidget);
+    expect(find.textContaining('Sanitizador LGPD'), findsOneWidget);
+    expect(find.byKey(const Key('kerno_ai_regenerate')), findsOneWidget);
     expect(find.byKey(const Key('kerno_ai_first_use_notice')), findsNothing);
   });
 
@@ -197,6 +200,7 @@ void main() {
     expect(find.text('Modo Determinístico'), findsOneWidget);
     expect(find.text('1. Resumo Executivo (Motor Determinístico)'), findsOneWidget);
     expect(find.byType(KernoAiDiagnosticCard), findsNWidgets(4));
+    expect(find.textContaining('aritmética decimal estrita'), findsOneWidget);
     expect(find.byKey(const Key('kerno_ai_feedback_useful')), findsNothing);
   });
 
@@ -216,6 +220,7 @@ void main() {
     expect(find.byKey(const Key('kerno_ai_free_banner')), findsOneWidget);
     expect(find.text('2. Pontos Fortes'), findsNothing);
     expect(find.byKey(const Key('kerno_ai_feedback_useful')), findsNothing);
+    expect(find.byKey(const Key('kerno_ai_regenerate')), findsOneWidget);
   });
 
   testWidgets('cota esgotada (429) renderiza último diagnóstico com badge sem quebrar a tela',
@@ -267,5 +272,47 @@ void main() {
 
     expect(find.text('Diagnóstico de Carteira'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('toque no botão de regenerar dispara nova geração', (tester) async {
+    useTallViewport(tester);
+    storage.data[KernoAiProvider.firstUseStorageKey] = 'true';
+    repository.onGetCached = () async => llmDiagnosticFixture();
+    repository.onGenerate = () async => llmDiagnosticFixture();
+
+    await tester.pumpWidget(_wrap(provider: provider, privacy: privacy));
+    await tester.pumpAndSettle();
+
+    final regenerateFinder = find.byKey(const Key('kerno_ai_regenerate'));
+    expect(regenerateFinder, findsOneWidget);
+    await tester.tap(regenerateFinder);
+    await tester.pumpAndSettle();
+
+    expect(repository.generateCalls, 1);
+  });
+
+  testWidgets('falha no carregamento inicial renderiza card de erro com retry funcional', (tester) async {
+    useTallViewport(tester);
+    storage.data[KernoAiProvider.firstUseStorageKey] = 'true';
+    var shouldFail = true;
+    repository.onGetCached = () async {
+      if (shouldFail) {
+        throw Exception('Erro de rede ao buscar cache.');
+      }
+      return llmDiagnosticFixture();
+    };
+
+    await tester.pumpWidget(_wrap(provider: provider, privacy: privacy));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('kerno_ai_error_state')), findsOneWidget);
+    expect(find.textContaining('Erro de rede ao buscar cache.'), findsOneWidget);
+
+    shouldFail = false;
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('kerno_ai_error_state')), findsNothing);
+    expect(find.byType(KernoAiDiagnosticCard), findsNWidgets(4));
   });
 }

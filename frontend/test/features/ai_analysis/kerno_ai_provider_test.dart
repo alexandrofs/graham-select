@@ -115,6 +115,24 @@ void main() {
     expect(provider.isBusy, isFalse);
   });
 
+  test('erro genérico preserva diagnóstico prévio em estado loaded com errorMessage', () async {
+    storage.data[KernoAiProvider.firstUseStorageKey] = 'true';
+    repository.onGetCached = () async => llmDiagnosticFixture(diagnosticId: 42);
+    repository.onGenerate = () async => throw Exception('Timeout transitório de conexão.');
+    await provider.load();
+
+    expect(provider.status, KernoAiStatus.loaded);
+    expect(provider.diagnostic, isNotNull);
+
+    await provider.generate();
+
+    expect(provider.status, KernoAiStatus.loaded);
+    expect(provider.diagnostic, isNotNull);
+    expect(provider.diagnostic!.diagnosticId, 42);
+    expect(provider.errorMessage, 'Timeout transitório de conexão.');
+    expect(provider.isBusy, isFalse);
+  });
+
   test('submitFeedback atualiza o botão otimisticamente e confirma', () async {
     final completer = Completer<void>();
     repository.onGetCached = () async => llmDiagnosticFixture();

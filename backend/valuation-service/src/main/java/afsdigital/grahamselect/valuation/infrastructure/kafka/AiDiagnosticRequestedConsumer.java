@@ -93,6 +93,11 @@ public class AiDiagnosticRequestedConsumer {
                     event.requestId(), event.userId(), ex);
             result = fallbackGenerator.generate(event.sanitizedSnapshot(), "ANALYZER_ERROR");
         }
+        if (result == null) {
+            log.warn("Kerno AI analyzer returned null requestId={} userId={}; replying with deterministic fallback",
+                    event.requestId(), event.userId());
+            result = fallbackGenerator.generate(event.sanitizedSnapshot(), "ANALYZER_NULL_RESULT");
+        }
 
         AiDiagnosticCompletedEvent completed = new AiDiagnosticCompletedEvent(event.requestId(), event.userId(), result);
         AiDiagnosticResult publishedResult = result;

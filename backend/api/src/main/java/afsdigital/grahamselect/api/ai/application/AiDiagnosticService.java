@@ -22,6 +22,7 @@ import afsdigital.grahamselect.common.ai.domain.model.AiFeedbackRating;
 import afsdigital.grahamselect.common.ai.domain.model.AiUsageStatus;
 import afsdigital.grahamselect.common.ai.domain.model.SanitizedPortfolioSnapshot;
 import afsdigital.grahamselect.common.domain.entities.TopicConstants;
+import afsdigital.grahamselect.common.user.domain.entities.CommercialPlan;
 import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
@@ -42,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -364,6 +366,9 @@ public class AiDiagnosticService {
             log.error("Kerno AI request interrupted requestId={} userId={}", requestId, userId, ex);
             future.cancel(true);
             return fallbackGenerator.generate(sanitized, "AI_REQUEST_INTERRUPTED");
+        } catch (CancellationException ex) {
+            log.warn("Kerno AI request cancelled (shutdown) requestId={} userId={}", requestId, userId);
+            return fallbackGenerator.generate(sanitized, "AI_REQUEST_CANCELLED");
         } catch (ExecutionException ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
             if (cause instanceof TimeoutException) {
@@ -413,9 +418,20 @@ public class AiDiagnosticService {
 
     private AiUsageStatus debitAfterLlmSuccess(User user, AiUsageStatus usageBefore) {
         try {
-            return rateLimitService.consumeQuotaOrThrow(user.getId(), user.getCommercialPlan());
+            CommercialPlan plan = user.getCommercialPlan();
+            if (plan == null) {
+                SubscriptionTier tier = subscriptionTierService.resolveEffectiveTier(user, false);
+                plan = tier == SubscriptionTier.PREMIUM ? CommercialPlan.FOUNDER_LIFETIME
+                        : tier == SubscriptionTier.FREE ? CommercialPlan.FREE
+                        : CommercialPlan.PRO_TRIAL;
+            }
+            return rateLimitService.consumeQuotaOrThrow(user.getId(), plan);
         } catch (AiRateLimitExceededException | AiFreeTierNotAllowedException ex) {
             log.error("Kerno AI FinOps debit after LLM success failed (concurrent quota race) userId={}",
+                    user.getId(), ex);
+            return usageBefore;
+        } catch (RuntimeException ex) {
+            log.error("Kerno AI FinOps debit after LLM success threw unexpected error userId={}",
                     user.getId(), ex);
             return usageBefore;
         }
@@ -461,6 +477,14 @@ public class AiDiagnosticService {
     @PreDestroy
     void shutdown() {
         publishExecutor.shutdown();
+        try {
+            if (!publishExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
+                publishExecutor.shutdownNow();
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            publishExecutor.shutdownNow();
+        }
         pendingRequests.values().forEach(pending -> pending.cancel(true));
         pendingRequests.clear();
     }

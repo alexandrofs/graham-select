@@ -77,7 +77,9 @@ class KernoAiUsage {
   final int monthlyCallsUsed;
   final int monthlyLimit;
 
-  bool get isDailyExhausted => dailyLimit <= 0 || dailyCallsUsed >= dailyLimit;
+  bool get isDailyExhausted => dailyLimit > 0 && dailyCallsUsed >= dailyLimit;
+  bool get isMonthlyExhausted => monthlyLimit > 0 && monthlyCallsUsed >= monthlyLimit;
+  bool get isQuotaExhausted => isDailyExhausted || isMonthlyExhausted;
 }
 
 /// Diagnóstico híbrido do Kerno AI (narrativa percentual + métricas locais).

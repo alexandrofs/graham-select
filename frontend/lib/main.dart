@@ -577,8 +577,10 @@ GoRouter createAppRouter({
           biometricAuthService: biometricAuthService,
           onSignOut: () async {
             final portfolioProvider = Provider.of<PortfolioProvider?>(context, listen: false);
+            final kernoAiProvider = Provider.of<KernoAiProvider?>(context, listen: false);
             await authRepository.signOut();
             portfolioProvider?.reset();
+            kernoAiProvider?.reset();
             profileProvider.reset();
             tagProvider.reset();
             cerradoDiagramProvider?.reset();
