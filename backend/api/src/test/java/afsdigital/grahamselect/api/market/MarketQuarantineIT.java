@@ -302,6 +302,67 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("POST override-quarantine should return 403 when the user already sold the entire position")
+    void shouldReturn403WhenPositionWasFullySold() throws Exception {
+        User user = createUser("user-quar-10", "user10@kerno.test");
+        String token = "mock-token-10";
+        mockJwt(token, user);
+
+        createCompany("PETR4", "Petrobras", "ACOES_BR");
+        seedTrade(user, "PETR4", "COMPRA", BigDecimal.TEN, LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5));
+        seedTrade(user, "PETR4", "VENDA", BigDecimal.TEN, LocalDateTime.now(ZoneOffset.UTC));
+        saveActiveQuarantine("PETR4");
+
+        mockMvc.perform(post("/api/v1/market/tickers/PETR4/override-quarantine")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+
+        assertThat(marketTickerQuarantinePort.isQuarantined("PETR4")).isTrue();
+    }
+
+    @Test
+    @DisplayName("POST override-quarantine should accept a holder of the fractional ticker (PETR4F)")
+    void shouldAcceptHolderOfFractionalTicker() throws Exception {
+        User user = createUser("user-quar-11", "user11@kerno.test");
+        String token = "mock-token-11";
+        mockJwt(token, user);
+
+        createCompany("PETR4", "Petrobras", "ACOES_BR");
+        seedPosition(user, "PETR4F");
+        saveActiveQuarantine("PETR4");
+
+        mockMvc.perform(post("/api/v1/market/tickers/PETR4/override-quarantine")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OVERRIDDEN"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/market/tickers/quarantines should not list quarantines already overridden")
+    void shouldNotListOverriddenQuarantines() throws Exception {
+        User user = createUser("user-quar-12", "user12@kerno.test");
+        String token = "mock-token-12";
+        mockJwt(token, user);
+
+        createCompany("PETR4", "Petrobras", "ACOES_BR");
+        seedPosition(user, "PETR4");
+        quarantineJpaRepository.save(MarketTickerQuarantineEntity.builder()
+                .ticker("PETR4")
+                .status(MarketQuarantineStatus.OVERRIDDEN)
+                .frozenPrice(new BigDecimal("40.0000"))
+                .anomalousPrice(new BigDecimal("20.0000"))
+                .variationPercent(new BigDecimal("50.0000"))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC))
+                .updatedAt(LocalDateTime.now(ZoneOffset.UTC))
+                .build());
+
+        mockMvc.perform(get("/api/v1/market/tickers/quarantines")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
     private void saveActiveQuarantine(String ticker) {
         quarantineJpaRepository.save(MarketTickerQuarantineEntity.builder()
                 .ticker(ticker)
@@ -315,11 +376,15 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
     }
 
     private void seedPosition(User user, String ticker) {
+        seedTrade(user, ticker, "COMPRA", BigDecimal.TEN, LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    private void seedTrade(User user, String ticker, String side, BigDecimal quantity, LocalDateTime createdAt) {
         tradePort.save(Trade.builder()
-                .id(UUID.randomUUID()).userId(user.getGoogleSub()).ticker(ticker).side("COMPRA")
-                .tradeDate(java.time.LocalDate.now(ZoneOffset.UTC)).quantity(BigDecimal.TEN)
+                .id(UUID.randomUUID()).userId(user.getGoogleSub()).ticker(ticker).side(side)
+                .tradeDate(java.time.LocalDate.now(ZoneOffset.UTC)).quantity(quantity)
                 .price(new BigDecimal("40.00")).broker("Clear").assetClass("Ações")
-                .createdAt(LocalDateTime.now(ZoneOffset.UTC)).build());
+                .createdAt(createdAt).build());
     }
 
     private User createUser(String sub, String email) {
