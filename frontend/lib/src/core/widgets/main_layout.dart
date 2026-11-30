@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -463,12 +464,13 @@ class _DesktopSidebar extends StatelessWidget {
             icon: Icons.chat_bubble_outline,
             selectedIcon: Icons.chat_bubble,
           ),
-          _NavItem(
-            route: '/notifications/web-push',
-            label: 'Alertas Web Push',
-            icon: Icons.notifications_active_outlined,
-            selectedIcon: Icons.notifications_active,
-          ),
+          if (kIsWeb)
+            _NavItem(
+              route: '/notifications/web-push',
+              label: 'Alertas Web Push',
+              icon: Icons.notifications_active_outlined,
+              selectedIcon: Icons.notifications_active,
+            ),
         ],
       ),
       if (isAdmin)
@@ -831,7 +833,9 @@ class _TopBar extends StatelessWidget {
                     ),
                   if (!simplifyTopBar)
                     IconButton(
-                      onPressed: () => context.go('/notifications/web-push'),
+                      onPressed: () => context.go(
+                        kIsWeb ? '/notifications/web-push' : '/notifications/whatsapp',
+                      ),
                       tooltip: 'Notificações',
                       icon: Icon(
                         Icons.notifications_outlined,

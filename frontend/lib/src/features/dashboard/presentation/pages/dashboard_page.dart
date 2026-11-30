@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../goals/domain/entities/goal_projection.dart';
 import '../../../goals/domain/services/time_to_goal_calculator.dart';
 import '../../../goals/presentation/providers/goals_provider.dart';
@@ -97,44 +97,69 @@ class _DashboardPageState extends State<DashboardPage>
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Bem-vindo ao seu Dashboard',
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Acompanhe seu patrimônio e veja recomendações de aporte.',
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  color: AppTheme.textColor.withValues(alpha: 0.7),
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (provider.isReceivingLiveUpdates)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 16.0),
-                        child: LiveUpdatesBadge(),
-                      ),
-                    const SizedBox(width: 12),
-                    FilledButton.icon(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Em telas estreitas (mobile) o botão não cabe ao lado do título:
+                    // empilha para evitar overflow e texto quebrado letra a letra.
+                    final isNarrow = constraints.maxWidth < 600;
+                    final titleBlock = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Bem-vindo ao seu Dashboard',
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Acompanhe seu patrimônio e veja recomendações de aporte.',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: KernoThemeData.of(context).textSecondary,
+                              ),
+                        ),
+                      ],
+                    );
+                    final updateButton = FilledButton.icon(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(48, 48),
                       ),
                       onPressed: () => B3IngestionCrudSheet.show(context),
                       icon: const Icon(Icons.add_chart),
                       label: const Text('Atualizar Carteira / + Ativo'),
-                    ),
-                  ],
+                    );
+                    if (isNarrow) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          titleBlock,
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (provider.isReceivingLiveUpdates) const LiveUpdatesBadge(),
+                              updateButton,
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(child: titleBlock),
+                        if (provider.isReceivingLiveUpdates)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 16.0),
+                            child: LiveUpdatesBadge(),
+                          ),
+                        const SizedBox(width: 12),
+                        updateButton,
+                      ],
+                    );
+                  },
                 ),
                 if (provider.isOfflineCache && provider.lastSyncedAt != null) ...[
                   const SizedBox(height: 12),

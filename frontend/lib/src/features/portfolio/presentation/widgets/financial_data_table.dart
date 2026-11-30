@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
@@ -67,6 +68,7 @@ class FinancialDataTable extends StatelessWidget {
     List<CustodyPosition> filteredPositions,
     TagProvider? tagProvider,
   ) {
+    final tokens = KernoThemeData.of(context);
     final privacyProvider = Provider.of<PrivacyProvider?>(context);
     final isPrivacyMode = privacyProvider?.isPrivacyMode ?? false;
     final currencyFormatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -129,8 +131,8 @@ class FinancialDataTable extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           'Atualizado em ${timeFormatter.format(latestUpdate.toLocal())}',
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: tokens.textSecondary,
                             fontSize: 12,
                             fontFamily: 'Inter',
                           ),
@@ -145,7 +147,7 @@ class FinancialDataTable extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Theme(
                 data: Theme.of(context).copyWith(
-                  dividerColor: Colors.white10,
+                  dividerColor: tokens.borderSubtle,
                 ),
                 child: DataTable(
                   columnSpacing: 24,
@@ -167,12 +169,12 @@ class FinancialDataTable extends StatelessWidget {
                         label: Semantics(
                           header: true,
                           label: 'Tags do ativo',
-                          child: const Text(
+                          child: Text(
                             'Tags',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontFamily: 'DM Sans',
-                              color: Colors.white70,
+                              color: tokens.textSecondary,
                             ),
                           ),
                         ),
@@ -303,6 +305,7 @@ class FinancialDataTable extends StatelessWidget {
     String label, {
     required bool isNumeric,
   }) {
+    final tokens = KernoThemeData.of(context);
     final isSelected = provider.sortColumn == columnId;
     return DataColumn(
       numeric: isNumeric,
@@ -318,7 +321,7 @@ class FinancialDataTable extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontFamily: 'DM Sans',
-                color: isSelected ? Colors.white : Colors.white70,
+                color: isSelected ? Colors.white : tokens.textSecondary,
               ),
             ),
           ],
@@ -351,6 +354,7 @@ class FinancialDataTable extends StatelessWidget {
     TagProvider tagProvider,
     String ticker,
   ) {
+    final tokens = KernoThemeData.of(context);
     final assetTags = tagProvider.tagsForTicker(ticker);
     final visibleTags = assetTags.take(3).toList();
     final overflowCount = assetTags.length - visibleTags.length;
@@ -402,10 +406,10 @@ class FinancialDataTable extends StatelessWidget {
                                   tag.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                                    color: tokens.textPrimary,
                                   ),
                                 ),
                               ),
@@ -420,16 +424,16 @@ class FinancialDataTable extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: tokens.borderSubtle,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white24),
+                            border: Border.all(color: tokens.borderSubtle),
                           ),
                           child: Text(
                             '+$overflowCount',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white70,
+                              color: tokens.textSecondary,
                             ),
                           ),
                         ),
@@ -438,11 +442,11 @@ class FinancialDataTable extends StatelessWidget {
                 ),
               )
             else
-              const Text(
+              Text(
                 'Sem tag',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.white38,
+                  color: tokens.textMuted,
                   fontFamily: 'Inter',
                 ),
               ),
@@ -457,7 +461,7 @@ class FinancialDataTable extends StatelessWidget {
                       ? Icons.add_circle_outline
                       : Icons.edit_outlined,
                   size: 18,
-                  color: Colors.white70,
+                  color: tokens.textSecondary,
                 ),
                 onPressed: () async {
                   final portfolioProvider = context.read<PortfolioProvider>();
@@ -519,6 +523,7 @@ class _SkeletonTableWidgetState extends State<_SkeletonTableWidget>
   }
 
   Widget _shimmerBlock({double width = 60, double height = 16}) {
+    final tokens = KernoThemeData.of(context);
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, _) {
@@ -531,7 +536,7 @@ class _SkeletonTableWidgetState extends State<_SkeletonTableWidget>
           height: height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            color: Colors.white.withValues(alpha: opacity),
+            color: tokens.textMuted.withValues(alpha: opacity),
           ),
         );
       },
@@ -540,6 +545,7 @@ class _SkeletonTableWidgetState extends State<_SkeletonTableWidget>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 16),
       elevation: 2,
@@ -559,7 +565,7 @@ class _SkeletonTableWidgetState extends State<_SkeletonTableWidget>
                 (index) => _shimmerBlock(width: 60, height: 20),
               ),
             ),
-            const Divider(color: Colors.white10, height: 24),
+            Divider(color: tokens.borderSubtle, height: 24),
             // Rows skeleton — 5 linhas imitando layout da tabela
             Column(
               children: List.generate(
@@ -598,6 +604,7 @@ class _EmptyStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -606,10 +613,10 @@ class _EmptyStateWidget extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.folder_open_outlined,
               size: 64,
-              color: Colors.white30,
+              color: tokens.textMuted,
             ),
             const SizedBox(height: 16),
             Text(
@@ -620,11 +627,11 @@ class _EmptyStateWidget extends StatelessWidget {
                   ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Sua carteira de investimentos está vazia no momento.\nFaça upload do seu extrato de operações para ver sua custódia detalhada.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white54,
+                color: tokens.textMuted,
                 fontSize: 14,
                 fontFamily: 'Inter',
               ),
@@ -665,6 +672,7 @@ class _AnomalyAlert extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 16),
       padding: const EdgeInsets.all(16),
@@ -699,8 +707,8 @@ class _AnomalyAlert extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: tokens.textSecondary,
                     fontFamily: 'Inter',
                     fontSize: 14,
                   ),
@@ -738,6 +746,7 @@ class _FilteredEmptyStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Card(
       key: const Key('filtered_tags_empty_state'),
       margin: const EdgeInsets.symmetric(vertical: 16),
@@ -754,24 +763,24 @@ class _FilteredEmptyStateWidget extends StatelessWidget {
               color: Color(0xFF6366F1),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Nenhum ativo associado à tag selecionada',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'DM Sans',
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: Colors.white,
+                color: tokens.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'A tag "$tagName" ainda não possui ativos da sua custódia vinculados.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
-                color: Colors.white70,
+                color: tokens.textSecondary,
               ),
             ),
             const SizedBox(height: 16),

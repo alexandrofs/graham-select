@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 
 class PortfolioKpiCard extends StatelessWidget {
   final String title;
@@ -23,6 +24,7 @@ class PortfolioKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final privacyProvider = Provider.of<PrivacyProvider?>(context);
     final isPrivacyMode = privacyProvider?.isPrivacyMode ?? false;
     final currencyFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -50,12 +52,12 @@ class PortfolioKpiCard extends StatelessWidget {
             Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Colors.white70,
+                    color: tokens.textSecondary,
                   ),
             ),
             const SizedBox(height: 8),
             if (isLoading)
-              _buildLoadingIndicator()
+              _buildLoadingIndicator(tokens)
             else
               Semantics(
                 label: shouldMask
@@ -65,7 +67,7 @@ class PortfolioKpiCard extends StatelessWidget {
                 child: Text(
                   formattedValue,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: valueColor ?? Colors.white,
+                        color: valueColor ?? tokens.textPrimary,
                         fontWeight: FontWeight.bold,
                         fontFamily: 'JetBrains Mono',
                       ),
@@ -77,17 +79,17 @@ class PortfolioKpiCard extends StatelessWidget {
     );
   }
 
-  Widget _buildLoadingIndicator() {
+  Widget _buildLoadingIndicator(KernoThemeData tokens) {
     return Container(
       height: 24,
       width: 120,
       decoration: BoxDecoration(
-        color: Colors.white10,
+        color: tokens.surfaceSubtle,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const LinearProgressIndicator(
+      child: LinearProgressIndicator(
         backgroundColor: Colors.transparent,
-        valueColor: AlwaysStoppedAnimation<Color>(Colors.white10),
+        valueColor: AlwaysStoppedAnimation<Color>(tokens.borderSubtle),
       ),
     );
   }

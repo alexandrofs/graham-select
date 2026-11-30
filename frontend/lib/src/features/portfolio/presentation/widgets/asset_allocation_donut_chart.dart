@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/security/privacy_provider.dart';
@@ -52,6 +53,7 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final privacyProvider = Provider.of<PrivacyProvider?>(context);
     final isPrivacyMode = privacyProvider?.isPrivacyMode ?? false;
     final currencyFormatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -115,7 +117,7 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
         return Card(
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          color: const Color(0xFF1B2A4A).withValues(alpha: 0.2), // Navy Blue sutil
+          color: tokens.surfaceElevated,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -128,7 +130,7 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                       'Alocação da Carteira',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: tokens.textPrimary,
                           ),
                     ),
                     if (filterActive)
@@ -211,8 +213,8 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                 Container(
                                   width: 120,
                                   height: 120,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF0F172A), // Fundo escuro do dashboard
+                                  decoration: BoxDecoration(
+                                    color: tokens.surfaceElevated,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Column(
@@ -223,7 +225,7 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
-                                          color: Colors.white.withValues(alpha: 0.6),
+                                          color: tokens.textSecondary,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
@@ -250,10 +252,10 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                                           ? (allocationMap[provider.selectedAssetClassFilter] ?? 0.0)
                                                           : totalMarketValue,
                                                     ),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.bold,
-                                                color: Colors.white,
+                                                color: tokens.textPrimary,
                                               ),
                                             ),
                                           ),
@@ -329,8 +331,8 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                           style: TextStyle(
                                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                                             color: activeFilter && !isSelected
-                                                ? Colors.white.withValues(alpha: 0.4)
-                                                : Colors.white,
+                                                ? tokens.textSecondary
+                                                : tokens.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -350,8 +352,8 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                               style: TextStyle(
                                                 fontWeight: FontWeight.w600,
                                                 color: activeFilter && !isSelected
-                                                    ? Colors.white.withValues(alpha: 0.4)
-                                                    : Colors.white,
+                                                    ? tokens.textSecondary
+                                                    : tokens.textPrimary,
                                               ),
                                             ),
                                           ),
@@ -360,8 +362,8 @@ class _AssetAllocationDonutChartState extends State<AssetAllocationDonutChart> w
                                             style: TextStyle(
                                               fontSize: 11,
                                               color: activeFilter && !isSelected
-                                                  ? Colors.white.withValues(alpha: 0.3)
-                                                  : Colors.white.withValues(alpha: 0.6),
+                                                  ? tokens.textMuted
+                                                  : tokens.textSecondary,
                                             ),
                                           ),
                                         ],
