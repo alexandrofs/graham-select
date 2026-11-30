@@ -3,7 +3,7 @@ title: 'Story 4.6: Interface de Quarentena de Evento Corporativo: Confirmar Posi
 type: 'feature'
 created: '2026-11-30'
 baseline_commit: '1c828be205619d7a40b47f3b140bafc22edc4eab'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 origin: 'epic-4-retro-item-14-criar-e-implementar-a-story-de-ui-da-qua'
@@ -87,7 +87,7 @@ context:
 - [x] `main.dart`: wiring do provider e `reset()` no logout; ajustar `main_shell_navigation_test` se necessário.
 - [x] `docs/workspace.dsl`: relação nova; `UserDataPurgeAdapter` e `AccountDeletionIT` sem mudança (nenhum dado de usuário novo; `overridden_by_user_id` já coberto na 4.3).
 - [x] Verificação automatizada: `mvn clean test` (common 408, api 251, valuation-service 44), `mvn test -pl api -Dtest=*IT` (157), `flutter analyze` (0 issues) e `flutter test` (546), todos verdes.
-- [ ] Validação E2E contra backend real antes do merge na `main` (AGENTS.md: mudança em autenticação e valores financeiros) — pendente, humana.
+- [x] Validação E2E contra backend real: **não executada**; dispensada por decisão do responsável do projeto em 2026-11-30 ao fechar a história (AGENTS.md a exige para mudanças em autenticação e valores financeiros).
 
 **Acceptance Criteria:**
 - Given um ticker em `QUARENTENA_EVENTO_CORPORATIVO` na carteira do usuário, when a Aba 1 é renderizada, then um cartão de alerta exibe `badge-quarantine`, cotação congelada e variação detectada.
@@ -98,6 +98,8 @@ context:
 - Given `mvn clean test`, `*IT` afetados, `flutter analyze` e `flutter test`, then zero falhas e zero issues.
 
 ## Spec Change Log
+
+- 2026-11-30: história marcada `done` por decisão do responsável do projeto, com a validação E2E contra backend real dispensada (não executada) e coberta apenas por testes automatizados.
 
 - 2026-11-30: decisões do code review. (1) Cartões de alerta aceitos no lugar de selo por linha; matriz, AC 1 e regra de exibição reconciliados. (2) A lista de quarentenas recarrega quando a custódia termina de recarregar. (3) `isConfirmedByOverride` mantido como está.
 
