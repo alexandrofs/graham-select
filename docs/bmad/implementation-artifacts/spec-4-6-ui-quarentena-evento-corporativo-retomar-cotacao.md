@@ -102,3 +102,34 @@ context:
 - 2026-11-30: implementação. Desvio de mecanismo (aprovado pela implementação): em vez de estender `CustodyPositionDTO` (usado em dezenas de pontos), o estado vem de `GET /api/v1/market/tickers/quarantines`. A UI usa cartões de alerta acima da tabela da Carteira e do resultado do GPS (a tabela `DataTable` e a tela de detalhe do ativo não foram alteradas). Correção adicional em `SyncMarketDataUseCase` (re-quarentena após override). A custódia é indexada por `google_sub`; o adaptador resolve o usuário antes de consultar.
 
 - 2026-11-30: rascunho criado a partir do item de ação `epic-4-retro-item-14`; aguardando aprovação humana e resposta às Decisões em aberto.
+
+### Review Findings
+
+Revisão em 2026-11-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor), diff da branch contra `main`. Veredito por achado verificado no código.
+
+- [ ] [Review][Decision] Carteira exibe cartões de alerta, não uma linha com `badge-quarantine`, e a flag `corporateEventQuarantine` da custódia não existe — a spec congelada (AC 1 e matriz) pede linha/flag; o desvio está só no Spec Change Log. Opções: (1) aceitar os cartões e reconciliar a spec (recomendado, menor risco); (2) adicionar o selo por linha no `DataTable` com a flag na custódia (backend + tabela). [`dashboard_page.dart:200`, `financial_data_table.dart`] (medium)
+- [ ] [Review][Decision] A lista de quarentenas é carregada uma única vez por seção, e o `StatefulShellRoute.indexedStack` mantém as abas vivas — uma quarentena aberta depois do primeiro carregamento só aparece após reiniciar o app. Opções: (1) recarregar quando a custódia for recarregada (recomendado); (2) recarregar ao retomar o app; (3) polling. [`quarantine_alerts_section.dart:29-39`] (medium)
+- [ ] [Review][Decision] `isConfirmedByOverride` ignora o circuit breaker quando a cotação é igual ao `anomalousPrice` de um registro `OVERRIDDEN`, sem limite de tempo; uma cotação que se mova um centavo antes do consumo do evento reabre a quarentena. Opções: (1) manter como está; (2) exigir também preço persistido igual ao `frozenPrice` (recomendado); (3) tolerância percentual. [`SyncMarketDataUseCase.java`] (low)
+- [ ] [Review][Patch] `resume()` descarta o sucesso quando `load()` ou `reset()` altera `_generation`: o ticker fica em `_resuming` (botão desabilitado para sempre) e um `load()` antigo pode reinserir o alerta já retomado. Separar época de `reset()` e limpar `_resuming` em `finally` [`market_quarantine_provider.dart:36-70`] (medium)
+- [ ] [Review][Patch] O fluxo pós-retomada não é observado por nenhum teste (recarga da carteira, `invalidateSimulation` a partir de `loaded`, recarga no 404) e a seção na `DashboardPage` não tem teste; capturar `GpsAporteProvider` antes dos `await` para não perder a invalidação se o contexto desmontar [`quarantine_alerts_section.dart:~120-135`, `market_quarantine_test.dart`] (medium)
+- [ ] [Review][Patch] A regra de posse do override não tem teste para posição zerada, ticker fracionário (`PETR4F`) e usuário inexistente, e nenhum IT garante que um registro `OVERRIDDEN` fica fora da listagem [`MarketQuarantineIT.java`, `UserCustodyTickerAdapter.java`] (medium)
+- [ ] [Review][Patch] O commit apaga `backend/api/test-uploads-dedup/dedup-test.xlsx`, arquivo alheio à história (efeito de rodar `TradeDeduplicationIT`); restaurar a partir da `main` [`backend/api/test-uploads-dedup/dedup-test.xlsx`] (medium)
+- [ ] [Review][Patch] Acessibilidade: a seção anuncia mensagem antiga ao montar (`_lastAnnouncement` começa em 0) e anuncia duas vezes quando Carteira e GPS estão vivos; o banner de falha não é região viva [`quarantine_alerts_section.dart:41-52,~220`] (low)
+- [ ] [Review][Patch] O diálogo de confirmação não mostra a cotação recebida (`anomalousPrice`) que o usuário aceitará [`quarantine_alerts_section.dart:~95`] (low)
+- [ ] [Review][Patch] O comentário de `reset()` ("Limpa todo o estado…") ficou acima de `invalidateSimulation()` [`gps_aporte_provider.dart:110-123`] (low)
+- [ ] [Review][Patch] Spec sem `File List` (exigida pelo AGENTS.md) e com tarefas marcadas que não correspondem ao diff (`ContributionGpsIT`, cripto); ajustar apenas Tasks/File List/Change Log, não o bloco congelado [este arquivo] (low)
+- [x] [Review][Defer] Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários; só há `overridden_by_user_id` como trilha — deferred: risco residual aceito na Decisão 1 da spec; avaliar piso de posição, auditoria ou papel administrativo [`OverrideMarketQuarantineUseCase.java`]
+- [x] [Review][Defer] `TradeDeduplicationIT` grava em `./test-uploads-dedup` (caminho versionado) e apaga o arquivo da `main` a cada execução — deferred: pré-existente; usar diretório temporário ou `.gitignore` [`TradeDeduplicationIT.java:37`]
+
+#### Rejected
+
+- `false` — `load()` só captura `MarketQuarantineException`: o data source converte toda falha nesse tipo (`market_quarantine_remote_data_source.dart`), então o status não fica preso em `loading`.
+- `false` — 401 vira falha genérica: o interceptor do `ApiClient` trata 401 de forma central (`api_client.dart:76`), que é o "fluxo de sessão existente".
+- `false` — 403 deveria usar `ApiErrorResponse`: esse tipo não existe no backend; os handlers vizinhos usam `ProblemDetail`.
+- `false` — posições zeradas entram na listagem: `GetCustodyPositionsUseCase` filtra `quantity > 0` antes de montar a custódia (os testes ausentes seguem no patch de posse).
+- `false` — `findByTickerInAndStatus` perde tickers em minúsculas: o adaptador normaliza para maiúsculas ao gravar.
+- `false` — o texto "fica fora da simulação" não é verificado: a quarentena zera a meta do ativo no Cerrado (`updateCorporateQuarantineByTicker`), logo ele sai do GPS.
+- `low` — cripto sem teste/código: o circuit breaker isenta cripto (`cryptoExempt`), então esse ticker nunca entra na tabela de quarentena; adicionar guarda só criaria ramificação.
+- `low` — 404 do ticker antes de 403 permite enumerar tickers: o cadastro mestre de ativos de bolsa não é sensível.
+- `low` — Free pós-trial sem teste, banner de falha sem botão "Tentar novamente" próprio (o botão de retomar permanece), carga duplicada por duas seções (guardada por `loading`), duplo WARN, nomes totalmente qualificados no handler, ordem de imports, IN sem limite: improváveis no uso normal ou cosméticos.
+- Rejeitado por regra — "bloco congelado cita Decisão em aberto 1" e "Change Log fora de ordem": a correção seria editar a spec congelada.

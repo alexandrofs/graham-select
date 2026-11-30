@@ -168,3 +168,8 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - Sincronização OpenAPI para endpoints do Kerno AI [backend/api/src/main/resources/openapi.yaml] — Atualização em lote do contrato OpenAPI é realizada em rotina dedicada da sprint/CI, consistente com as histórias anteriores dos épicos 4 e 5.
 - Alinhamento de busca de custódia por ID numérico quando googleSub ausente [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssembler.java:54] — Restrição arquitetural legada do GetCustodyPositionsUseCase atrelado a googleSub; evolução de custódia planejada no backlog de arquitetura.
 - CancelToken para abortar requisições ativas de IA em background [frontend/lib/src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart] — Adição de CancelToken afeta contratos de port/repository; mitigado por timeout de 25s do Dio.
+
+## Deferred from: code review of spec-4-6-ui-quarentena-evento-corporativo-retomar-cotacao.md (2026-11-30)
+
+- Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCase.java] — risco residual aceito na Decisão 1 da spec 4.6; avaliar piso de posição, trilha de auditoria ou papel administrativo.
+- `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
