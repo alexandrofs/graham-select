@@ -7,6 +7,8 @@ import afsdigital.grahamselect.common.domain.repository.CompanyRepository;
 import afsdigital.grahamselect.common.portfolio.application.usecase.PortfolioTagFilterSupport;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataEventPublisherPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
+import afsdigital.grahamselect.valuation.application.repository.UserCustodyTickerPort;
+import afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineAccessDeniedException;
 import afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineNotFoundException;
 import afsdigital.grahamselect.valuation.domain.model.MarketQuarantineStatus;
 import afsdigital.grahamselect.valuation.domain.model.MarketTickerQuarantine;
@@ -28,6 +30,7 @@ public class OverrideMarketQuarantineUseCase {
     private final CerradoAssetGradePort cerradoAssetGradePort;
     private final MarketDataEventPublisherPort marketDataEventPublisherPort;
     private final AiDiagnosticCacheService aiDiagnosticCacheService;
+    private final UserCustodyTickerPort userCustodyTickerPort;
 
     public MarketTickerQuarantine execute(String rawTicker, Long userId) {
         String ticker = sanitizeTicker(rawTicker);
@@ -35,6 +38,11 @@ public class OverrideMarketQuarantineUseCase {
 
         if (!companyRepository.existsByTicker(ticker)) {
             throw new MarketQuarantineNotFoundException("Ticker nao encontrado no cadastro mestre de ativos: " + ticker);
+        }
+
+        if (userId == null || !userCustodyTickerPort.findActiveTickersByUserId(userId).contains(ticker)) {
+            log.warn("Override-quarantine denied: userId={} has no active position in ticker={}", userId, ticker);
+            throw new MarketQuarantineAccessDeniedException("Usuario sem posicao ativa no ticker " + ticker);
         }
 
         MarketTickerQuarantine quarantine = marketTickerQuarantinePort.findByTicker(ticker)

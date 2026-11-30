@@ -139,13 +139,20 @@ public class SyncMarketDataUseCase {
                 }
 
                 var evaluation = circuitBreakerService.evaluate(normalizedTicker, assetClass, prevPrice, result.price());
-                if (evaluation.triggered()) {
+                MarketTickerQuarantine existingQuarantine = evaluation.triggered() && marketTickerQuarantinePort != null
+                        ? marketTickerQuarantinePort.findByTicker(normalizedTicker).orElse(null)
+                        : null;
+
+                if (evaluation.triggered() && isConfirmedByOverride(existingQuarantine, result.price())) {
+                    // A cotação persistida ainda pode ser a congelada enquanto o evento do override não foi consumido.
+                    log.info("Quote for ticker {} matches the manually confirmed price. Skipping circuit breaker.", normalizedTicker);
+                } else if (evaluation.triggered()) {
                     log.warn("Circuit breaker triggered for ticker {}: previous price {}, new price {}, variation {}% > 40%. Entering QUARENTENA_EVENTO_CORPORATIVO.",
                             normalizedTicker, prevPrice, result.price(), evaluation.variationPercent());
 
                     if (marketTickerQuarantinePort != null) {
                         LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
-                        MarketTickerQuarantine existing = marketTickerQuarantinePort.findByTicker(normalizedTicker).orElse(null);
+                        MarketTickerQuarantine existing = existingQuarantine;
                         MarketTickerQuarantine quarantine = MarketTickerQuarantine.builder()
                                 .id(existing != null ? existing.getId() : null)
                                 .ticker(normalizedTicker)
@@ -186,5 +193,12 @@ public class SyncMarketDataUseCase {
         }
 
         log.info("Market data sync completed. Processed: {}, Success: {}, Failed: {}", total, success, failed);
+    }
+
+    private static boolean isConfirmedByOverride(MarketTickerQuarantine quarantine, BigDecimal quote) {
+        return quarantine != null
+                && quarantine.getStatus() == MarketQuarantineStatus.OVERRIDDEN
+                && quarantine.getAnomalousPrice() != null
+                && quarantine.getAnomalousPrice().compareTo(quote) == 0;
     }
 }
