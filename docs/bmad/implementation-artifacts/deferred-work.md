@@ -162,3 +162,9 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
   summary: `mvn clean test`/`verify` pulam os `*IT`, então o anti-IDOR do feedback (`AND c.userId = :userId`) só é verificado se `AiDiagnosticFeedbackIT` rodar explicitamente; 5 classes de IT (ApiAutomationIT, MarketQuarantineIT, KafkaBrokerageNoteUploadIT, TradeDeduplicationIT, RankedCompanyIT) falham com 10 erros, provavelmente pré-existentes.
   evidence: Relatado pelo subagente de implementação; a baseline não pôde ser reexecutada em worktree. Rodar `mvn test -pl api -Dtest=AiDiagnosticFeedbackIT` antes do merge e confirmar na `main` que as 5 classes já falhavam.
+
+## Deferred from: code review of spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md (2026-11-29)
+
+- Sincronização OpenAPI para endpoints do Kerno AI [backend/api/src/main/resources/openapi.yaml] — Atualização em lote do contrato OpenAPI é realizada em rotina dedicada da sprint/CI, consistente com as histórias anteriores dos épicos 4 e 5.
+- Alinhamento de busca de custódia por ID numérico quando googleSub ausente [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssembler.java:54] — Restrição arquitetural legada do GetCustodyPositionsUseCase atrelado a googleSub; evolução de custódia planejada no backlog de arquitetura.
+- CancelToken para abortar requisições ativas de IA em background [frontend/lib/src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart] — Adição de CancelToken afeta contratos de port/repository; mitigado por timeout de 25s do Dio.

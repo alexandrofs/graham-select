@@ -65,7 +65,7 @@ class KernoAiProvider extends ChangeNotifier {
       if (_isStale(requestGeneration)) return;
       _diagnostic = cached;
       _feedbackSubmitted = cached?.feedbackRating != null;
-      _isQuotaExhausted = cached?.usage?.isDailyExhausted ?? false;
+      _isQuotaExhausted = cached?.usage?.isQuotaExhausted ?? false;
       _status = cached == null ? KernoAiStatus.empty : KernoAiStatus.loaded;
     } catch (e, stackTrace) {
       debugPrint('[KernoAiProvider] ERROR on load: $e\n$stackTrace');
@@ -110,7 +110,7 @@ class KernoAiProvider extends ChangeNotifier {
       if (_isStale(requestGeneration)) return;
       _diagnostic = result;
       _feedbackSubmitted = result.feedbackRating != null;
-      _isQuotaExhausted = result.usage?.isDailyExhausted ?? false;
+      _isQuotaExhausted = result.usage?.isQuotaExhausted ?? false;
       _status = KernoAiStatus.loaded;
     } on KernoAiQuotaExceededException catch (e, stackTrace) {
       debugPrint('[KernoAiProvider] WARN quota exceeded: $e\n$stackTrace');

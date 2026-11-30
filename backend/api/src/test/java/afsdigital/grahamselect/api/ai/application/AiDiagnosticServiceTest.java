@@ -349,6 +349,45 @@ class AiDiagnosticServiceTest {
     }
 
     @Test
+    void shouldResolveDefaultCommercialPlanWhenUserCommercialPlanIsNull() {
+        stubWorkerRepliesWithLlm();
+        user.setCommercialPlan(null);
+        when(subscriptionTierService.resolveEffectiveTier(user, false)).thenReturn(SubscriptionTier.TRIAL);
+        when(rateLimitService.consumeQuotaOrThrow(USER_ID, CommercialPlan.PRO_TRIAL)).thenReturn(usage(2));
+
+        AiDiagnosticResponseDto dto = service.generateDiagnostic(USER_ID);
+
+        assertThat(dto.source()).isEqualTo(AiDiagnosticSource.LLM);
+        verify(rateLimitService).consumeQuotaOrThrow(USER_ID, CommercialPlan.PRO_TRIAL);
+    }
+
+    @Test
+    void shouldSurviveUnexpectedRuntimeExceptionDuringFinOpsDebit() {
+        stubWorkerRepliesWithLlm();
+        when(rateLimitService.consumeQuotaOrThrow(USER_ID, CommercialPlan.FOUNDER_LIFETIME))
+                .thenThrow(new RuntimeException("Transient DB deadlock"));
+
+        AiDiagnosticResponseDto dto = service.generateDiagnostic(USER_ID);
+
+        assertThat(dto.source()).isEqualTo(AiDiagnosticSource.LLM);
+        assertThat(dto.usage().dailyCallsUsed()).isEqualTo(1); // falls back to usageBefore
+    }
+
+    @Test
+    void shouldHandleCancellationGracefullyWithFallback() {
+        when(kafkaTemplate.send(eq(TopicConstants.AI_DIAGNOSTIC_REQUESTED_TOPIC), anyString(), any()))
+                .thenAnswer(invocation -> {
+                    service.shutdown();
+                    return CompletableFuture.completedFuture(mock(SendResult.class));
+                });
+
+        AiDiagnosticResponseDto dto = service.generateDiagnostic(USER_ID);
+
+        assertThat(dto.source()).isEqualTo(AiDiagnosticSource.DETERMINISTIC_FALLBACK);
+        verify(rateLimitService, never()).consumeQuotaOrThrow(any(), any());
+    }
+
+    @Test
     void shouldIgnoreCompletionForUnknownRequestId() {
         boolean completed = service.completePendingRequest(new AiDiagnosticCompletedEvent(
                 "unknown", USER_ID, AiDiagnosticResult.fromLlm(llmBlocks(), "gemini-2.5-flash")

@@ -26,7 +26,8 @@ public class AiDiagnosticCompletedConsumer {
 
     @KafkaListener(
             topics = TopicConstants.AI_DIAGNOSTIC_COMPLETED_TOPIC,
-            groupId = "${spring.kafka.consumer.group-id}-${random.uuid}"
+            groupId = "${spring.kafka.consumer.group-id}-${random.uuid}",
+            properties = {"auto.offset.reset=latest"}
     )
     public void consume(ConsumerRecord<String, Object> record) {
         AiDiagnosticCompletedEvent event = toEvent(record != null ? record.value() : null);

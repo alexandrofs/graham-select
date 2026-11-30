@@ -2,7 +2,7 @@
 title: 'Interface do Kerno AI: Cartões de Diagnóstico, Feedback 👍/👎 e Fallback Gracioso'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 baseline_commit: '83480bdc668861328b4e3cb8b7941bed4602f738'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -78,6 +78,30 @@ context:
 - [x] `frontend/lib/src/features/ai_analysis/` -- Implementar modelos, data source (`ApiClient`), repositório, `KernoAiProvider`, widgets dos 4 cartões, banner LGPD Art. 9º (`FlutterSecureStorage`), feedback 👍/👎, `KernoAiPaywallCard` e página `/kerno-ai` -- Interface reativa, acessível e aderente ao design system Kerno.
 - [x] `frontend/lib/main.dart` e `frontend/test/features/ai_analysis/` -- Registrar providers no `main.dart` e implementar testes unitários e de widget cobrindo 4 cartões, privacy mode, feedback e degradação graciosa -- Garantir cobertura e paridade de UI.
 - [x] `docs/workspace.dsl` -- Atualizar documentação arquitetural C4 com os fluxos Kafka de diagnóstico de IA -- Manter conformidade com AGENTS.md.
+
+### Review Findings
+
+- [x] [Review][Patch] Tratamento de fallback e resiliência em shutdown no AiDiagnosticService [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiDiagnosticService.java:362-380,461-466]
+- [x] [Review][Patch] Resiliência a NPE e RuntimeException no débito FinOps pós-sucesso LLM [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiDiagnosticService.java:414-422]
+- [x] [Review][Patch] Proteção contra retorno nulo do analisador no worker de diagnóstico [backend/valuation-service/src/main/java/afsdigital/grahamselect/valuation/infrastructure/kafka/AiDiagnosticRequestedConsumer.java:88-96]
+- [x] [Review][Patch] Configuração explícita de auto.offset.reset=latest no listener de broadcast [backend/api/src/main/java/afsdigital/grahamselect/api/ai/infrastructure/kafka/AiDiagnosticCompletedConsumer.java:27-30]
+- [x] [Review][Defer] Sincronização OpenAPI para endpoints do Kerno AI [backend/api/src/main/resources/openapi.yaml] — deferred: Atualização em lote do contrato OpenAPI é realizada em rotina dedicada da sprint/CI, consistente com histórias anteriores.
+- [x] [Review][Defer] Alinhamento de busca de custódia por ID numérico quando googleSub ausente [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssembler.java:54] — deferred: Restrição arquitetural legada de GetCustodyPositionsUseCase atrelado a googleSub; evolução planejada no backlog de arquitetura.
+- [x] [Review][Patch] Continuidade de uso na camada Free para re-geração determinística [frontend/lib/src/features/ai_analysis/presentation/pages/kerno_ai_page.dart:180-200]
+- [x] [Review][Patch] Guarda de estado inicial vazio e mensagem precisa de banner de cota [frontend/lib/src/features/ai_analysis/presentation/pages/kerno_ai_page.dart:100-116,65-75]
+- [x] [Review][Patch] Exaustão de cota mensal em KernoAiUsage e reset no logout em main.dart [frontend/lib/src/features/ai_analysis/domain/entities/kerno_ai_diagnostic.dart:515-530, frontend/lib/main.dart:565-575]
+- [x] [Review][Patch] Cobertura de testes de widget e provedor para lacunas de verificação [frontend/test/features/ai_analysis/kerno_ai_page_test.dart, frontend/test/features/ai_analysis/kerno_ai_provider_test.dart]
+- [x] [Review][Defer] CancelToken para abortar requisições ativas de IA em background [frontend/lib/src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart] — deferred: Adição de CancelToken afeta contratos de port/repository; mitigado por timeout de 25s do Dio.
+
+#### Rejected
+- BH-1: Unclassified Cerrado positions in snapshot total net worth — false: re-normalizar pesos distorceria a proporção real do patrimônio líquido total do investidor; explicitamente documentado no triage log da spec.
+- BH-3: Hardcoded zeroSales: true — false: reflete a premissa fundamental da metodologia Kerno/Graham de Buy & Hold / Aporte Inteligente sem giro ou venda de ativos.
+- BH-6: Não envio de notificação de stale event pelo worker — false: se o evento passou mais de 15s na fila, o pod da API já encerrou a espera por timeout e entregou o fallback determinístico; notificar causaria processamento inútil.
+- BH-7: Ausência de DLQ em falha de publicação de completed no worker — low: mitigado pelo timeout síncrono de 15s na API com fallback determinístico local.
+- BH-8: Precondição Liquibase onFail: MARK_RAN em 45-add-feedback-to-ai-cache.yaml — false: padrão adotado em todos os 45 changesets do repositório para evitar travamento de pods concorrentes.
+- BH-10: completePendingRequest compara apenas requestId — false: requestId é um UUID aleatório de 128 bits gerado a cada requisição, eliminando risco de colisão entre usuários.
+- BH-11: Thread hop com publishExecutor em publishAsync — false: desacoplamento intencional da chamada inicial de envio do thread do chamador.
+- BH-13: Quota debitada com diagnosticId: null em falha de persistência de cache — false: fail-safe intencional para não derrubar a entrega de diagnóstico já gerado pelo LLM ao usuário; coberto por testes.
 
 **Acceptance Criteria:**
 - Given a tela `/kerno-ai` (Aba 3), when o diagnóstico é renderizado, then exibe os 4 cartões `KernoAiDiagnosticCard` (*Resumo Executivo*, *Pontos Fortes*, *Alertas de Risco e Concentração*, *Racional do Plano de Aporte*), combinando badges locais determinísticos em R$ com a narrativa percentual gerada pela IA, respeitando o Modo Privacidade (`R$ ••••••`).

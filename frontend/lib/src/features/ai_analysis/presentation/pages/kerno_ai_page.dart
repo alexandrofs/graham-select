@@ -87,7 +87,9 @@ class _KernoAiContent extends StatelessWidget {
           key: const Key('kerno_ai_quota_banner'),
           icon: Icons.hourglass_bottom,
           tone: TriadStatusTone.amber,
-          text: '${provider.quotaMessage} Exibindo o último diagnóstico disponível.',
+          text: diagnostic != null
+              ? '${provider.quotaMessage} Exibindo o último diagnóstico disponível.'
+              : provider.quotaMessage!,
         ))
         ..add(const SizedBox(height: KernoSpacing.s3));
     }
@@ -111,7 +113,7 @@ class _KernoAiContent extends StatelessWidget {
         message: provider.errorMessage ?? 'Não foi possível carregar o Kerno AI.',
         onRetry: provider.load,
       ));
-    } else if (provider.status == KernoAiStatus.empty) {
+    } else if (provider.status == KernoAiStatus.empty || provider.status == KernoAiStatus.initial) {
       children.add(_EmptyStateCard(provider: provider));
     }
 
@@ -175,44 +177,43 @@ class _KernoAiContent extends StatelessWidget {
       widgets.add(KernoAiPaywallCard(
         onUpgrade: () => GoRouter.maybeOf(context)?.go('/profile'),
       ));
-      return widgets;
-    }
-
-    widgets
-      ..add(KernoAiDiagnosticCard(
-        key: const Key('kerno_ai_card_pontos_fortes'),
-        title: '2. Pontos Fortes',
-        badgeIcon: Icons.grade_outlined,
-        badgeLabel: 'Nota Média Pond.: $grade',
-        body: diagnostic.blocks.pontosFortes ?? '—',
-      ))
-      ..add(const SizedBox(height: KernoSpacing.s3))
-      ..add(KernoAiDiagnosticCard(
-        key: const Key('kerno_ai_card_alertas'),
-        title: '3. Alertas de Risco e Concentração',
-        badgeIcon: Icons.warning_amber_outlined,
-        badgeLabel: 'Quarentena: ${quarantine.label}',
-        badgeSemanticsLabel: 'Quarentena: ${quarantine.semantics}',
-        body: diagnostic.blocks.alertasDeRiscoEConcentracao ?? '—',
-      ))
-      ..add(const SizedBox(height: KernoSpacing.s3))
-      ..add(KernoAiDiagnosticCard(
-        key: const Key('kerno_ai_card_racional'),
-        title: '4. Racional do Plano de Aporte',
-        badgeIcon: Icons.explore_outlined,
-        badgeLabel: metrics.zeroSales ? 'GPS: Zero Vendas' : 'GPS de Aporte',
-        body: diagnostic.blocks.racionalDoPlanoDeAporte ?? '—',
-      ));
-
-    if (diagnostic.canReceiveFeedback) {
+    } else {
       widgets
+        ..add(KernoAiDiagnosticCard(
+          key: const Key('kerno_ai_card_pontos_fortes'),
+          title: '2. Pontos Fortes',
+          badgeIcon: Icons.grade_outlined,
+          badgeLabel: 'Nota Média Pond.: $grade',
+          body: diagnostic.blocks.pontosFortes ?? '—',
+        ))
         ..add(const SizedBox(height: KernoSpacing.s3))
-        ..add(KernoAiFeedbackBar(
-          selected: diagnostic.feedbackRating,
-          isSubmitting: provider.isSubmittingFeedback,
-          errorMessage: provider.feedbackErrorMessage,
-          onRate: provider.submitFeedback,
+        ..add(KernoAiDiagnosticCard(
+          key: const Key('kerno_ai_card_alertas'),
+          title: '3. Alertas de Risco e Concentração',
+          badgeIcon: Icons.warning_amber_outlined,
+          badgeLabel: 'Quarentena: ${quarantine.label}',
+          badgeSemanticsLabel: 'Quarentena: ${quarantine.semantics}',
+          body: diagnostic.blocks.alertasDeRiscoEConcentracao ?? '—',
+        ))
+        ..add(const SizedBox(height: KernoSpacing.s3))
+        ..add(KernoAiDiagnosticCard(
+          key: const Key('kerno_ai_card_racional'),
+          title: '4. Racional do Plano de Aporte',
+          badgeIcon: Icons.explore_outlined,
+          badgeLabel: metrics.zeroSales ? 'GPS: Zero Vendas' : 'GPS de Aporte',
+          body: diagnostic.blocks.racionalDoPlanoDeAporte ?? '—',
         ));
+
+      if (diagnostic.canReceiveFeedback) {
+        widgets
+          ..add(const SizedBox(height: KernoSpacing.s3))
+          ..add(KernoAiFeedbackBar(
+            selected: diagnostic.feedbackRating,
+            isSubmitting: provider.isSubmittingFeedback,
+            errorMessage: provider.feedbackErrorMessage,
+            onRate: provider.submitFeedback,
+          ));
+      }
     }
 
     if (provider.canGenerate) {

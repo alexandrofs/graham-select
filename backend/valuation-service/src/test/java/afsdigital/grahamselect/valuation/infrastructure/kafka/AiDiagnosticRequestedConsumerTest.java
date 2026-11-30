@@ -100,6 +100,20 @@ class AiDiagnosticRequestedConsumerTest {
     }
 
     @Test
+    void shouldReplyWithDeterministicFallbackWhenAnalyzerReturnsNull() {
+        AiDiagnosticRequestedEvent event = requestEvent(NOW.atOffset(ZoneOffset.UTC));
+        when(analyzer.analyze(any())).thenReturn(null);
+
+        consumer.consume(record(event));
+
+        ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
+        verify(kafkaTemplate).send(eq(TopicConstants.AI_DIAGNOSTIC_COMPLETED_TOPIC), eq("10"), payload.capture());
+        AiDiagnosticCompletedEvent completed = (AiDiagnosticCompletedEvent) payload.getValue();
+        assertThat(completed.result().source()).isEqualTo(AiDiagnosticSource.DETERMINISTIC_FALLBACK);
+        assertThat(completed.result().fallbackReason()).isEqualTo("ANALYZER_NULL_RESULT");
+    }
+
+    @Test
     void shouldNotThrowWhenAsyncPublishFails() {
         AiDiagnosticRequestedEvent event = requestEvent(NOW.atOffset(ZoneOffset.UTC));
         when(analyzer.analyze(any()))
