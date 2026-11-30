@@ -25,6 +25,7 @@ class QuarantineAlertsSection extends StatefulWidget {
 class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
   MarketQuarantineProvider? _provider;
   int _lastAnnouncement = 0;
+  PortfolioStatus? _lastCustodyStatus;
 
   @override
   void initState() {
@@ -59,6 +60,22 @@ class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
     }
   }
 
+  /// As abas ficam vivas, então a lista só seria carregada uma vez: acompanha
+  /// as recargas da custódia (pull-to-refresh, upload, retomada) para refletir
+  /// quarentenas abertas depois.
+  void _reloadWhenCustodyReloads(
+    MarketQuarantineProvider provider,
+    PortfolioStatus? custody,
+  ) {
+    final previous = _lastCustodyStatus;
+    _lastCustodyStatus = custody;
+    if (previous == null || custody == null || custody == previous) return;
+    if (custody != PortfolioStatus.success) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) provider.load();
+    });
+  }
+
   @override
   void dispose() {
     _provider?.removeListener(_announceIfNeeded);
@@ -69,6 +86,10 @@ class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
   Widget build(BuildContext context) {
     final provider = Provider.of<MarketQuarantineProvider?>(context);
     if (provider == null) return const SizedBox.shrink();
+    _reloadWhenCustodyReloads(
+      provider,
+      Provider.of<PortfolioProvider?>(context)?.custodyStatus,
+    );
     final hasItems = provider.items.isNotEmpty;
     final hasFeedback = provider.feedback != null;
     final failed = provider.status == MarketQuarantineStatus.error;
