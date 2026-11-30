@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,9 +64,10 @@ class RankedCompanyIT extends BaseRepositoryIT {
     @Test
     void shouldReturnRankedCompanies() throws Exception {
         // Arrange
-        String companyId = "AAPL";
+        String companyId = UUID.randomUUID().toString();
         companyJpaRepository.save(CompanyEntity.builder()
                 .id(companyId)
+                .ticker("AAPL")
                 .name("Apple Inc.")
                 .build());
 
@@ -112,6 +114,6 @@ class RankedCompanyIT extends BaseRepositoryIT {
                 .andExpect(jsonPath("$[0].name").value("Apple Inc."))
                 .andExpect(jsonPath("$[0].intrinsicValue").value(200.0))
                 .andExpect(jsonPath("$[0].currentPrice").value(150.0))
-                .andExpect(jsonPath("$[0].marginOfSafety").value(0.333333));
+                .andExpect(jsonPath("$[0].marginOfSafety", closeTo(0.333333, 0.0001)));
     }
 }

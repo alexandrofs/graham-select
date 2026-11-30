@@ -104,6 +104,9 @@ public class TradeDeduplicationIT {
             assertThat(tradeRepository.count()).isEqualTo(1);
         });
 
+        // O consumer remove o arquivo após processar; recria o mesmo conteúdo para o segundo upload
+        Files.write(filePath, os.toByteArray());
+
         // Second upload of the same file
         String correlationId2 = UUID.randomUUID().toString();
         importStatusPort.createPending(correlationId2, userId, fileName);
