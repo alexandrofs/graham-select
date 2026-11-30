@@ -86,7 +86,8 @@ context:
 - [x] Frontend: widget `badge-quarantine`, diálogo de confirmação, integração na carteira e no GPS; testes unitários e de widget cobrindo a matriz (incl. privacidade, cripto, 403/404/erro de rede, 48dp, semântica).
 - [x] `main.dart`: wiring do provider e `reset()` no logout; ajustar `main_shell_navigation_test` se necessário.
 - [x] `docs/workspace.dsl`: relação nova; `UserDataPurgeAdapter` e `AccountDeletionIT` sem mudança (nenhum dado de usuário novo; `overridden_by_user_id` já coberto na 4.3).
-- [ ] Verificação: `mvn clean test` em `backend/`, `mvn test -pl api -Dtest=*IT`, `flutter analyze` e `flutter test` em `frontend/` com zero erros/warnings; validação E2E contra backend real antes do merge (AGENTS.md: mudança em autenticação e valores financeiros).
+- [x] Verificação automatizada: `mvn clean test` (common 408, api 251, valuation-service 44), `mvn test -pl api -Dtest=*IT` (157), `flutter analyze` (0 issues) e `flutter test` (546), todos verdes.
+- [ ] Validação E2E contra backend real antes do merge na `main` (AGENTS.md: mudança em autenticação e valores financeiros) — pendente, humana.
 
 **Acceptance Criteria:**
 - Given um ticker em `QUARENTENA_EVENTO_CORPORATIVO` na carteira do usuário, when a Aba 1 é renderizada, then a linha exibe `badge-quarantine`, cotação congelada e variação detectada.
