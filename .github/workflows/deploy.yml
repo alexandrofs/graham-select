@@ -58,8 +58,11 @@ jobs:
       - name: Validate Nginx Config & Headers
         run: |
           TMP_WEB=$(mktemp -d)
+          # mktemp -d cria o diretório 0700; o nginx do container roda com outro usuário e precisa ler o volume
+          chmod 755 "$TMP_WEB"
           cp frontend/web/landing.html frontend/web/terms.html frontend/web/privacy.html frontend/web/robots.txt "$TMP_WEB/"
           printf '<html><body>app</body></html>' > "$TMP_WEB/index.html"
+          chmod 644 "$TMP_WEB"/*
           CID=$(docker run -d --rm -p 18080:8080 \
             -v "$PWD/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
             -v "$TMP_WEB:/workspace/build/web:ro" \
