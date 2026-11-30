@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import '../../../core/api/api_client.dart';
 import '../../../core/security/biometric_auth_service.dart';
 import '../../../core/security/encrypted_portfolio_cache.dart';
@@ -10,6 +10,19 @@ class AuthRepository implements TokenProvider {
   static const String jwtTokenKey = 'jwt_token';
   static const String accessTokenKey = 'access_token';
   static const String refreshTokenKey = 'refresh_token';
+
+  /// Escolhe o serverClientId do Google Sign-In: prioriza o client Web dedicado
+  /// (GOOGLE_SERVER_CLIENT_ID) e cai para o clientId da plataforma (comportamento legado).
+  @visibleForTesting
+  static String? pickServerClientId({required String server, required String client}) {
+    if (server.isNotEmpty) return server;
+    return client.isNotEmpty ? client : null;
+  }
+
+  static String? _resolveServerClientId() => pickServerClientId(
+        server: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
+        client: const String.fromEnvironment('GOOGLE_CLIENT_ID'),
+      );
 
   final FirebaseAuth _firebaseAuth;
   final GoogleSignIn _googleSignIn;
@@ -35,9 +48,10 @@ class AuthRepository implements TokenProvider {
           clientId: const String.fromEnvironment('GOOGLE_CLIENT_ID', defaultValue: '').isEmpty 
               ? null 
               : const String.fromEnvironment('GOOGLE_CLIENT_ID'),
-          serverClientId: kIsWeb || const String.fromEnvironment('GOOGLE_CLIENT_ID', defaultValue: '').isEmpty 
-              ? null 
-              : const String.fromEnvironment('GOOGLE_CLIENT_ID'),
+          // No mobile, serverClientId deve ser o client Web (validado pelo backend/Firebase),
+          // enquanto clientId é o client da plataforma (iOS). Se GOOGLE_SERVER_CLIENT_ID não
+          // for informado, mantém o comportamento anterior (reusa GOOGLE_CLIENT_ID).
+          serverClientId: kIsWeb ? null : _resolveServerClientId(),
         ),
         _storage = storage ?? EncryptedPortfolioCache.defaultSecureStorage,
         _portfolioCache = portfolioCache,
