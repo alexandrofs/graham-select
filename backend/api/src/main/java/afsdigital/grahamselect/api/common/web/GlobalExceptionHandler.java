@@ -79,6 +79,14 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineAccessDeniedException.class)
+    public ProblemDetail handleMarketQuarantineAccessDenied(afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineAccessDeniedException ex) {
+        log.warn("Market quarantine access denied: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Market Quarantine Access Denied");
+        return problem;
+    }
+
     @ExceptionHandler(B3UploadValidationException.class)
     public ProblemDetail handleB3UploadValidation(B3UploadValidationException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());

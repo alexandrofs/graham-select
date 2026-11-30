@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -59,6 +61,25 @@ public class MarketTickerQuarantinePersistenceAdapter implements MarketTickerQua
 
         MarketTickerQuarantineEntity saved = jpaRepository.save(entityToSave);
         return toDomain(saved);
+    }
+
+    @Override
+    public List<MarketTickerQuarantine> findActiveByTickers(Collection<String> tickers) {
+        if (tickers == null || tickers.isEmpty()) {
+            return List.of();
+        }
+        List<String> normalized = tickers.stream()
+                .filter(t -> t != null && !t.isBlank())
+                .map(MarketTickerQuarantinePersistenceAdapter::normalizeTicker)
+                .distinct()
+                .toList();
+        if (normalized.isEmpty()) {
+            return List.of();
+        }
+        return jpaRepository.findByTickerInAndStatus(normalized, MarketQuarantineStatus.QUARENTENA_EVENTO_CORPORATIVO)
+                .stream()
+                .map(MarketTickerQuarantinePersistenceAdapter::toDomain)
+                .toList();
     }
 
     @Override

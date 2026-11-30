@@ -10,6 +10,8 @@ import afsdigital.grahamselect.api.valuation.infrastructure.persistence.jpa.repo
 import afsdigital.grahamselect.common.cerrado.domain.model.CerradoSubClass;
 import afsdigital.grahamselect.common.cerrado.domain.model.MacroClass;
 import afsdigital.grahamselect.common.domain.entities.FinancialDataEvent;
+import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
+import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
 import afsdigital.grahamselect.common.user.domain.entities.CommercialPlan;
 import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
 import afsdigital.grahamselect.common.user.domain.entities.User;
@@ -68,6 +70,9 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private TradePort tradePort;
+
     @MockBean
     private JwtDecoder jwtDecoder;
 
@@ -76,6 +81,7 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
 
     @BeforeEach
     void cleanUp() {
+        jdbcTemplate.update("DELETE FROM trades");
         jdbcTemplate.update("DELETE FROM tb_ai_diagnostic_cache");
         jdbcTemplate.update("DELETE FROM tb_cerrado_asset_grade");
         jdbcTemplate.update("DELETE FROM tb_cerrado_preferences");
@@ -179,6 +185,7 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
         mockJwt(token, user);
 
         createCompany("PETR4", "Petrobras", "ACOES_BR");
+        seedPosition(user, "PETR4");
 
         quarantineJpaRepository.save(MarketTickerQuarantineEntity.builder()
                 .ticker("PETR4")
@@ -237,6 +244,82 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
 
         // verify no second event was published
         verify(marketDataEventPublisherPort, times(1)).publish(any(FinancialDataEvent.class));
+    }
+
+    @Test
+    @DisplayName("POST override-quarantine by a user without position in the ticker should return 403 and keep the quarantine")
+    void shouldReturn403WhenUserHasNoPositionInTicker() throws Exception {
+        User owner = createUser("user-quar-6", "user6@kerno.test");
+        User stranger = createUser("user-quar-7", "user7@kerno.test");
+        String token = "mock-token-7";
+        mockJwt(token, stranger);
+
+        createCompany("PETR4", "Petrobras", "ACOES_BR");
+        seedPosition(owner, "PETR4");
+        saveActiveQuarantine("PETR4");
+
+        mockMvc.perform(post("/api/v1/market/tickers/PETR4/override-quarantine")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Market Quarantine Access Denied"));
+
+        assertThat(marketTickerQuarantinePort.isQuarantined("PETR4")).isTrue();
+        verify(marketDataEventPublisherPort, never()).publish(any(FinancialDataEvent.class));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/market/tickers/quarantines should list only active quarantines of the user's custody")
+    void shouldListOnlyActiveQuarantinesOfUserCustody() throws Exception {
+        User user = createUser("user-quar-8", "user8@kerno.test");
+        User other = createUser("user-quar-9", "user9@kerno.test");
+        String token = "mock-token-8";
+        mockJwt(token, user);
+
+        createCompany("PETR4", "Petrobras", "ACOES_BR");
+        createCompany("VALE3", "Vale", "ACOES_BR");
+        createCompany("ITUB4", "Itau", "ACOES_BR");
+        seedPosition(user, "PETR4");
+        seedPosition(user, "ITUB4");
+        seedPosition(other, "VALE3");
+        saveActiveQuarantine("PETR4");
+        saveActiveQuarantine("VALE3");
+
+        mockMvc.perform(get("/api/v1/market/tickers/quarantines")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].ticker").value("PETR4"))
+                .andExpect(jsonPath("$[0].status").value("QUARENTENA_EVENTO_CORPORATIVO"))
+                .andExpect(jsonPath("$[0].frozenPrice").value(40.00))
+                .andExpect(jsonPath("$[0].variationPercent").value(50.00))
+                .andExpect(jsonPath("$[0].quarantined").value(true));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/market/tickers/quarantines without authentication should return 401")
+    void shouldReturn401WhenListingWithoutAuth() throws Exception {
+        mockMvc.perform(get("/api/v1/market/tickers/quarantines"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private void saveActiveQuarantine(String ticker) {
+        quarantineJpaRepository.save(MarketTickerQuarantineEntity.builder()
+                .ticker(ticker)
+                .status(MarketQuarantineStatus.QUARENTENA_EVENTO_CORPORATIVO)
+                .frozenPrice(new BigDecimal("40.0000"))
+                .anomalousPrice(new BigDecimal("20.0000"))
+                .variationPercent(new BigDecimal("50.0000"))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC))
+                .updatedAt(LocalDateTime.now(ZoneOffset.UTC))
+                .build());
+    }
+
+    private void seedPosition(User user, String ticker) {
+        tradePort.save(Trade.builder()
+                .id(UUID.randomUUID()).userId(user.getGoogleSub()).ticker(ticker).side("COMPRA")
+                .tradeDate(java.time.LocalDate.now(ZoneOffset.UTC)).quantity(BigDecimal.TEN)
+                .price(new BigDecimal("40.00")).broker("Clear").assetClass("Ações")
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC)).build());
     }
 
     private User createUser(String sub, String email) {

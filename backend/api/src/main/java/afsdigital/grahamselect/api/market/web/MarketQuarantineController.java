@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.api.market.web;
 
 import afsdigital.grahamselect.common.portfolio.application.usecase.PortfolioTagFilterSupport;
+import afsdigital.grahamselect.valuation.application.usecase.ListUserMarketQuarantinesUseCase;
 import afsdigital.grahamselect.valuation.application.usecase.OverrideMarketQuarantineUseCase;
 import afsdigital.grahamselect.valuation.domain.model.MarketQuarantineStatus;
 import afsdigital.grahamselect.valuation.domain.model.MarketTickerQuarantine;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -28,6 +30,7 @@ import java.util.Optional;
 public class MarketQuarantineController {
 
     private final OverrideMarketQuarantineUseCase overrideMarketQuarantineUseCase;
+    private final ListUserMarketQuarantinesUseCase listUserMarketQuarantinesUseCase;
 
     @PostMapping("/{ticker}/override-quarantine")
     public ResponseEntity<MarketQuarantineResponse> overrideQuarantine(
@@ -44,6 +47,20 @@ public class MarketQuarantineController {
 
         MarketTickerQuarantine result = overrideMarketQuarantineUseCase.execute(ticker, userIdOpt.get());
         return ResponseEntity.ok(MarketQuarantineResponse.fromDomain(result));
+    }
+
+    @GetMapping("/quarantines")
+    public ResponseEntity<List<MarketQuarantineResponse>> listMyQuarantines(Authentication authentication) {
+        Optional<Long> userIdOpt = extractAuthenticatedUserId(authentication);
+        if (userIdOpt.isEmpty()) {
+            log.warn("Unauthorized attempt to list market quarantines");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        log.info("REST GET /api/v1/market/tickers/quarantines - userId={}", userIdOpt.get());
+        List<MarketQuarantineResponse> body = listUserMarketQuarantinesUseCase.execute(userIdOpt.get()).stream()
+                .map(MarketQuarantineResponse::fromDomain)
+                .toList();
+        return ResponseEntity.ok(body);
     }
 
     @GetMapping("/{ticker}/quarantine")

@@ -14,7 +14,9 @@ import afsdigital.grahamselect.valuation.application.repository.CustodyTickerPor
 import afsdigital.grahamselect.valuation.application.repository.MarketDataEventPublisherPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
+import afsdigital.grahamselect.valuation.application.usecase.ListUserMarketQuarantinesUseCase;
 import afsdigital.grahamselect.valuation.application.usecase.OverrideMarketQuarantineUseCase;
+import afsdigital.grahamselect.valuation.application.repository.UserCustodyTickerPort;
 import afsdigital.grahamselect.valuation.application.usecase.SyncMarketDataUseCase;
 import afsdigital.grahamselect.valuation.domain.service.MarketDataCircuitBreakerService;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -113,14 +115,24 @@ public class MarketDataServiceConfiguration {
             MarketTickerQuarantinePort marketTickerQuarantinePort,
             CerradoAssetGradePort cerradoAssetGradePort,
             MarketDataEventPublisherPort marketDataEventPublisherPort,
-            AiDiagnosticCacheService aiDiagnosticCacheService
+            AiDiagnosticCacheService aiDiagnosticCacheService,
+            UserCustodyTickerPort userCustodyTickerPort
     ) {
         return new OverrideMarketQuarantineUseCase(
                 companyRepository,
                 marketTickerQuarantinePort,
                 cerradoAssetGradePort,
                 marketDataEventPublisherPort,
-                aiDiagnosticCacheService
+                aiDiagnosticCacheService,
+                userCustodyTickerPort
         );
+    }
+
+    @Bean
+    public ListUserMarketQuarantinesUseCase listUserMarketQuarantinesUseCase(
+            UserCustodyTickerPort userCustodyTickerPort,
+            MarketTickerQuarantinePort marketTickerQuarantinePort
+    ) {
+        return new ListUserMarketQuarantinesUseCase(userCustodyTickerPort, marketTickerQuarantinePort);
     }
 }

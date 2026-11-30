@@ -215,6 +215,56 @@ public class SyncMarketDataUseCaseTest {
     }
 
     @Test
+    @DisplayName("Should accept a quote confirmed by manual override even if the stored price is still the frozen one")
+    void shouldNotRequarantineWhenQuoteMatchesOverriddenPrice() {
+        List<String> tickers = List.of("PETR4");
+        when(custodyTickerPort.findDistinctActiveTickers()).thenReturn(tickers);
+        when(marketTickerQuarantinePort.isQuarantined("PETR4")).thenReturn(false);
+        when(marketDataPort.fetchMarketData(tickers)).thenReturn(List.of(
+                new MarketDataResult("PETR4", new BigDecimal("20.00"), 8.5, 5.2, 1.2, 6.8, 29.5)));
+        when(companyRepository.findByTicker("PETR4")).thenReturn(
+                Company.builder().id("comp-petr").ticker("PETR4").assetClass("ACOES_BR").build());
+        // Cotação persistida ainda é a congelada (o evento do override ainda não foi consumido)
+        when(stockPricePort.findLatestByCompanyId("comp-petr")).thenReturn(Optional.of(
+                StockPrice.builder().companyId("comp-petr").price(new BigDecimal("40.00"))
+                        .date(LocalDate.now().minusDays(1)).build()));
+        when(marketTickerQuarantinePort.findByTicker("PETR4")).thenReturn(Optional.of(
+                MarketTickerQuarantine.builder().id(1L).ticker("PETR4")
+                        .status(MarketQuarantineStatus.OVERRIDDEN)
+                        .frozenPrice(new BigDecimal("40.00")).anomalousPrice(new BigDecimal("20.0000")).build()));
+
+        syncMarketDataUseCase.execute();
+
+        verify(marketTickerQuarantinePort, never()).save(any());
+        verify(cerradoAssetGradePort, never()).updateCorporateQuarantineByTicker(any(), eq(true));
+        verify(marketDataEventPublisherPort, times(1)).publish(any());
+    }
+
+    @Test
+    @DisplayName("Should still quarantine after an override when the new quote differs from the overridden price by more than 40%")
+    void shouldRequarantineWhenNewAnomalyDiffersFromOverriddenPrice() {
+        List<String> tickers = List.of("PETR4");
+        when(custodyTickerPort.findDistinctActiveTickers()).thenReturn(tickers);
+        when(marketTickerQuarantinePort.isQuarantined("PETR4")).thenReturn(false);
+        when(marketDataPort.fetchMarketData(tickers)).thenReturn(List.of(
+                new MarketDataResult("PETR4", new BigDecimal("50.00"), 8.5, 5.2, 1.2, 6.8, 29.5)));
+        when(companyRepository.findByTicker("PETR4")).thenReturn(
+                Company.builder().id("comp-petr").ticker("PETR4").assetClass("ACOES_BR").build());
+        when(stockPricePort.findLatestByCompanyId("comp-petr")).thenReturn(Optional.of(
+                StockPrice.builder().companyId("comp-petr").price(new BigDecimal("20.00"))
+                        .date(LocalDate.now().minusDays(1)).build()));
+        when(marketTickerQuarantinePort.findByTicker("PETR4")).thenReturn(Optional.of(
+                MarketTickerQuarantine.builder().id(1L).ticker("PETR4")
+                        .status(MarketQuarantineStatus.OVERRIDDEN)
+                        .frozenPrice(new BigDecimal("40.00")).anomalousPrice(new BigDecimal("20.00")).build()));
+
+        syncMarketDataUseCase.execute();
+
+        verify(marketTickerQuarantinePort).save(any());
+        verify(marketDataEventPublisherPort, never()).publish(any());
+    }
+
+    @Test
     @DisplayName("Should retain frozen price and skip publishing when ticker is already in active quarantine")
     void shouldRetainFrozenPriceWhenTickerAlreadyInQuarantine() {
         List<String> tickers = List.of("PETR4");

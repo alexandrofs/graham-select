@@ -6,6 +6,8 @@ import afsdigital.grahamselect.common.domain.entities.FinancialDataEvent;
 import afsdigital.grahamselect.common.domain.repository.CompanyRepository;
 import afsdigital.grahamselect.valuation.application.repository.MarketDataEventPublisherPort;
 import afsdigital.grahamselect.valuation.application.repository.MarketTickerQuarantinePort;
+import afsdigital.grahamselect.valuation.application.repository.UserCustodyTickerPort;
+import afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineAccessDeniedException;
 import afsdigital.grahamselect.valuation.application.usecase.exceptions.MarketQuarantineNotFoundException;
 import afsdigital.grahamselect.valuation.domain.model.MarketQuarantineStatus;
 import afsdigital.grahamselect.valuation.domain.model.MarketTickerQuarantine;
@@ -18,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Set;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -44,6 +47,9 @@ class OverrideMarketQuarantineUseCaseTest {
     @Mock
     private AiDiagnosticCacheService aiDiagnosticCacheService;
 
+    @Mock
+    private UserCustodyTickerPort userCustodyTickerPort;
+
     private OverrideMarketQuarantineUseCase useCase;
 
     @BeforeEach
@@ -53,8 +59,10 @@ class OverrideMarketQuarantineUseCaseTest {
                 marketTickerQuarantinePort,
                 cerradoAssetGradePort,
                 marketDataEventPublisherPort,
-                aiDiagnosticCacheService
+                aiDiagnosticCacheService,
+                userCustodyTickerPort
         );
+        lenient().when(userCustodyTickerPort.findActiveTickersByUserId(any())).thenReturn(Set.of("PETR4", "VALE3"));
     }
 
     @Test
@@ -165,5 +173,29 @@ class OverrideMarketQuarantineUseCaseTest {
         when(companyRepository.existsByTicker("UNKNOWN")).thenReturn(false);
         assertThatThrownBy(() -> useCase.getQuarantineStatus("UNKNOWN"))
                 .isInstanceOf(MarketQuarantineNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should deny override when the user has no active position in the ticker")
+    void shouldDenyOverrideWhenUserHasNoPosition() {
+        when(companyRepository.existsByTicker("PETR4")).thenReturn(true);
+        when(userCustodyTickerPort.findActiveTickersByUserId(99L)).thenReturn(Set.of("VALE3"));
+
+        assertThatThrownBy(() -> useCase.execute("PETR4", 99L))
+                .isInstanceOf(MarketQuarantineAccessDeniedException.class);
+
+        verify(marketTickerQuarantinePort, never()).save(any());
+        verifyNoInteractions(marketDataEventPublisherPort, cerradoAssetGradePort, aiDiagnosticCacheService);
+    }
+
+    @Test
+    @DisplayName("Should deny override when the user id is null")
+    void shouldDenyOverrideWhenUserIdIsNull() {
+        when(companyRepository.existsByTicker("PETR4")).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.execute("PETR4", null))
+                .isInstanceOf(MarketQuarantineAccessDeniedException.class);
+
+        verify(marketTickerQuarantinePort, never()).save(any());
     }
 }
