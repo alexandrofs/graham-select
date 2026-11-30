@@ -18,7 +18,8 @@ class QuarantineAlertsSection extends StatefulWidget {
   const QuarantineAlertsSection({super.key});
 
   @override
-  State<QuarantineAlertsSection> createState() => _QuarantineAlertsSectionState();
+  State<QuarantineAlertsSection> createState() =>
+      _QuarantineAlertsSectionState();
 }
 
 class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
@@ -30,8 +31,13 @@ class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final provider = Provider.of<MarketQuarantineProvider?>(context, listen: false);
+      final provider = Provider.of<MarketQuarantineProvider?>(
+        context,
+        listen: false,
+      );
       _provider = provider;
+      // Mensagens anteriores à montagem não devem ser anunciadas de novo.
+      _lastAnnouncement = provider?.announcementVersion ?? 0;
       provider?.addListener(_announceIfNeeded);
       provider?.load();
     });
@@ -40,8 +46,11 @@ class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
   void _announceIfNeeded() {
     final provider = _provider;
     if (!mounted || provider == null) return;
-    if (provider.announcementVersion != _lastAnnouncement && provider.announcement != null) {
+    if (provider.announcementVersion != _lastAnnouncement &&
+        provider.announcement != null) {
       _lastAnnouncement = provider.announcementVersion;
+      // Carteira e GPS ficam vivos ao mesmo tempo; só a aba visível anuncia.
+      if (!TickerMode.valuesOf(context).enabled) return;
       SemanticsService.sendAnnouncement(
         View.of(context),
         provider.announcement!,
@@ -70,9 +79,11 @@ class _QuarantineAlertsSectionState extends State<QuarantineAlertsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (hasFeedback)
-          _FeedbackBanner(message: provider.feedback!, onDismiss: provider.dismissFeedback),
-        if (failed && !hasItems)
-          _LoadErrorBanner(onRetry: provider.load),
+          _FeedbackBanner(
+            message: provider.feedback!,
+            onDismiss: provider.dismissFeedback,
+          ),
+        if (failed && !hasItems) _LoadErrorBanner(onRetry: provider.load),
         for (final item in provider.items)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -93,14 +104,22 @@ Future<void> confirmAndResume(
   MarketQuarantineProvider provider,
   MarketQuarantine quarantine,
 ) async {
+  // Capturados antes de qualquer `await`: a retomada vale mesmo se a tela for desmontada.
+  final portfolio = Provider.of<PortfolioProvider?>(context, listen: false);
+  final tagId = Provider.of<TagProvider?>(
+    context,
+    listen: false,
+  )?.selectedFilterTagId;
+  final gps = Provider.of<GpsAporteProvider?>(context, listen: false);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text('Retomar cotação de ${quarantine.ticker}?'),
-      content: const Text(
-        'A cotação recebida passará a valer para o patrimônio e o ativo volta '
-        'a ser considerado na simulação do GPS de Aporte. Confirme apenas se a '
-        'sua posição atual está correta.',
+      content: Text(
+        'A cotação recebida (${gpsMoney(dialogContext, quarantine.anomalousPrice)}) '
+        'passará a valer para o patrimônio e o ativo volta a ser considerado na '
+        'simulação do GPS de Aporte. Confirme apenas se a sua posição atual está '
+        'correta.',
       ),
       actions: <Widget>[
         TextButton(
@@ -115,19 +134,17 @@ Future<void> confirmAndResume(
       ],
     ),
   );
-  if (confirmed != true || !context.mounted) return;
+  if (confirmed != true) return;
   final changed = await provider.resume(quarantine.ticker);
-  if (!changed || !context.mounted) return;
-  // A cotação voltou a valer: recarrega a carteira e descarta o resultado do GPS.
-  final portfolio = Provider.of<PortfolioProvider?>(context, listen: false);
-  final tagId = Provider.of<TagProvider?>(context, listen: false)?.selectedFilterTagId;
-  await portfolio?.refreshGlobalSummary();
+  if (!changed) return;
+  // A cotação voltou a valer: descarta o resultado do GPS e recarrega a carteira.
+  gps?.invalidateSimulation();
+  if (portfolio == null) return;
+  await portfolio.refreshGlobalSummary();
   await Future.wait(<Future<void>>[
-    if (portfolio != null) portfolio.loadSummary(tagId: tagId),
-    if (portfolio != null) portfolio.loadCustodyPositions(tagId: tagId),
+    portfolio.loadSummary(tagId: tagId),
+    portfolio.loadCustodyPositions(tagId: tagId),
   ]);
-  if (!context.mounted) return;
-  Provider.of<GpsAporteProvider?>(context, listen: false)?.invalidateSimulation();
 }
 
 class QuarantineAlertCard extends StatelessWidget {
@@ -164,7 +181,10 @@ class QuarantineAlertCard extends StatelessWidget {
             children: <Widget>[
               Text(
                 quarantine.ticker,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const TriadStatusBadge(
                 label: 'Cotação em verificação de evento corporativo',
@@ -211,25 +231,31 @@ class _FeedbackBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KernoThemeData.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: tokens.crimsonSurface,
-        border: Border.all(color: tokens.crimsonBorder),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.error_outline_rounded, color: tokens.crimson),
-          const SizedBox(width: 8),
-          Expanded(child: Text(message, key: const Key('quarantine_feedback'))),
-          IconButton(
-            tooltip: 'Fechar aviso',
-            onPressed: onDismiss,
-            icon: const Icon(Icons.close_rounded),
-          ),
-        ],
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: tokens.crimsonSurface,
+          border: Border.all(color: tokens.crimsonBorder),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.error_outline_rounded, color: tokens.crimson),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(message, key: const Key('quarantine_feedback')),
+            ),
+            IconButton(
+              tooltip: 'Fechar aviso',
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }

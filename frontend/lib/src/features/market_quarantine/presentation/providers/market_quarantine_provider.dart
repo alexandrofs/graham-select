@@ -13,10 +13,13 @@ class MarketQuarantineProvider extends ChangeNotifier {
   MarketQuarantineStatus _status = MarketQuarantineStatus.initial;
   List<MarketQuarantine> _items = const <MarketQuarantine>[];
   final Set<String> _resuming = <String>{};
+  // Tickers retomados enquanto uma listagem estava em andamento: essa listagem pode trazê-los de volta.
+  final Set<String> _resumedDuringLoad = <String>{};
   String? _feedback;
   String? _announcement;
   int _announcementVersion = 0;
-  int _generation = 0;
+  // Muda apenas em reset(): respostas de antes do reset (logout/troca de usuário) são descartadas.
+  int _epoch = 0;
   bool _disposed = false;
 
   MarketQuarantineStatus get status => _status;
@@ -29,18 +32,25 @@ class MarketQuarantineProvider extends ChangeNotifier {
 
   Future<void> load() async {
     if (_status == MarketQuarantineStatus.loading) return;
-    final generation = ++_generation;
+    final epoch = _epoch;
+    _resumedDuringLoad.clear();
     _status = MarketQuarantineStatus.loading;
     _safeNotify();
     try {
       final result = await repository.listMine();
-      if (generation != _generation) return;
-      _items = List<MarketQuarantine>.unmodifiable(result);
+      if (epoch != _epoch) return;
+      _items = List<MarketQuarantine>.unmodifiable(
+        result.where((q) => !_resumedDuringLoad.contains(q.ticker)),
+      );
       _status = MarketQuarantineStatus.loaded;
     } on MarketQuarantineException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineProvider] ERROR loading quarantines: $e\n$stackTrace');
-      if (generation != _generation) return;
+      debugPrint(
+        '[MarketQuarantineProvider] ERROR loading quarantines: $e\n$stackTrace',
+      );
+      if (epoch != _epoch) return;
       _status = MarketQuarantineStatus.error;
+    } finally {
+      if (epoch == _epoch) _resumedDuringLoad.clear();
     }
     _safeNotify();
   }
@@ -50,41 +60,47 @@ class MarketQuarantineProvider extends ChangeNotifier {
   /// em quarentena), para que quem chamou recarregue custódia e GPS.
   Future<bool> resume(String ticker) async {
     if (_resuming.contains(ticker)) return false;
-    final generation = _generation;
+    final epoch = _epoch;
     _resuming.add(ticker);
     _feedback = null;
     _safeNotify();
     try {
       await repository.overrideQuarantine(ticker);
-      if (generation != _generation) return false;
-      _items = List<MarketQuarantine>.unmodifiable(
-        _items.where((q) => q.ticker != ticker),
-      );
+      if (epoch != _epoch) return false;
+      _removeItem(ticker);
       _announce('Cotação de $ticker retomada.');
-      _resuming.remove(ticker);
-      _safeNotify();
       return true;
     } on MarketQuarantineException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineProvider] ERROR resuming $ticker: $e\n$stackTrace');
-      if (generation != _generation) return false;
-      _resuming.remove(ticker);
+      debugPrint(
+        '[MarketQuarantineProvider] ERROR resuming $ticker: $e\n$stackTrace',
+      );
+      if (epoch != _epoch) return false;
       switch (e.failure) {
         case MarketQuarantineFailure.notFound:
-          _items = List<MarketQuarantine>.unmodifiable(
-            _items.where((q) => q.ticker != ticker),
-          );
+          _removeItem(ticker);
           _feedback = 'Este ativo não está mais em quarentena.';
-          _safeNotify();
           return true;
         case MarketQuarantineFailure.forbidden:
-          _feedback = 'Você não tem permissão para retomar a cotação de $ticker.';
-          _safeNotify();
+          _feedback =
+              'Você não tem permissão para retomar a cotação de $ticker.';
+          return false;
         case MarketQuarantineFailure.generic:
           _feedback = 'Não foi possível retomar a cotação. Tente novamente.';
-          _safeNotify();
+          return false;
       }
-      return false;
+    } finally {
+      if (epoch == _epoch) {
+        _resuming.remove(ticker);
+        _safeNotify();
+      }
     }
+  }
+
+  void _removeItem(String ticker) {
+    _resumedDuringLoad.add(ticker);
+    _items = List<MarketQuarantine>.unmodifiable(
+      _items.where((q) => q.ticker != ticker),
+    );
   }
 
   void dismissFeedback() {
@@ -94,7 +110,8 @@ class MarketQuarantineProvider extends ChangeNotifier {
   }
 
   void reset() {
-    _generation++;
+    _epoch++;
+    _resumedDuringLoad.clear();
     _status = MarketQuarantineStatus.initial;
     _items = const <MarketQuarantine>[];
     _resuming.clear();

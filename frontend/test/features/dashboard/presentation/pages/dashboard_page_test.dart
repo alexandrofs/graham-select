@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:frontend/src/core/security/privacy_provider.dart';
 import 'package:frontend/src/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:frontend/src/features/market_quarantine/domain/entities/market_quarantine.dart';
+import 'package:frontend/src/features/market_quarantine/domain/repositories/market_quarantine_repository.dart';
+import 'package:frontend/src/features/market_quarantine/presentation/providers/market_quarantine_provider.dart';
 import 'package:frontend/src/features/portfolio/domain/entities/custody_position.dart';
 import 'package:frontend/src/features/goals/domain/entities/financial_goal.dart';
 import 'package:frontend/src/features/goals/domain/entities/goal_projection.dart';
@@ -59,6 +62,18 @@ class _StubTagRepository implements TagRepository {
     String? color,
   }) =>
       throw UnimplementedError();
+}
+
+class _StubQuarantineRepository implements MarketQuarantineRepository {
+  final List<String> overridden = <String>[];
+
+  @override
+  Future<List<MarketQuarantine>> listMine() async => const <MarketQuarantine>[
+        MarketQuarantine(ticker: 'PETR4', frozenPrice: 40, anomalousPrice: 20, variationPercent: 50),
+      ];
+
+  @override
+  Future<void> overrideQuarantine(String ticker) async => overridden.add(ticker);
 }
 
 class _FakeGoalsRepository implements GoalsRepository {
@@ -388,5 +403,58 @@ void main() {
 
     expect(find.byKey(const Key('macro_class_distribution_card')), findsOneWidget);
     expect(find.text('Ações BR'), findsOneWidget);
+  });
+
+  group('quarentena de evento corporativo', () {
+    late _StubQuarantineRepository quarantineRepo;
+    late MarketQuarantineProvider quarantineProvider;
+
+    setUp(() {
+      quarantineRepo = _StubQuarantineRepository();
+      quarantineProvider = MarketQuarantineProvider(repository: quarantineRepo);
+      when(mockPortfolioProvider.refreshGlobalSummary()).thenAnswer((_) async {});
+    });
+    tearDown(() => quarantineProvider.dispose());
+
+    Widget withQuarantine() => MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PortfolioProvider>.value(value: mockPortfolioProvider),
+            ChangeNotifierProvider<ProfileProvider>.value(value: mockProfileProvider),
+            ChangeNotifierProvider<MarketQuarantineProvider>.value(value: quarantineProvider),
+          ],
+          child: const MaterialApp(home: DashboardPage()),
+        );
+
+    testWidgets('exibe o alerta de quarentena e a ação de retomar na Carteira', (tester) async {
+      await tester.pumpWidget(withQuarantine());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('quarantine_resume_PETR4')), findsOneWidget);
+      expect(find.text('Cotação em verificação de evento corporativo'), findsOneWidget);
+    });
+
+    testWidgets('sem quarentenas a Carteira não exibe a seção', (tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('quarantine_alerts_section')), findsNothing);
+    });
+
+    testWidgets('retomar a cotação recarrega resumo e custódia da carteira', (tester) async {
+      await tester.pumpWidget(withQuarantine());
+      await tester.pumpAndSettle();
+      clearInteractions(mockPortfolioProvider);
+
+      await tester.tap(find.byKey(const Key('quarantine_resume_PETR4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quarantine_confirm_resume')));
+      await tester.pumpAndSettle();
+
+      expect(quarantineRepo.overridden, <String>['PETR4']);
+      verify(mockPortfolioProvider.refreshGlobalSummary()).called(1);
+      verify(mockPortfolioProvider.loadSummary()).called(1);
+      verify(mockPortfolioProvider.loadCustodyPositions()).called(1);
+      expect(find.byKey(const Key('quarantine_resume_PETR4')), findsNothing);
+    });
   });
 }

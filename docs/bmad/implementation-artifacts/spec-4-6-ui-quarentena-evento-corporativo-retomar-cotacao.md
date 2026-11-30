@@ -79,9 +79,9 @@ context:
 
 **Execution (testes primeiro):**
 - [x] Backend: teste vermelho de `403` para usuário sem posição no ticker em `MarketQuarantineIT`; implementar verificação de posse; manter idempotência `200`.
-- [x] Backend: teste de `GET /api/v1/market/tickers/quarantines` com ticker em quarentena (flag e preços), sem N+1 (consulta única por lote), e sem a flag para cripto.
+- [x] Backend: teste de `GET /api/v1/market/tickers/quarantines` com ticker em quarentena (preços), consulta única por lote, exclusão de `OVERRIDDEN` e de tickers de outros usuários. Cripto não é testada: o circuit breaker isenta cripto, então esse ticker nunca entra na tabela de quarentena.
 - [x] Backend: teste do cenário "override seguido de nova sincronização" (Decisão 3) e, se reabrir a quarentena indevidamente, corrigir.
-- [x] Backend: GPS (sem mudança de contrato: a Aba 2 usa a mesma listagem de quarentenas) da simulação por quarentena; `ContributionGpsIT` cobre o caso.
+- [x] Backend: GPS sem mudança de contrato (a Aba 2 usa a mesma listagem de quarentenas); `ContributionGpsIT` não foi alterado.
 - [x] Frontend: entidades, data source (`ApiClient`, mapeamento 401/403/404/5xx, logs), repositório e `MarketQuarantineProvider` com `reset`.
 - [x] Frontend: widget `badge-quarantine`, diálogo de confirmação, integração na carteira e no GPS; testes unitários e de widget cobrindo a matriz (incl. privacidade, cripto, 403/404/erro de rede, 48dp, semântica).
 - [x] `main.dart`: wiring do provider e `reset()` no logout; ajustar `main_shell_navigation_test` se necessário.
@@ -103,6 +103,37 @@ context:
 
 - 2026-11-30: rascunho criado a partir do item de ação `epic-4-retro-item-14`; aguardando aprovação humana e resposta às Decisões em aberto.
 
+### File List
+
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/repository/UserCustodyTickerPort.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/repository/MarketTickerQuarantinePort.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/ListUserMarketQuarantinesUseCase.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCase.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/SyncMarketDataUseCase.java`
+- `backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/exceptions/MarketQuarantineAccessDeniedException.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/market/web/MarketQuarantineController.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/common/web/GlobalExceptionHandler.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/valuation/infrastructure/persistence/UserCustodyTickerAdapter.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/valuation/infrastructure/persistence/MarketTickerQuarantinePersistenceAdapter.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/valuation/infrastructure/persistence/jpa/repository/MarketTickerQuarantineJpaRepository.java`
+- `backend/api/src/main/java/afsdigital/grahamselect/api/valuation/infrastructure/spring/MarketDataServiceConfiguration.java`
+- `backend/common/src/test/java/afsdigital/grahamselect/valuation/application/usecase/ListUserMarketQuarantinesUseCaseTest.java`
+- `backend/common/src/test/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCaseTest.java`
+- `backend/common/src/test/java/afsdigital/grahamselect/valuation/application/usecase/SyncMarketDataUseCaseTest.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/market/MarketQuarantineIT.java`
+- `backend/api/src/test/java/afsdigital/grahamselect/api/valuation/infrastructure/persistence/UserCustodyTickerAdapterTest.java`
+- `frontend/lib/src/features/market_quarantine/` (`domain`, `data`, `presentation`)
+- `frontend/lib/src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart`
+- `frontend/lib/src/features/gps_aporte/presentation/pages/gps_aporte_page.dart`
+- `frontend/lib/src/features/dashboard/presentation/pages/dashboard_page.dart`
+- `frontend/lib/main.dart`
+- `frontend/test/features/market_quarantine/market_quarantine_test.dart`
+- `frontend/test/features/dashboard/presentation/pages/dashboard_page_test.dart`
+- `frontend/test/main_shell_navigation_test.dart`
+- `docs/workspace.dsl`
+- `docs/bmad/implementation-artifacts/deferred-work.md`
+- `docs/bmad/implementation-artifacts/spec-4-6-ui-quarentena-evento-corporativo-retomar-cotacao.md`
+
 ### Review Findings
 
 Revisão em 2026-11-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor), diff da branch contra `main`. Veredito por achado verificado no código.
@@ -110,14 +141,14 @@ Revisão em 2026-11-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Accept
 - [ ] [Review][Decision] Carteira exibe cartões de alerta, não uma linha com `badge-quarantine`, e a flag `corporateEventQuarantine` da custódia não existe — a spec congelada (AC 1 e matriz) pede linha/flag; o desvio está só no Spec Change Log. Opções: (1) aceitar os cartões e reconciliar a spec (recomendado, menor risco); (2) adicionar o selo por linha no `DataTable` com a flag na custódia (backend + tabela). [`dashboard_page.dart:200`, `financial_data_table.dart`] (medium)
 - [ ] [Review][Decision] A lista de quarentenas é carregada uma única vez por seção, e o `StatefulShellRoute.indexedStack` mantém as abas vivas — uma quarentena aberta depois do primeiro carregamento só aparece após reiniciar o app. Opções: (1) recarregar quando a custódia for recarregada (recomendado); (2) recarregar ao retomar o app; (3) polling. [`quarantine_alerts_section.dart:29-39`] (medium)
 - [ ] [Review][Decision] `isConfirmedByOverride` ignora o circuit breaker quando a cotação é igual ao `anomalousPrice` de um registro `OVERRIDDEN`, sem limite de tempo; uma cotação que se mova um centavo antes do consumo do evento reabre a quarentena. Opções: (1) manter como está; (2) exigir também preço persistido igual ao `frozenPrice` (recomendado); (3) tolerância percentual. [`SyncMarketDataUseCase.java`] (low)
-- [ ] [Review][Patch] `resume()` descarta o sucesso quando `load()` ou `reset()` altera `_generation`: o ticker fica em `_resuming` (botão desabilitado para sempre) e um `load()` antigo pode reinserir o alerta já retomado. Separar época de `reset()` e limpar `_resuming` em `finally` [`market_quarantine_provider.dart:36-70`] (medium)
-- [ ] [Review][Patch] O fluxo pós-retomada não é observado por nenhum teste (recarga da carteira, `invalidateSimulation` a partir de `loaded`, recarga no 404) e a seção na `DashboardPage` não tem teste; capturar `GpsAporteProvider` antes dos `await` para não perder a invalidação se o contexto desmontar [`quarantine_alerts_section.dart:~120-135`, `market_quarantine_test.dart`] (medium)
-- [ ] [Review][Patch] A regra de posse do override não tem teste para posição zerada, ticker fracionário (`PETR4F`) e usuário inexistente, e nenhum IT garante que um registro `OVERRIDDEN` fica fora da listagem [`MarketQuarantineIT.java`, `UserCustodyTickerAdapter.java`] (medium)
-- [ ] [Review][Patch] O commit apaga `backend/api/test-uploads-dedup/dedup-test.xlsx`, arquivo alheio à história (efeito de rodar `TradeDeduplicationIT`); restaurar a partir da `main` [`backend/api/test-uploads-dedup/dedup-test.xlsx`] (medium)
-- [ ] [Review][Patch] Acessibilidade: a seção anuncia mensagem antiga ao montar (`_lastAnnouncement` começa em 0) e anuncia duas vezes quando Carteira e GPS estão vivos; o banner de falha não é região viva [`quarantine_alerts_section.dart:41-52,~220`] (low)
-- [ ] [Review][Patch] O diálogo de confirmação não mostra a cotação recebida (`anomalousPrice`) que o usuário aceitará [`quarantine_alerts_section.dart:~95`] (low)
-- [ ] [Review][Patch] O comentário de `reset()` ("Limpa todo o estado…") ficou acima de `invalidateSimulation()` [`gps_aporte_provider.dart:110-123`] (low)
-- [ ] [Review][Patch] Spec sem `File List` (exigida pelo AGENTS.md) e com tarefas marcadas que não correspondem ao diff (`ContributionGpsIT`, cripto); ajustar apenas Tasks/File List/Change Log, não o bloco congelado [este arquivo] (low)
+- [x] [Review][Patch] `resume()` descarta o sucesso quando `load()` ou `reset()` altera `_generation`: o ticker fica em `_resuming` (botão desabilitado para sempre) e um `load()` antigo pode reinserir o alerta já retomado. Separar época de `reset()` e limpar `_resuming` em `finally` [`market_quarantine_provider.dart:36-70`] (medium)
+- [x] [Review][Patch] O fluxo pós-retomada não é observado por nenhum teste (recarga da carteira, `invalidateSimulation` a partir de `loaded`, recarga no 404) e a seção na `DashboardPage` não tem teste; capturar `GpsAporteProvider` antes dos `await` para não perder a invalidação se o contexto desmontar [`quarantine_alerts_section.dart:~120-135`, `market_quarantine_test.dart`] (medium)
+- [x] [Review][Patch] A regra de posse do override não tem teste para posição zerada, ticker fracionário (`PETR4F`) e usuário inexistente, e nenhum IT garante que um registro `OVERRIDDEN` fica fora da listagem [`MarketQuarantineIT.java`, `UserCustodyTickerAdapter.java`] (medium)
+- [x] [Review][Patch] O commit apaga `backend/api/test-uploads-dedup/dedup-test.xlsx`, arquivo alheio à história (efeito de rodar `TradeDeduplicationIT`); restaurar a partir da `main` [`backend/api/test-uploads-dedup/dedup-test.xlsx`] (medium)
+- [x] [Review][Patch] Acessibilidade: a seção anuncia mensagem antiga ao montar (`_lastAnnouncement` começa em 0) e anuncia duas vezes quando Carteira e GPS estão vivos; o banner de falha não é região viva [`quarantine_alerts_section.dart:41-52,~220`] (low)
+- [x] [Review][Patch] O diálogo de confirmação não mostra a cotação recebida (`anomalousPrice`) que o usuário aceitará [`quarantine_alerts_section.dart:~95`] (low)
+- [x] [Review][Patch] O comentário de `reset()` ("Limpa todo o estado…") ficou acima de `invalidateSimulation()` [`gps_aporte_provider.dart:110-123`] (low)
+- [x] [Review][Patch] Spec sem `File List` (exigida pelo AGENTS.md) e com tarefas marcadas que não correspondem ao diff (`ContributionGpsIT`, cripto); ajustar apenas Tasks/File List/Change Log, não o bloco congelado [este arquivo] (low)
 - [x] [Review][Defer] Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários; só há `overridden_by_user_id` como trilha — deferred: risco residual aceito na Decisão 1 da spec; avaliar piso de posição, auditoria ou papel administrativo [`OverrideMarketQuarantineUseCase.java`]
 - [x] [Review][Defer] `TradeDeduplicationIT` grava em `./test-uploads-dedup` (caminho versionado) e apaga o arquivo da `main` a cada execução — deferred: pré-existente; usar diretório temporário ou `.gitignore` [`TradeDeduplicationIT.java:37`]
 

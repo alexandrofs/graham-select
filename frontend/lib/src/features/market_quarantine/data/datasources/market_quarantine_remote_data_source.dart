@@ -23,19 +23,29 @@ class MarketQuarantineRemoteDataSource {
       if (response.statusCode == 200 && data is List) {
         return data
             .whereType<Map>()
-            .map((item) => MarketQuarantineModel.fromJson(Map<String, dynamic>.from(item)))
+            .map(
+              (item) => MarketQuarantineModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ),
+            )
             .whereType<MarketQuarantine>()
             .toList();
       }
       throw _mapStatus(response.statusCode);
     } on MarketQuarantineException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR on GET $listPath: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR on GET $listPath: $e\n$stackTrace',
+      );
       rethrow;
     } on DioException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR on GET $listPath: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR on GET $listPath: $e\n$stackTrace',
+      );
       throw _mapStatus(e.response?.statusCode);
     } catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR unexpected on list: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR unexpected on list: $e\n$stackTrace',
+      );
       throw const MarketQuarantineException(MarketQuarantineFailure.generic);
     }
   }
@@ -48,13 +58,19 @@ class MarketQuarantineRemoteDataSource {
       if (response.statusCode == 200) return;
       throw _mapStatus(response.statusCode);
     } on MarketQuarantineException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR on POST $path: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR on POST $path: $e\n$stackTrace',
+      );
       rethrow;
     } on DioException catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR on POST $path: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR on POST $path: $e\n$stackTrace',
+      );
       throw _mapStatus(e.response?.statusCode);
     } catch (e, stackTrace) {
-      debugPrint('[MarketQuarantineRemoteDataSource] ERROR unexpected on override: $e\n$stackTrace');
+      debugPrint(
+        '[MarketQuarantineRemoteDataSource] ERROR unexpected on override: $e\n$stackTrace',
+      );
       throw const MarketQuarantineException(MarketQuarantineFailure.generic);
     }
   }

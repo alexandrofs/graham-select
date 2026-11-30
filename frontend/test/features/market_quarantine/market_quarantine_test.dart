@@ -9,6 +9,7 @@ import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
 import 'package:frontend/src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
 import 'package:frontend/src/features/cerrado_diagram/presentation/widgets/cvm_regulatory_footer.dart';
+import 'package:frontend/src/features/gps_aporte/data/models/gps_simulation_models.dart';
 import 'package:frontend/src/features/gps_aporte/domain/entities/gps_simulation.dart';
 import 'package:frontend/src/features/gps_aporte/domain/repositories/gps_repository.dart';
 import 'package:frontend/src/features/market_quarantine/data/datasources/market_quarantine_remote_data_source.dart';
@@ -61,6 +62,23 @@ class _NoopGpsRepo implements GpsRepository {
   Future<GpsSimulation> simulate(double amount) => throw UnimplementedError();
 }
 
+class _LoadedGpsRepo implements GpsRepository {
+  @override
+  Future<GpsSimulation> simulate(double amount) async => GpsSimulationModel.fromJson(<String, dynamic>{
+    'contributionAmount': '1500.00',
+    'currentPortfolioValue': 10000,
+    'projectedPortfolioValue': '11500.00',
+    'totalAllocatedAmount': '0.00',
+    'unallocatedRiskProtectedBalance': 0,
+    'unallocatedEmptyClassBalance': 0,
+    'residualChangeBalance': '0.00',
+    'lines': <Map<String, dynamic>>[],
+    'macroClassSummary': <Map<String, dynamic>>[],
+    'upgradeRequired': false,
+    'cvmDisclaimer': 'Aviso CVM da API.',
+  });
+}
+
 const MarketQuarantine _petr = MarketQuarantine(
   ticker: 'PETR4',
   frozenPrice: 40,
@@ -81,7 +99,7 @@ Future<void> _pump(
   WidgetTester tester,
   MarketQuarantineProvider provider, {
   PrivacyProvider? privacy,
-  bool withGps = false,
+  GpsAporteProvider? gps,
 }) async {
   tester.view.physicalSize = const Size(420, 1600);
   tester.view.devicePixelRatio = 1.0;
@@ -91,10 +109,7 @@ Future<void> _pump(
       providers: <ChangeNotifierProvider<ChangeNotifier>>[
         ChangeNotifierProvider<MarketQuarantineProvider>.value(value: provider),
         if (privacy != null) ChangeNotifierProvider<PrivacyProvider>.value(value: privacy),
-        if (withGps)
-          ChangeNotifierProvider<GpsAporteProvider>(
-            create: (_) => GpsAporteProvider(repository: _NoopGpsRepo()),
-          ),
+        if (gps != null) ChangeNotifierProvider<GpsAporteProvider>.value(value: gps),
       ],
       child: MaterialApp(
         theme: AppTheme.lightTheme,
@@ -256,6 +271,26 @@ void main() {
       expect(repo.overridden, <String>['PETR4']);
     });
 
+    test('retomada concluída durante um load em andamento não fica presa nem é revertida', () async {
+      await provider.load();
+      final listCompleter = Completer<List<MarketQuarantine>>();
+      repo.onList = () => listCompleter.future;
+      final loading = provider.load();
+      expect(await provider.resume('PETR4'), isTrue);
+      expect(provider.isResuming('PETR4'), isFalse);
+      // A listagem iniciada antes da retomada ainda traz o ticker.
+      listCompleter.complete(<MarketQuarantine>[_petr]);
+      await loading;
+      expect(provider.items, isEmpty);
+    });
+
+    test('ticker retomado reaparece em um load posterior (nova quarentena)', () async {
+      await provider.load();
+      expect(await provider.resume('PETR4'), isTrue);
+      await provider.load();
+      expect(provider.items, <MarketQuarantine>[_petr]);
+    });
+
     test('resposta tardia após reset é descartada', () async {
       await provider.load();
       final completer = Completer<void>();
@@ -336,14 +371,41 @@ void main() {
       expect(find.byKey(const Key('quarantine_alerts_section')), findsNothing);
     });
 
-    testWidgets('confirmar com GPS presente invalida o resultado sem erro', (tester) async {
-      await _pump(tester, provider, withGps: true);
+    testWidgets('confirmar invalida o resultado já carregado do GPS e mantém o valor digitado', (tester) async {
+      final gps = GpsAporteProvider(repository: _LoadedGpsRepo());
+      addTearDown(gps.dispose);
+      gps.amountInput.setAmount(1500);
+      await gps.simulate();
+      expect(gps.status, GpsAporteStatus.loaded);
+
+      await _pump(tester, provider, gps: gps);
       await tester.tap(find.byKey(const Key('quarantine_resume_PETR4')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('quarantine_confirm_resume')));
       await tester.pumpAndSettle();
+
       expect(repo.overridden, <String>['PETR4']);
-      expect(tester.takeException(), isNull);
+      expect(gps.status, GpsAporteStatus.initial);
+      expect(gps.simulation, isNull);
+      expect(gps.amountInput.amount, 1500);
+    });
+
+    testWidgets('o diálogo mostra a cotação recebida que passará a valer', (tester) async {
+      await _pump(tester, provider);
+      await tester.tap(find.byKey(const Key('quarantine_resume_PETR4')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('A cotação recebida (R\$'), findsOneWidget);
+      expect(find.textContaining('20,00'), findsOneWidget);
+    });
+
+    testWidgets('o diálogo mascara a cotação recebida no Modo Privacidade', (tester) async {
+      final privacy = PrivacyProvider(initialPrivacyMode: true);
+      addTearDown(privacy.dispose);
+      await _pump(tester, provider, privacy: privacy);
+      await tester.tap(find.byKey(const Key('quarantine_resume_PETR4')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('20,00'), findsNothing);
+      expect(find.textContaining(PrivacyProvider.maskedCurrencyValue), findsWidgets);
     });
 
     testWidgets('403 mantém o alerta e mostra a mensagem de permissão', (tester) async {
