@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/src/core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/notifications/domain/models/whatsapp_notification_models.dart';
@@ -130,6 +131,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -180,10 +182,10 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                     ),
                   ),
                 Card(
-                  color: AppTheme.surfaceColor,
+                  color: tokens.surfaceElevated,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                    side: BorderSide(color: tokens.borderSubtle),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(20.0),
@@ -217,9 +219,9 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                             'Autorizo o envio de alertas via WhatsApp (LGPD)',
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: const Text(
+                          subtitle: Text(
                             'Você pode revogar seu consentimento a qualquer momento.',
-                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                            style: TextStyle(color: tokens.textSecondary, fontSize: 12),
                           ),
                           value: _optedIn,
                           onChanged: (val) => setState(() {
@@ -340,9 +342,9 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                 ),
                 const SizedBox(height: 12),
                 if (provider.history.isEmpty)
-                  const Text(
+                  Text(
                     'Nenhum alerta enviado até o momento.',
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: tokens.textSecondary),
                   )
                 else
                   ListView.separated(
@@ -354,7 +356,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                       final item = provider.history[index];
                       final isSent = item.status == 'SENT';
                       return Card(
-                        color: AppTheme.surfaceColor,
+                        color: tokens.surfaceElevated,
                         child: ListTile(
                           leading: Icon(
                             isSent ? Icons.check_circle : Icons.error,

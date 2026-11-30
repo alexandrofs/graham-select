@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -101,6 +102,7 @@ class AnalyticalLensTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final tagProvider = Provider.of<TagProvider?>(context);
     if (tagProvider == null) {
       return const SizedBox.shrink();
@@ -112,9 +114,9 @@ class AnalyticalLensTabs extends StatelessWidget {
       key: const Key('analytical_lens_tabs'),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceColor,
+        color: tokens.surfaceElevated,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,13 +129,13 @@ class AnalyticalLensTabs extends StatelessWidget {
                 color: AppTheme.primaryColor,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Lente Analítica',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppTheme.textColor,
+                    color: tokens.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
                     fontFamily: 'DM Sans',
@@ -201,7 +203,7 @@ class AnalyticalLensTabs extends StatelessWidget {
                       side: BorderSide(
                         color: selectedId == null
                             ? AppTheme.primaryColor
-                            : Colors.white.withValues(alpha: 0.14),
+                            : tokens.borderSubtle,
                       ),
                     ),
                   ),
@@ -225,7 +227,7 @@ class AnalyticalLensTabs extends StatelessWidget {
                           side: BorderSide(
                             color: isSelected
                                 ? tagColor
-                                : Colors.white.withValues(alpha: 0.14),
+                                : tokens.borderSubtle,
                           ),
                           label: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 220),
@@ -256,15 +258,15 @@ class AnalyticalLensTabs extends StatelessWidget {
                                     vertical: 1,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.10),
+                                    color: tokens.borderSubtle,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     '${tag.assetCount}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white70,
+                                      color: tokens.textSecondary,
                                       fontFamily: 'JetBrains Mono',
                                     ),
                                   ),
@@ -296,6 +298,7 @@ class ActiveTagLensBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final tagProvider = Provider.of<TagProvider?>(context);
     final selectedTag = tagProvider?.selectedFilterTag;
     if (tagProvider == null || selectedTag == null) {
@@ -329,8 +332,8 @@ class ActiveTagLensBadge extends StatelessWidget {
               'Visualizando: ${selectedTag.name}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: tokens.textPrimary,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 fontFamily: 'DM Sans',
@@ -343,7 +346,7 @@ class ActiveTagLensBadge extends StatelessWidget {
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 40),
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              foregroundColor: Colors.white,
+              foregroundColor: tokens.brandPrimary,
             ),
             onPressed: () {
               tagProvider.selectFilterTag(null);
@@ -416,6 +419,7 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final tagProvider = context.watch<TagProvider>();
     final remaining = widget.untaggedTickers
         .map((t) => t.trim().toUpperCase())
@@ -424,7 +428,7 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
 
     return SafeArea(
       child: Material(
-        color: AppTheme.surfaceColor,
+        color: tokens.surfaceElevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         child: Container(
           key: const Key('untagged_assets_quick_sheet'),
@@ -444,31 +448,31 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
                   size: 20,
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Ativos sem Tag',
                     style: TextStyle(
                       fontFamily: 'DM Sans',
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
-                      color: AppTheme.textColor,
+                      color: tokens.textPrimary,
                     ),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Fechar',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                  icon: Icon(Icons.close_rounded, color: tokens.textSecondary),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Toque em um ativo para associá-lo às suas tags sem sair da visão atual.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
-                color: Colors.white70,
+                color: tokens.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
@@ -483,13 +487,13 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
                       size: 40,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Todos os ativos listados já possuem tags associadas.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 14,
-                        color: Colors.white,
+                        color: tokens.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -505,7 +509,7 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: remaining.length,
-                  separatorBuilder: (_, _) => const Divider(color: Colors.white12),
+                  separatorBuilder: (_, _) => Divider(color: tokens.borderSubtle),
                   itemBuilder: (context, index) {
                     final ticker = remaining[index];
                     return ListTile(
@@ -517,23 +521,23 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
                       ),
                       title: Text(
                         ticker,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: tokens.textPrimary,
                         ),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Sem tag associada',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12,
-                          color: Colors.white54,
+                          color: tokens.textMuted,
                         ),
                       ),
-                      trailing: const Icon(
+                      trailing: Icon(
                         Icons.add_circle_outline,
-                        color: Colors.white70,
+                        color: tokens.textSecondary,
                       ),
                       onTap: () => _openAssetSelector(context, ticker),
                     );

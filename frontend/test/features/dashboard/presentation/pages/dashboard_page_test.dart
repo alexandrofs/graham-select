@@ -158,6 +158,27 @@ void main() {
     verify(mockPortfolioProvider.loadSummary()).called(2);
   });
 
+  testWidgets('cabeçalho empilha em tela estreita sem overflow nem quebra letra a letra', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    when(mockPortfolioProvider.status).thenReturn(PortfolioStatus.error);
+    when(mockPortfolioProvider.errorMessage).thenReturn('x');
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final title = find.text('Bem-vindo ao seu Dashboard');
+    final button = find.text('Atualizar Carteira / + Ativo');
+    expect(title, findsOneWidget);
+    expect(button, findsOneWidget);
+    expect(tester.getSize(title).width, greaterThan(200));
+    expect(tester.getTopLeft(button).dy, greaterThan(tester.getBottomLeft(title).dy));
+  });
+
   testWidgets('should render MotivationalClockCard in empty state when GoalsProvider has no goal', (tester) async {
     final goalsProvider = GoalsProvider(repository: _FakeGoalsRepository());
 

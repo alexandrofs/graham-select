@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/src/core/theme/app_theme.dart';
@@ -80,6 +82,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildErrorState(String? error) {
+    final tokens = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -96,7 +99,7 @@ class _ProfilePageState extends State<ProfilePage> {
             Text(
               error ?? 'Erro desconhecido',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: tokens.textSecondary),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -111,6 +114,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildContent(BuildContext context, ProfileProvider provider) {
+    final tokens = KernoThemeData.of(context);
     final profile = provider.profile!;
     final isTrial =
         profile.tier.toUpperCase() == 'TRIAL' ||
@@ -129,7 +133,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
                 child: Text(
                   profile.fullName.isNotEmpty ? profile.fullName[0].toUpperCase() : 'U',
-                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: tokens.textPrimary),
                 ),
               ),
               const SizedBox(width: 20),
@@ -143,7 +147,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     Text(
                       profile.email,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens.textSecondary),
                     ),
                   ],
                 ),
@@ -154,10 +158,10 @@ class _ProfilePageState extends State<ProfilePage> {
 
           // Card de Assinatura Atual
           Card(
-            color: AppTheme.surfaceColor,
+            color: tokens.surfaceElevated,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              side: BorderSide(color: tokens.borderSubtle),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -199,9 +203,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   'Trial Expira em ${profile.daysRemaining ?? 0} dias',
                                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD97706)),
                                 ),
-                                const Text(
+                                Text(
                                   'Aproveite todos os recursos Premium.',
-                                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
                                 ),
                               ],
                             ),
@@ -222,10 +226,10 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 24),
 
           Card(
-            color: AppTheme.surfaceColor,
+            color: tokens.surfaceElevated,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              side: BorderSide(color: tokens.borderSubtle),
             ),
             child: ListTile(
               key: const Key('profile_family_holding_button'),
@@ -238,9 +242,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Holding Familiar (Multi-CPF)',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Vincule CPFs de dependentes para importar extratos e consolidar a carteira da família.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: tokens.textSecondary, fontSize: 13),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/family-profiles'),
@@ -250,10 +254,10 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 16),
 
           Card(
-            color: AppTheme.surfaceColor,
+            color: tokens.surfaceElevated,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              side: BorderSide(color: tokens.borderSubtle),
             ),
             child: ListTile(
               key: const Key('profile_tags_management_button'),
@@ -266,9 +270,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Tags da Carteira',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Crie e organize tags personalizadas para agrupar e filtrar seus ativos.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: tokens.textSecondary, fontSize: 13),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/tags'),
@@ -278,10 +282,10 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 16),
 
           Card(
-            color: AppTheme.surfaceColor,
+            color: tokens.surfaceElevated,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              side: BorderSide(color: tokens.borderSubtle),
             ),
             child: ListTile(
               key: const Key('profile_whatsapp_notifications_button'),
@@ -294,42 +298,45 @@ class _ProfilePageState extends State<ProfilePage> {
                 'Alertas via WhatsApp',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle: const Text(
+              subtitle: Text(
                 'Configure gatilhos de proventos, rebalanceamento e marcos de meta no seu WhatsApp.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: tokens.textSecondary, fontSize: 13),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/notifications/whatsapp'),
             ),
           ),
 
-          const SizedBox(height: 16),
+          // Web Push só existe no navegador; no app nativo não é suportado.
+          if (kIsWeb) ...[
+            const SizedBox(height: 16),
 
-          Card(
-            color: AppTheme.surfaceColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            Card(
+              color: tokens.surfaceElevated,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: tokens.borderSubtle),
+              ),
+              child: ListTile(
+                key: const Key('profile_web_push_notifications_button'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                leading: CircleAvatar(
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
+                  child: const Icon(Icons.mark_chat_unread_outlined, color: AppTheme.primaryColor),
+                ),
+                title: const Text(
+                  'Alertas Web Push (Graham)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  'Receba notificações no navegador quando um ativo entrar na Zona de Compra de Graham.',
+                  style: TextStyle(color: tokens.textSecondary, fontSize: 13),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/notifications/web-push'),
+              ),
             ),
-            child: ListTile(
-              key: const Key('profile_web_push_notifications_button'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              leading: CircleAvatar(
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                child: const Icon(Icons.mark_chat_unread_outlined, color: AppTheme.primaryColor),
-              ),
-              title: const Text(
-                'Alertas Web Push (Graham)',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: const Text(
-                'Receba notificações no navegador quando um ativo entrar na Zona de Compra de Graham.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/notifications/web-push'),
-            ),
-          ),
+          ],
 
           const SizedBox(height: 40),
           // Botão de Sair

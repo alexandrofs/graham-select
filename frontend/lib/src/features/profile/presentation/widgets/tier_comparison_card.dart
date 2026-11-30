@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class TierComparisonCard extends StatelessWidget {
@@ -71,6 +72,7 @@ class TierComparisonCard extends StatelessWidget {
     Color color, {
     bool isHighlighted = false,
   }) {
+    final tokens = KernoThemeData.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -98,7 +100,7 @@ class TierComparisonCard extends StatelessWidget {
         Text(
           description,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textColor.withValues(alpha: 0.7),
+            color: tokens.textSecondary,
           ),
         ),
         const SizedBox(height: 16),
