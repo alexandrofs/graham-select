@@ -7,6 +7,7 @@ import afsdigital.grahamselect.common.upload.application.repository.B3ImportStat
 import afsdigital.grahamselect.common.upload.domain.events.TradeExtractedEvent;
 import afsdigital.grahamselect.common.upload.domain.model.B3ImportStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -52,6 +53,12 @@ public class KafkaTradeExtractedConsumerIT {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void cleanTrades() {
+        // H2 em memória persiste entre contextos (DB_CLOSE_DELAY=-1): isola os testes entre si
+        tradeRepository.deleteAll();
+    }
 
     @Test
     public void shouldHandleRaceConditionAndDeduplicateTrades() throws Exception {

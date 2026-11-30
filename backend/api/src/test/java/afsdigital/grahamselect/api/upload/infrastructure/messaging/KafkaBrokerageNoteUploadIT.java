@@ -137,7 +137,8 @@ public class KafkaBrokerageNoteUploadIT {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
 
-        ConsumerRecord<String, String> record1 = KafkaTestUtils.getSingleRecord(consumer, TopicConstants.TRADE_EXTRACTED_TOPIC, Duration.ofSeconds(15));
+        // A nota gera mais de um trade; getSingleRecord falha se vierem no mesmo poll (timing). Valida o primeiro (mesma chave/partição, ordem preservada).
+        ConsumerRecord<String, String> record1 = KafkaTestUtils.getRecords(consumer, Duration.ofSeconds(15), 1).iterator().next();
         assertThat(record1).isNotNull();
         TradeExtractedEvent event1 = mapper.readValue(record1.value(), TradeExtractedEvent.class);
         assertThat(event1.userId()).isEqualTo(userId);

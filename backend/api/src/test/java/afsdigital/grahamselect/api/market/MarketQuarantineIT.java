@@ -80,6 +80,8 @@ public class MarketQuarantineIT extends BaseRepositoryIT {
         jdbcTemplate.update("DELETE FROM tb_cerrado_asset_grade");
         jdbcTemplate.update("DELETE FROM tb_cerrado_preferences");
         jdbcTemplate.update("DELETE FROM tb_market_ticker_quarantine");
+        jdbcTemplate.update("DELETE FROM stock_price");
+        jdbcTemplate.update("DELETE FROM company_intrinsic_value");
         companyJpaRepository.deleteAll();
         userRepository.deleteAll();
     }
