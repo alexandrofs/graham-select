@@ -9,6 +9,7 @@ Plataforma de gestão de carteiras e valuation (em transição de marca pública
 
 - Abra sempre uma branch atualizada a partir da `main` (ou base designada) antes de implementar (`git checkout -b feature/<nome> main`); nunca trabalhe direto na `main`.
 - Use Conventional Commits (`feat:`, `fix:`, `chore:`) e mantenha histórias coesas (~20–25 arquivos como alerta para fatiar).
+- Inclua a história no assunto do commit, no formato `feat(gps): descrição (Story 4.3)`, e não misture trabalho de outra história nem de tooling (skills, config BMAD) no mesmo commit; a atribuição por história nas retrospectivas depende desse marcador.
 - Em modo autônomo/YOLO, execute apenas tarefas de baixo risco ou documentação; mudanças em autenticação, ingestão, cálculos financeiros, CORS, portas, banco ou produção exigem aprovação humana e validação E2E antes do merge na `main`.
 - Não marque uma história como `done` sem marcar todas as tarefas `[x]` e preencher a `File List` com os arquivos criados/alterados; ao criar histórias, cruze cenários de exceção/circuit breaker de `docs/bmad/planning-artifacts/epics.md` e valide contratos de API contra os controllers existentes.
 - Nunca altere migrations Liquibase já aplicadas em `backend/common/src/main/resources/db/changelog/`; toda mudança de esquema exige nova migration incremental e idempotente (com `preConditions` ou `validCheckSum` quando pertinente).
@@ -52,6 +53,7 @@ Plataforma de gestão de carteiras e valuation (em transição de marca pública
 ## Armadilhas conhecidas
 
 - Cálculos financeiros (Java e Dart): valide entradas com `Double.isFinite` / `.isFinite`, aplique `clamp` em percentuais (0–100) e valores negativos de patrimônio/aporte, evite `0 * Infinity` e divisão por zero, e converta `NaN`/`Infinity` em estado explícito (ex.: `isUnreachable`) antes da UI/JSON.
+- Histórias financeiras (GPS, Graham, aportes): cubra com teste as guardas de borda recorrentes — divisão por zero, valor intrínseco intermediário zero/negativo (`LPA`/`VPA` ≤ 0), patrimônio zero, e preço ausente; em testes assíncronos (Dart/Java) use `await`/`expectLater` em `throwsA` e `Future`, pois `expect` sem `await` passa em falso.
 - Lógica duplicada entre Java e Dart (ex.: `TimeToGoalCalculator`): corrija sempre ambas as implementações e adicione o caso em `backend/common/src/test/resources/goals/time-to-goal-parity-vectors.json` (lido diretamente por `frontend/test/features/goals/domain/services/time_to_goal_calculator_parity_test.dart`).
 - Entidades JPA com `UUID` no MySQL/Liquibase: force persistência textual (`CHAR(36)`/`VARCHAR`), pois o mapeamento binário padrão já quebrou queries e migrations em produção.
 - Esquemas nos planos Kerno 2.0 (`ARCHITECTURE-SPINE.md`, `epic-1-context.md`) citam nomes ilustrativos como `tb_user`; confira sempre os nomes reais sem prefixo (`users`, `trades`, `financial_goals`) nos changelogs Liquibase antes de escrever SQL ou migrations.
