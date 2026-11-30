@@ -124,7 +124,7 @@ workspace {
                 apiController -> cerradoService "Expõe endpoints /api/v1/cerrado/templates, /api/v1/cerrado/preferences e /api/v1/cerrado/grades"
                 apiController -> contributionGpsApi "Expõe POST /api/v1/gps/simulate"
                 apiController -> kernoAiDiagnosticService "Expõe GET/POST /api/v1/ai/diagnostic e POST /api/v1/ai/diagnostic/feedback"
-                apiController -> marketDataCircuitBreaker "Expõe POST /api/v1/market/tickers/{ticker}/override-quarantine e GET /api/v1/market/tickers/{ticker}/quarantine"
+                apiController -> marketDataCircuitBreaker "Expõe POST /api/v1/market/tickers/{ticker}/override-quarantine (restrito a quem possui o ativo), GET /api/v1/market/tickers/{ticker}/quarantine e GET /api/v1/market/tickers/quarantines"
                 geradorEventosService -> producerService
                 producerService -> kafka "Publica evento de dados de empresas"
             }
@@ -136,6 +136,7 @@ workspace {
                 webApplication -> apiController "Chama API de Upload de arquivo de dados"
                 webApplication -> browserPushServices "Registra service worker e subscreve a notificações push"
                 webApplication -> contributionGpsApi "Simula aporte via POST /api/v1/gps/simulate (tela GPS de Aporte)"
+                webApplication -> marketDataCircuitBreaker "Lista quarentenas via GET /api/v1/market/tickers/quarantines e retoma cotação via POST /api/v1/market/tickers/{ticker}/override-quarantine (Carteira e GPS de Aporte)"
             }
             
             dataProcessor = container "Financial Data Processor" {

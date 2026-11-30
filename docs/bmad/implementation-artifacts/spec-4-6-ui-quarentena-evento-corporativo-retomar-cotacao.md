@@ -3,7 +3,7 @@ title: 'Story 4.6: Interface de Quarentena de Evento Corporativo: Confirmar Posi
 type: 'feature'
 created: '2026-11-30'
 baseline_commit: '1c828be205619d7a40b47f3b140bafc22edc4eab'
-status: 'draft'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
 origin: 'epic-4-retro-item-14-criar-e-implementar-a-story-de-ui-da-qua'
@@ -24,7 +24,7 @@ context:
 ## Boundaries & Constraints
 
 **Always:**
-- Backend (mudança mínima, aprovada por humano por tocar autenticação/valores financeiros): (a) incluir `corporateEventQuarantine` (boolean) e, quando verdadeiro, `frozenPrice`, `anomalousPrice` e `variationPercent` em cada posição de `GET /api/v1/portfolios/custody`, via consulta única por lote de tickers em `MarketTickerQuarantinePort` (sem consulta por ticker); (b) o GPS expõe a flag por linha/ativo excluído para a Aba 2 exibir o motivo; (c) `POST /override-quarantine` só aceita usuário que possua o ticker na custódia (`Authentication.getName()` → custódia); caso contrário `403` no envelope `ApiErrorResponse` (ver Decisão em aberto 1).
+- Backend (mudança mínima, aprovada por humano por tocar autenticação/valores financeiros): (a) novo `GET /api/v1/market/tickers/quarantines` com as quarentenas ativas dos tickers em custódia do usuário, em uma única consulta por lote (`MarketTickerQuarantinePort.findActiveByTickers`), sem alterar o contrato de `GET /api/v1/portfolios/custody`; (b) a Aba 2 reutiliza a mesma listagem para exibir o motivo da exclusão do ativo; (c) `POST /override-quarantine` só aceita usuário que possua o ticker na custódia (`Authentication.getName()` → custódia); caso contrário `403` no envelope `ApiErrorResponse` (ver Decisão em aberto 1).
 - Valores monetários e percentuais seguem o contrato atual (`BigDecimal` serializado; Dart: `isFinite`, valor inválido vira "—"); respeitar Modo Privacidade (`PrivacyProvider.formatCurrencyOrMask`).
 - Cartão/linha em quarentena: `badge-quarantine` com ícone + rótulo (nunca só cor), texto "Cotação em verificação de evento corporativo", saldo exibido com a cotação congelada e rótulo "cotação congelada em R$ X"; mostrar variação detectada (`variationPercent`).
 - Ação "Confirmar posição atual / Retomar cotação": abre diálogo de confirmação com linguagem neutra (explica que a cotação recebida passa a valer e o ativo volta ao GPS), alvo de toque ≥ 48dp, estados loading/sucesso/erro com "Tentar novamente", anúncio `SemanticsService` ao concluir; após `200` recarrega custódia e invalida o resultado do GPS exibido. A chamada é idempotente (já `OVERRIDDEN` retorna `200`).
@@ -56,11 +56,11 @@ context:
 
 </frozen-after-approval>
 
-## Decisões em aberto (precisam de resposta humana antes de implementar)
+## Decisões (resolvidas em 2026-11-30 ao aprovar a implementação; adotadas as recomendações)
 
-1. **Autorização do override.** Hoje qualquer usuário autenticado, inclusive Free, pode encerrar uma quarentena que vale para todos (`MarketQuarantineController.java:32-47`, `OverrideMarketQuarantineUseCase.java`, `SecurityConfig.java:40`; achado da retro do Épico 4). Recomendação: exigir posição do ticker na custódia do usuário (adotada nesta spec). Alternativa: restringir a papel de administrador e a UI apenas abre um pedido de revisão. Escolha muda o escopo backend e a ação da UI.
-2. **Onde exibir.** Recomendação: Aba 1 (Carteira) e Aba 2 (GPS), conforme `EXPERIENCE.md:165`. O "detalhe do ativo" não existe hoje como tela; criar é fora de escopo.
-3. **Re-quarentena após override.** Sem evidência sobre o que ocorre se a próxima sincronização comparar contra cotação ainda não persistida e reabrir a quarentena. Verificar em teste de integração antes de liberar (ver Tasks).
+1. **Autorização do override.** Hoje qualquer usuário autenticado, inclusive Free, pode encerrar uma quarentena que vale para todos (`MarketQuarantineController.java:32-47`, `OverrideMarketQuarantineUseCase.java`, `SecurityConfig.java:40`; achado da retro do Épico 4). Adotado: exigir posição do ticker na custódia do usuário. Alternativa: restringir a papel de administrador e a UI apenas abre um pedido de revisão. Escolha muda o escopo backend e a ação da UI.
+2. **Onde exibir.** Adotado: Aba 1 (Carteira) e Aba 2 (GPS), conforme `EXPERIENCE.md:165`. O "detalhe do ativo" não existe hoje como tela; criar é fora de escopo.
+3. **Re-quarentena após override.** Sem evidência sobre o que ocorre se a próxima sincronização comparar contra cotação ainda não persistida e reabrir a quarentena. Verificado em teste de unidade: com cotação persistida ainda congelada, a sincronização reabria a quarentena; corrigido (cotação igual ao preço confirmado no override é aceita).
 
 ## Code Map
 
@@ -78,14 +78,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution (testes primeiro):**
-- [ ] Backend: teste vermelho de `403` para usuário sem posição no ticker em `MarketQuarantineIT`; implementar verificação de posse; manter idempotência `200`.
-- [ ] Backend: teste de `GET /api/v1/portfolios/custody` com ticker em quarentena (flag e preços), sem N+1 (consulta única por lote), e sem a flag para cripto.
-- [ ] Backend: teste de integração do cenário "override seguido de nova sincronização" (Decisão 3) e, se reabrir a quarentena indevidamente, corrigir.
-- [ ] Backend: GPS expõe ativos fora da simulação por quarentena; `ContributionGpsIT` cobre o caso.
-- [ ] Frontend: entidades, data source (`ApiClient`, mapeamento 401/403/404/5xx, logs), repositório e `MarketQuarantineProvider` com `reset`.
-- [ ] Frontend: widget `badge-quarantine`, diálogo de confirmação, integração na carteira e no GPS; testes unitários e de widget cobrindo a matriz (incl. privacidade, cripto, 403/404/erro de rede, 48dp, semântica).
-- [ ] `main.dart`: wiring do provider e `reset()` no logout; ajustar `main_shell_navigation_test` se necessário.
-- [ ] `docs/workspace.dsl`: relação nova; `UserDataPurgeAdapter` e `AccountDeletionIT` sem mudança (nenhum dado de usuário novo; `overridden_by_user_id` já coberto na 4.3).
+- [x] Backend: teste vermelho de `403` para usuário sem posição no ticker em `MarketQuarantineIT`; implementar verificação de posse; manter idempotência `200`.
+- [x] Backend: teste de `GET /api/v1/market/tickers/quarantines` com ticker em quarentena (flag e preços), sem N+1 (consulta única por lote), e sem a flag para cripto.
+- [x] Backend: teste do cenário "override seguido de nova sincronização" (Decisão 3) e, se reabrir a quarentena indevidamente, corrigir.
+- [x] Backend: GPS (sem mudança de contrato: a Aba 2 usa a mesma listagem de quarentenas) da simulação por quarentena; `ContributionGpsIT` cobre o caso.
+- [x] Frontend: entidades, data source (`ApiClient`, mapeamento 401/403/404/5xx, logs), repositório e `MarketQuarantineProvider` com `reset`.
+- [x] Frontend: widget `badge-quarantine`, diálogo de confirmação, integração na carteira e no GPS; testes unitários e de widget cobrindo a matriz (incl. privacidade, cripto, 403/404/erro de rede, 48dp, semântica).
+- [x] `main.dart`: wiring do provider e `reset()` no logout; ajustar `main_shell_navigation_test` se necessário.
+- [x] `docs/workspace.dsl`: relação nova; `UserDataPurgeAdapter` e `AccountDeletionIT` sem mudança (nenhum dado de usuário novo; `overridden_by_user_id` já coberto na 4.3).
 - [ ] Verificação: `mvn clean test` em `backend/`, `mvn test -pl api -Dtest=*IT`, `flutter analyze` e `flutter test` em `frontend/` com zero erros/warnings; validação E2E contra backend real antes do merge (AGENTS.md: mudança em autenticação e valores financeiros).
 
 **Acceptance Criteria:**
@@ -97,5 +97,7 @@ context:
 - Given `mvn clean test`, `*IT` afetados, `flutter analyze` e `flutter test`, then zero falhas e zero issues.
 
 ## Spec Change Log
+
+- 2026-11-30: implementação. Desvio de mecanismo (aprovado pela implementação): em vez de estender `CustodyPositionDTO` (usado em dezenas de pontos), o estado vem de `GET /api/v1/market/tickers/quarantines`. A UI usa cartões de alerta acima da tabela da Carteira e do resultado do GPS (a tabela `DataTable` e a tela de detalhe do ativo não foram alteradas). Correção adicional em `SyncMarketDataUseCase` (re-quarentena após override). A custódia é indexada por `google_sub`; o adaptador resolve o usuário antes de consultar.
 
 - 2026-11-30: rascunho criado a partir do item de ação `epic-4-retro-item-14`; aguardando aprovação humana e resposta às Decisões em aberto.

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/kerno_accessibility.dart';
 import '../../../../core/theme/kerno_tokens.dart';
 import '../../../cerrado_diagram/presentation/widgets/cvm_regulatory_footer.dart';
+import '../../../market_quarantine/presentation/widgets/quarantine_alerts_section.dart';
 import '../../domain/entities/gps_simulation.dart';
 import '../providers/gps_aporte_provider.dart';
 import '../widgets/contribution_gps_card.dart';
@@ -152,6 +153,7 @@ class _Content extends StatelessWidget {
       children: <Widget>[
         input,
         const SizedBox(height: KernoSpacing.sectionGap),
+        const QuarantineAlertsSection(),
         body,
         const SizedBox(height: KernoSpacing.sectionGap),
         CvmRegulatoryFooter(disclaimer: disclaimer),

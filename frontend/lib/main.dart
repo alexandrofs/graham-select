@@ -70,6 +70,9 @@ import 'src/features/gps_aporte/data/datasources/gps_remote_data_source.dart';
 import 'src/features/gps_aporte/data/repositories/gps_repository_impl.dart';
 import 'src/features/gps_aporte/presentation/pages/gps_aporte_page.dart';
 import 'src/features/gps_aporte/presentation/providers/gps_aporte_provider.dart';
+import 'src/features/market_quarantine/data/datasources/market_quarantine_remote_data_source.dart';
+import 'src/features/market_quarantine/data/repositories/market_quarantine_repository_impl.dart';
+import 'src/features/market_quarantine/presentation/providers/market_quarantine_provider.dart';
 // Kerno AI Feature Imports
 import 'src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart';
 import 'src/features/ai_analysis/data/repositories/kerno_ai_repository_impl.dart';
@@ -222,6 +225,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
   late final CerradoDiagramProvider cerradoDiagramProvider;
   StreamSubscription<dynamic>? _cerradoAuthSubscription;
   late final GpsAporteProvider gpsAporteProvider;
+  late final MarketQuarantineProvider marketQuarantineProvider;
   String? _activeCerradoUserId;
 
   late final KernoAiRemoteDataSource kernoAiRemoteDataSource;
@@ -341,6 +345,11 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
         remoteDataSource: GpsRemoteDataSource(apiClient: effectiveApiClient),
       ),
     );
+    marketQuarantineProvider = MarketQuarantineProvider(
+      repository: MarketQuarantineRepositoryImpl(
+        remoteDataSource: MarketQuarantineRemoteDataSource(apiClient: effectiveApiClient),
+      ),
+    );
 
     // Kerno AI Feature DI
     kernoAiRemoteDataSource = KernoAiRemoteDataSource(apiClient: effectiveApiClient);
@@ -353,6 +362,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
           (_activeCerradoUserId != null && _activeCerradoUserId != nextUserId)) {
         cerradoDiagramProvider.reset();
         gpsAporteProvider.reset();
+        marketQuarantineProvider.reset();
         kernoAiProvider.reset();
       }
       _activeCerradoUserId = nextUserId;
@@ -415,6 +425,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
       tagProvider: tagProvider,
       cerradoDiagramProvider: cerradoDiagramProvider,
       gpsAporteProvider: gpsAporteProvider,
+      marketQuarantineProvider: marketQuarantineProvider,
     );
   }
 
@@ -430,6 +441,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
     _cerradoAuthSubscription?.cancel();
     cerradoDiagramProvider.dispose();
     gpsAporteProvider.dispose();
+    marketQuarantineProvider.dispose();
     kernoAiProvider.dispose();
     authListenable.dispose();
     router.dispose();
@@ -467,6 +479,7 @@ class _GrahamSelectAppState extends State<GrahamSelectApp> {
         ChangeNotifierProvider(create: (_) => AllocationProvider(allocationRepository)),
         ChangeNotifierProvider<CerradoDiagramProvider>.value(value: cerradoDiagramProvider),
         ChangeNotifierProvider<GpsAporteProvider>.value(value: gpsAporteProvider),
+        ChangeNotifierProvider<MarketQuarantineProvider>.value(value: marketQuarantineProvider),
         ChangeNotifierProvider<KernoAiProvider>.value(value: kernoAiProvider),
         ChangeNotifierProvider(create: (_) => GoalsProvider(repository: goalsRepository)),
         ChangeNotifierProvider(create: (_) => DividendProvider(repository: dividendRepository)),
@@ -531,6 +544,7 @@ GoRouter createAppRouter({
   required TagProvider tagProvider,
   CerradoDiagramProvider? cerradoDiagramProvider,
   GpsAporteProvider? gpsAporteProvider,
+  MarketQuarantineProvider? marketQuarantineProvider,
   WidgetBuilder? dashboardBuilder,
   WidgetBuilder? gpsAporteBuilder,
   WidgetBuilder? allocationStrategyBuilder,
@@ -585,6 +599,7 @@ GoRouter createAppRouter({
             tagProvider.reset();
             cerradoDiagramProvider?.reset();
             gpsAporteProvider?.reset();
+            marketQuarantineProvider?.reset();
           },
           child: MainLayout(navigationShell: navigationShell),
         ),

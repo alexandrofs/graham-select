@@ -15,6 +15,7 @@ import '../../../portfolio/presentation/widgets/financial_data_table.dart';
 import '../../../portfolio/presentation/widgets/asset_allocation_donut_chart.dart';
 import '../../../portfolio/presentation/widgets/wealth_hero_card.dart';
 import '../../../portfolio/presentation/widgets/macro_class_distribution_card.dart';
+import '../../../market_quarantine/presentation/widgets/quarantine_alerts_section.dart';
 import '../../../tags/presentation/providers/tag_provider.dart';
 import '../../../tags/presentation/widgets/analytical_lens_tabs.dart';
 import '../../../tags/presentation/widgets/dashboard_tag_filter_bar.dart';
@@ -196,6 +197,7 @@ class _DashboardPageState extends State<DashboardPage>
                   ],
                 ],
                 const SizedBox(height: 24),
+                const QuarantineAlertsSection(),
                 if (provider.status != PortfolioStatus.error) ...[
                   WealthHeroCard(
                     summary: provider.summary,
