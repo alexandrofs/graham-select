@@ -408,6 +408,20 @@ So that eu execute minhas ordens no app da corretora em menos de 30 segundos.
 **And** em situações em que reste saldo protegido por teto de risco, a interface renderiza o `RiskCeilingSaturationCard` em âmbar explicando o motivo pelo qual aquele saldo não foi distribuído
 **And** o rodapé da tela exibe permanentemente o `CvmRegulatoryFooter` informando a natureza estritamente matemática e não-recomendatória da ferramenta.
 
+### Story 4.6: Interface de Quarentena de Evento Corporativo: Confirmar Posição Atual / Retomar Cotação
+
+As a investidor com um ativo em quarentena de evento corporativo,
+I want ver quais ativos estão com a cotação em verificação e confirmar minha posição atual para retomar a cotação,
+So that meu saldo e o GPS de Aporte voltem a refletir o mercado sem depender de suporte.
+
+**Acceptance Criteria:**
+
+**Given** um ticker em `QUARENTENA_EVENTO_CORPORATIVO` na carteira do usuário
+**When** a Aba 1 (Carteira) ou a Aba 2 (GPS de Aporte) é renderizada
+**Then** um cartão de alerta exibe `{components.badge-quarantine}` (*"Cotação em verificação de evento corporativo"*), a cotação congelada e a variação detectada
+**And** ao acionar *"Confirmar posição atual / Retomar cotação"* e confirmar no diálogo, `POST /api/v1/market/tickers/{ticker}/override-quarantine` encerra a quarentena, a carteira é recarregada e o resultado do GPS é descartado
+**And** o override só é aceito de quem possui o ticker na custódia (`403` caso contrário), e a lista de quarentenas do usuário vem de `GET /api/v1/market/tickers/quarantines` em uma única consulta.
+
 ## Epic 5: Diagnóstico de Carteira Assistido por IA (Kerno AI) & Conformidade LGPD
 
 O investidor obtém auditoria executiva de riscos, concentração e coerência da sua carteira em linguagem natural através do Kerno AI em 4 cartões objetivos, com garantia inegociável de privacidade de dados (zero PII no LLM sob contrato Google Cloud Vertex AI Enterprise ZDR), guardrail regulatório CVM (sem imperativos de compra/venda) e conformidade integral com a LGPD através do expurgo de dados em cascata (Direito ao Esquecimento).
