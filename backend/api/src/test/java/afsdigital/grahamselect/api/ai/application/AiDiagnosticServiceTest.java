@@ -334,6 +334,30 @@ class AiDiagnosticServiceTest {
     }
 
     @Test
+    void shouldFallbackWithNonBlankBlocksWhenPortfolioHasNetWorthButNoClassifiedPositions() {
+        RawPortfolioSnapshot unclassified = RawPortfolioSnapshot.builder()
+                .userId(USER_ID)
+                .totalNetWorthBrl(new BigDecimal("1000.00"))
+                .positions(List.of())
+                .targetAllocationsPercent(Map.of())
+                .build();
+        AiLocalMetricsDto metrics = new AiLocalMetricsDto(
+                new BigDecimal("1000.00"), 2, null, new BigDecimal("0.00"), true);
+        when(assembler.assemble(user))
+                .thenReturn(new AiPortfolioSnapshotAssembler.AssembledPortfolio(unclassified, metrics));
+        when(kafkaTemplate.send(eq(TopicConstants.AI_DIAGNOSTIC_REQUESTED_TOPIC), anyString(), any()))
+                .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
+
+        AiDiagnosticResponseDto dto = service.generateDiagnostic(USER_ID);
+
+        assertThat(dto.source()).isEqualTo(AiDiagnosticSource.DETERMINISTIC_FALLBACK);
+        assertThat(dto.blocks().hasAllNonBlankBlocks()).isTrue();
+        assertThat(dto.localMetrics().totalNetWorthBrl()).isEqualByComparingTo("1000.00");
+        verify(rateLimitService, never()).consumeQuotaOrThrow(any(), any());
+        assertThat(service.pendingRequestCount()).isZero();
+    }
+
+    @Test
     void shouldFallbackWithoutDebitWhenKafkaSendFails() {
         when(kafkaTemplate.send(eq(TopicConstants.AI_DIAGNOSTIC_REQUESTED_TOPIC), anyString(), any()))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker down")));
