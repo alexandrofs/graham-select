@@ -497,3 +497,21 @@ So that todos os meus dados cadastrais, posições, metas do Diagrama do Cerrado
 **Then** registra tombstone em `purged_subjects` para que os consumers Kafka descartem mensagens em voo do usuário (não há cancelamento ativo de jobs) e executa hard-delete atômico em cascata de todas as tabelas: `users`, `family_profiles`, posições de custódia (`trades`), `tb_cerrado_preferences`, `tb_cerrado_asset_grade`, `tb_ai_diagnostic_cache` e `tb_ai_usage_counter`, além de limpar chaves de rate limit e caches em memória
 **And** ao submeter a remoção granular de um CPF secundário da Holding Familiar pelo endpoint dedicado, remove atômica e exclusivamente as posições e o vínculo do respectivo CPF, preservando intactos o titular e os demais membros
 **And** 100% dos testes da suíte `AccountDeletionIT` passam via Maven Failsafe, validando a exclusão completa, o descarte por tombstone em concorrência com workers assíncronos e a ausência absoluta de registros órfãos em todas as tabelas do Ciclo 2.0.
+
+### Story 5.6: Resíduo LGPD — Backfill de CPFs Inativos e Cleanup Multi-Pod de SSE/IA
+
+As a titular de dados pessoais utilizando o Kerno,
+I want que CPFs desvinculados antes da Story 5.5 e sessões abertas em outros pods também sejam expurgados,
+So that o direito ao esquecimento seja completo independentemente de quando o vínculo foi removido ou de qual instância atendeu a conexão.
+
+**Acceptance Criteria:**
+
+**Given** vínculos de `family_profiles` com `active=false` criados antes da Story 5.5
+**When** a migration/job de backfill incremental e idempotente é executado
+**Then** remove atomicamente o vínculo e as posições (`trades`, `b3_import_status`, `open_finance_connections` e `open_finance_sync_logs`) de cada `profile_id` inativo, preservando titular e membros ativos, com log `INFO` sem PII e reexecução sem efeito colateral
+
+**Given** um expurgo de conta executado em um pod
+**When** o evento de expurgo é publicado em tópico Kafka com broadcast para todos os pods (consumer group por instância, sem HTTP síncrono entre módulos)
+**Then** cada pod cancela as `pendingRequests` de IA e fecha os emitters SSE do usuário expurgado
+
+**And** `AccountDeletionIT` cobre o backfill de CPF inativo e o cleanup disparado por evento Kafka, e `AGENTS.md`/`docs/workspace.dsl` são atualizados se houver novo componente ou tópico (e Helm/`TopicConstants` em paridade).
