@@ -146,6 +146,24 @@ class AiPortfolioSnapshotAssemblerTest {
         verify(gradeService, never()).getGrades(any());
     }
 
+    @Test
+    void shouldKeepNetWorthButSkipPositionsWhenNoneIsClassifiedInCerrado() {
+        when(custodyUseCase.execute("sub-10")).thenReturn(List.of(
+                position("BBAS3", "10", "600"),
+                position("WEGE3", "1", "400")
+        ));
+        when(gradeService.getGrades(USER_ID)).thenReturn(new CerradoGradesSnapshot(true, 0, List.of()));
+
+        AiPortfolioSnapshotAssembler.AssembledPortfolio result = assembler.assemble(user("sub-10"));
+
+        assertThat(result.rawSnapshot().positions()).isEmpty();
+        assertThat(result.rawSnapshot().totalNetWorthBrl()).isEqualByComparingTo("1000");
+        assertThat(result.localMetrics().totalNetWorthBrl()).isEqualByComparingTo("1000.00");
+        assertThat(result.localMetrics().assetCount()).isEqualTo(2);
+        assertThat(result.localMetrics().weightedAverageGrade()).isNull();
+        assertThat(result.localMetrics().quarantineValueBrl()).isEqualByComparingTo("0.00");
+    }
+
     private static User user(String googleSub) {
         return User.builder().id(USER_ID).googleSub(googleSub).email("u@kerno.test").build();
     }
