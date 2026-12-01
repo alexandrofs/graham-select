@@ -154,32 +154,32 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
   evidence: Adicionados `queryParameters`, `Options?` e `CancelToken?` em `get`/`post`/`patch`/`put`/`delete`, timeouts padrão (`connectTimeout: 15s`, `receiveTimeout: 60s`, `sendTimeout: 60s`) em `BaseOptions`, mocks `mockito` regenerados via `build_runner` e teste adicionado em `api_client_test.dart`.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
-  summary: Tópicos `ai-diagnostic-requested` e `ai-diagnostic-completed` dependem de auto-criação do broker e não há partições/retenção definidas nem teste ponta a ponta api -> valuation-service -> api com Kafka real.
-  evidence: Nenhum `NewTopic` nem config em `helm/kafka` (consistente com os tópicos existentes); se a auto-criação estiver desativada no OKE, todo pedido cai em fallback após 15s (severidade média, não verificada). Confirmar a configuração do broker e rodar validação E2E com broker e Vertex reais antes do merge.
+  summary: [RESOLVIDO em 2026-12-01] Tópicos `ai-diagnostic-requested` e `ai-diagnostic-completed` dependem de auto-criação do broker e não há partições/retenção definidas nem teste ponta a ponta api -> valuation-service -> api com Kafka real.
+  evidence: Dependência de auto-criação documentada em `helm/kafka/templates/deployment.yaml:54` (commit `0c54d1b`, item 19 da retro do Épico 5). A validação E2E com broker e Vertex reais segue rastreada no item 18 (open). Histórico: nenhum `NewTopic` nem config em `helm/kafka` (consistente com os tópicos existentes); se a auto-criação estiver desativada no OKE, todo pedido cai em fallback após 15s (severidade média, não verificada). Confirmar a configuração do broker e rodar validação E2E com broker e Vertex reais antes do merge.
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
-  summary: `AiPortfolioSnapshotAssembler` pode enviar snapshot com `positions` vazio e patrimônio > 0 quando nenhuma posição tem classificação Cerrado.
-  evidence: Posições sem classificação são puladas (log WARN) mas contam em `totalNetWorth`; não foi verificado se o validador/fallback tolera snapshot sem posições (severidade média, não verificada). Testar com carteira totalmente não classificada.
+  summary: [RESOLVIDO em 2026-12-01] `AiPortfolioSnapshotAssembler` pode enviar snapshot com `positions` vazio e patrimônio > 0 quando nenhuma posição tem classificação Cerrado.
+  evidence: Coberto no commit `e4b57d2` (item 24 da retro do Épico 5). Histórico: posições sem classificação são puladas (log WARN) mas contam em `totalNetWorth`; não foi verificado se o validador/fallback tolera snapshot sem posições (severidade média, não verificada). Testar com carteira totalmente não classificada.
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md`
-  summary: `mvn clean test`/`verify` pulam os `*IT`, então o anti-IDOR do feedback (`AND c.userId = :userId`) só é verificado se `AiDiagnosticFeedbackIT` rodar explicitamente; 5 classes de IT (ApiAutomationIT, MarketQuarantineIT, KafkaBrokerageNoteUploadIT, TradeDeduplicationIT, RankedCompanyIT) falham com 10 erros, provavelmente pré-existentes.
-  evidence: Relatado pelo subagente de implementação; a baseline não pôde ser reexecutada em worktree. Rodar `mvn test -pl api -Dtest=AiDiagnosticFeedbackIT` antes do merge e confirmar na `main` que as 5 classes já falhavam.
+  summary: [RESOLVIDO em 2026-12-01] `mvn clean test`/`verify` pulam os `*IT`, então o anti-IDOR do feedback (`AND c.userId = :userId`) só é verificado se `AiDiagnosticFeedbackIT` rodar explicitamente; 5 classes de IT (ApiAutomationIT, MarketQuarantineIT, KafkaBrokerageNoteUploadIT, TradeDeduplicationIT, RankedCompanyIT) falham com 10 erros, provavelmente pré-existentes.
+  evidence: Triagem das 5 classes de IT concluída (item 27 da retro do Épico 5, commit `98052fc`). Histórico: relatado pelo subagente de implementação; a baseline não pôde ser reexecutada em worktree. Rodar `mvn test -pl api -Dtest=AiDiagnosticFeedbackIT` antes do merge e confirmar na `main` que as 5 classes já falhavam.
 
 ## Deferred from: code review of spec-5-4-interface-do-kerno-ai-cartoes-de-diagnostico-feedback-e-fallback.md (2026-11-29)
 
-- Sincronização OpenAPI para endpoints do Kerno AI [backend/api/src/main/resources/openapi.yaml] — Atualização em lote do contrato OpenAPI é realizada em rotina dedicada da sprint/CI, consistente com as histórias anteriores dos épicos 4 e 5.
+- [RESOLVIDO em 2026-12-01] Sincronização OpenAPI para endpoints do Kerno AI [backend/api/src/main/resources/openapi.yaml] — Atualização em lote do contrato OpenAPI é realizada em rotina dedicada da sprint/CI, consistente com as histórias anteriores dos épicos 4 e 5. Endpoints `/ai/` documentados no commit `0db030b` (item 23 da retro do Épico 5).
 - Alinhamento de busca de custódia por ID numérico quando googleSub ausente [backend/api/src/main/java/afsdigital/grahamselect/api/ai/application/AiPortfolioSnapshotAssembler.java:54] — Restrição arquitetural legada do GetCustodyPositionsUseCase atrelado a googleSub; evolução de custódia planejada no backlog de arquitetura.
 - CancelToken para abortar requisições ativas de IA em background [frontend/lib/src/features/ai_analysis/data/datasources/kerno_ai_remote_data_source.dart] — Adição de CancelToken afeta contratos de port/repository; mitigado por timeout de 25s do Dio.
 
 ## Deferred from: code review of spec-4-6-ui-quarentena-evento-corporativo-retomar-cotacao.md (2026-11-30)
 
 - Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCase.java] — risco residual aceito na Decisão 1 da spec 4.6; avaliar piso de posição, trilha de auditoria ou papel administrativo.
-- `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
+- [PARCIAL em 2026-12-01: `test-uploads-dedup/` já está no `.gitignore:35`; o IT ainda apaga `dedup-test.xlsx` a cada execução, pendente usar diretório temporário] `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
-  summary: Janela não atômica entre a checagem do tombstone e a gravação nos consumers Kafka pode recriar dados de usuário/CPF expurgado.
-  evidence: `isUserPurged`/`isProfilePurged` e `saveTradeUseCase` não compartilham transação; o IT de concorrência roda os workers só após o `purge.get()`. Fechar exige re-checagem pós-gravação ou lock.
+  summary: [RESOLVIDO em 2026-12-01] Janela não atômica entre a checagem do tombstone e a gravação nos consumers Kafka pode recriar dados de usuário/CPF expurgado.
+  evidence: Fechado no commit `0c54d1b` (remove trade gravado após expurgo concorrente; item 21 da retro do Épico 5). Histórico: `isUserPurged`/`isProfilePurged` e `saveTradeUseCase` não compartilham transação; o IT de concorrência roda os workers só após o `purge.get()`. Fechar exige re-checagem pós-gravação ou lock.
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
-  summary: Cancelamento de requisições de IA e fechamento de emitters SSE ocorre só no pod que executou o expurgo.
-  evidence: `UserPurgeSessionCleanup` é evento Spring local; em multi-pod, pendências/emitters de outros pods permanecem (verificar broadcast via Kafka).
+  summary: [RESOLVIDO em 2026-12-01] Cancelamento de requisições de IA e fechamento de emitters SSE ocorre só no pod que executou o expurgo.
+  evidence: Resolvido na Story 5.6 (commit `2d5b707`): broadcast pelo tópico Kafka `user-data-purged`. Histórico: `UserPurgeSessionCleanup` é evento Spring local; em multi-pod, pendências/emitters de outros pods permanecem (verificar broadcast via Kafka).
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
-  summary: CPFs desvinculados (`active=false`) antes da 5.5 mantêm trades e dados e não são alcançados pelo novo DELETE.
-  evidence: `findActiveByIdAndMasterUserId` ignora inativos; exige migration/job de backfill para completar o direito ao esquecimento.
+  summary: [RESOLVIDO em 2026-12-01] CPFs desvinculados (`active=false`) antes da 5.5 mantêm trades e dados e não são alcançados pelo novo DELETE.
+  evidence: Resolvido na Story 5.6 (commit `2d5b707`): backfill diário `AccountPurgeScheduler.purgeInactiveFamilyProfiles`. Histórico: `findActiveByIdAndMasterUserId` ignora inativos; exige migration/job de backfill para completar o direito ao esquecimento.
