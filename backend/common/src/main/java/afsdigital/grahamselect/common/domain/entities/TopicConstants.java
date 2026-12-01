@@ -11,4 +11,5 @@ public class TopicConstants {
     public static final String VALUATION_FAILED_TOPIC = "valuation-failed";
     public static final String AI_DIAGNOSTIC_REQUESTED_TOPIC = "ai-diagnostic-requested";
     public static final String AI_DIAGNOSTIC_COMPLETED_TOPIC = "ai-diagnostic-completed";
+    public static final String USER_DATA_PURGED_TOPIC = "user-data-purged";
 }

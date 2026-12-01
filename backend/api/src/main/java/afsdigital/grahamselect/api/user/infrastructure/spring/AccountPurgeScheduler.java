@@ -2,6 +2,7 @@ package afsdigital.grahamselect.api.user.infrastructure.spring;
 
 import afsdigital.grahamselect.common.user.application.repository.AccountDeletionRequestRepository;
 import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
+import afsdigital.grahamselect.common.user.application.repository.UserDataPurgePort;
 import afsdigital.grahamselect.common.user.application.usecase.ExecuteAccountPurgeUseCase;
 import afsdigital.grahamselect.common.user.domain.entities.AccountDeletionRequest;
 import afsdigital.grahamselect.common.user.domain.entities.DeletionStatus;
@@ -24,12 +25,14 @@ public class AccountPurgeScheduler {
     private final AccountDeletionRequestRepository repository;
     private final ExecuteAccountPurgeUseCase purgeUseCase;
     private final PurgedSubjectPort purgedSubjectPort;
+    private final UserDataPurgePort userDataPurgePort;
     private final TransactionTemplate transactionTemplate;
 
-    public AccountPurgeScheduler(AccountDeletionRequestRepository repository, ExecuteAccountPurgeUseCase purgeUseCase, PurgedSubjectPort purgedSubjectPort, @org.springframework.beans.factory.annotation.Qualifier("transactionManager") org.springframework.transaction.PlatformTransactionManager transactionManager) {
+    public AccountPurgeScheduler(AccountDeletionRequestRepository repository, ExecuteAccountPurgeUseCase purgeUseCase, PurgedSubjectPort purgedSubjectPort, UserDataPurgePort userDataPurgePort, @org.springframework.beans.factory.annotation.Qualifier("transactionManager") org.springframework.transaction.PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.purgeUseCase = purgeUseCase;
         this.purgedSubjectPort = purgedSubjectPort;
+        this.userDataPurgePort = userDataPurgePort;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -67,6 +70,17 @@ public class AccountPurgeScheduler {
             log.info("Tombstones LGPD expirados removidos: {}", removed);
         } catch (Exception e) {
             log.error("Falha ao limpar tombstones LGPD expirados", e);
+        }
+    }
+
+    /** Backfill LGPD: expurga CPFs desvinculados (soft-unlink legado) que ainda mantêm dados. Idempotente. */
+    @Scheduled(fixedRate = 86400000, initialDelay = 300000) // 24h; 5 min após o boot para não competir no startup
+    public void purgeInactiveFamilyProfiles() {
+        log.info("Iniciando backfill LGPD de CPFs inativos...");
+        try {
+            userDataPurgePort.purgeInactiveProfiles();
+        } catch (Exception e) {
+            log.error("Falha no backfill LGPD de CPFs inativos", e);
         }
     }
 

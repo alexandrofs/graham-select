@@ -62,6 +62,9 @@ public class AccountDeletionIT extends BaseRepositoryIT {
     private AccountPurgeScheduler purgeScheduler;
 
     @Autowired
+    private afsdigital.grahamselect.common.user.application.repository.UserDataPurgePort userDataPurgePort;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -460,6 +463,70 @@ public class AccountDeletionIT extends BaseRepositoryIT {
                 .fullName("Premium User")
                 .tier(SubscriptionTier.PREMIUM)
                 .build());
+    }
+
+    @Test
+    @DisplayName("Backfill: CPFs inativos (soft-unlink legado) são expurgados; ativos e titular permanecem; reexecução é inócua")
+    void shouldBackfillInactiveProfilesKeepingActiveOnes() {
+        User owner = createPremiumUser("backfill-owner");
+        String sub = owner.getGoogleSub();
+        String inactiveA = UUID.randomUUID().toString();
+        String inactiveB = UUID.randomUUID().toString();
+        String active = UUID.randomUUID().toString();
+        insertFamilyProfile(inactiveA, sub, "52998224725");
+        insertFamilyProfile(inactiveB, sub, "11144477735");
+        insertFamilyProfile(active, sub, "12345678909");
+        jdbcTemplate.update("UPDATE family_profiles SET is_active = false WHERE id IN (?, ?)", inactiveA, inactiveB);
+        for (String profile : List.of(inactiveA, inactiveB, active)) {
+            insertTrade(sub, profile, "PETR4");
+            insertB3Status(sub, profile);
+            seedOpenFinanceConnection(sub, profile);
+        }
+        insertTrade(sub, null, "ITUB4");
+
+        purgeScheduler.purgeInactiveFamilyProfiles();
+
+        for (String profile : List.of(inactiveA, inactiveB)) {
+            assertThat(count("family_profiles", "id", profile)).isZero();
+            assertThat(count("trades", "profile_id", profile)).isZero();
+            assertThat(count("b3_import_status", "profile_id", profile)).isZero();
+            assertThat(count("open_finance_connections", "profile_id", profile)).isZero();
+            assertThat(count("purged_subjects", "subject_id", profile)).isEqualTo(1);
+        }
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM open_finance_sync_logs WHERE connection_id NOT IN (SELECT id FROM open_finance_connections)",
+                Integer.class)).isZero();
+        assertThat(count("family_profiles", "id", active)).isEqualTo(1);
+        assertThat(count("trades", "profile_id", active)).isEqualTo(1);
+        assertThat(count("b3_import_status", "profile_id", active)).isEqualTo(1);
+        assertThat(count("open_finance_connections", "profile_id", active)).isEqualTo(1);
+        assertThat(count("trades", "user_id", sub)).isEqualTo(2);
+        assertThat(userRepository.findById(owner.getId())).isPresent();
+
+        assertThat(userDataPurgePort.purgeInactiveProfiles()).isZero();
+
+        assertThat(count("purged_subjects", "subject_id", inactiveA)).isEqualTo(1);
+        assertThat(count("family_profiles", "master_user_id", sub)).isEqualTo(1);
+        assertThat(count("trades", "user_id", sub)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Backfill: perfil reativado antes do purge não perde dados (guard is_active=false)")
+    void shouldNotPurgeProfileReactivatedBeforeBackfill() {
+        User owner = createPremiumUser("backfill-reactivated");
+        String sub = owner.getGoogleSub();
+        String profile = UUID.randomUUID().toString();
+        insertFamilyProfile(profile, sub, "52998224725");
+        jdbcTemplate.update("UPDATE family_profiles SET is_active = false WHERE id = ?", profile);
+        insertTrade(sub, profile, "PETR4");
+        jdbcTemplate.update("UPDATE family_profiles SET is_active = true WHERE id = ?", profile);
+
+        int purged = userDataPurgePort.purgeInactiveProfiles();
+
+        assertThat(purged).isZero();
+        assertThat(count("family_profiles", "id", profile)).isEqualTo(1);
+        assertThat(count("trades", "profile_id", profile)).isEqualTo(1);
+        assertThat(count("purged_subjects", "subject_id", profile)).isZero();
     }
 
     private int count(String table, String column, String value) {
