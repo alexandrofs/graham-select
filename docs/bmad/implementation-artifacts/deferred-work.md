@@ -173,3 +173,13 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 
 - Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCase.java] — risco residual aceito na Decisão 1 da spec 4.6; avaliar piso de posição, trilha de auditoria ou papel administrativo.
 - `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
+
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
+  summary: Janela não atômica entre a checagem do tombstone e a gravação nos consumers Kafka pode recriar dados de usuário/CPF expurgado.
+  evidence: `isUserPurged`/`isProfilePurged` e `saveTradeUseCase` não compartilham transação; o IT de concorrência roda os workers só após o `purge.get()`. Fechar exige re-checagem pós-gravação ou lock.
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
+  summary: Cancelamento de requisições de IA e fechamento de emitters SSE ocorre só no pod que executou o expurgo.
+  evidence: `UserPurgeSessionCleanup` é evento Spring local; em multi-pod, pendências/emitters de outros pods permanecem (verificar broadcast via Kafka).
+- source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
+  summary: CPFs desvinculados (`active=false`) antes da 5.5 mantêm trades e dados e não são alcançados pelo novo DELETE.
+  evidence: `findActiveByIdAndMasterUserId` ignora inativos; exige migration/job de backfill para completar o direito ao esquecimento.

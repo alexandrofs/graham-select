@@ -2,18 +2,21 @@ package afsdigital.grahamselect.common.family.application.usecase;
 
 import afsdigital.grahamselect.common.family.application.repository.FamilyProfilePort;
 import afsdigital.grahamselect.common.family.application.service.exceptions.FamilyProfileNotFoundException;
-import afsdigital.grahamselect.common.family.domain.entities.FamilyProfile;
+import afsdigital.grahamselect.common.user.application.repository.UserDataPurgePort;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
+/**
+ * Remove definitivamente um CPF da Holding Familiar (hard-delete do vínculo e das posições, LGPD).
+ */
 public class UnlinkFamilyProfileUseCase {
 
     private final FamilyProfilePort familyProfilePort;
+    private final UserDataPurgePort userDataPurgePort;
 
-    public UnlinkFamilyProfileUseCase(FamilyProfilePort familyProfilePort) {
+    public UnlinkFamilyProfileUseCase(FamilyProfilePort familyProfilePort, UserDataPurgePort userDataPurgePort) {
         this.familyProfilePort = familyProfilePort;
+        this.userDataPurgePort = userDataPurgePort;
     }
 
     public void execute(UUID profileId, String masterUserId) {
@@ -24,12 +27,9 @@ public class UnlinkFamilyProfileUseCase {
             throw new IllegalArgumentException("masterUserId é obrigatório.");
         }
 
-        FamilyProfile profile = familyProfilePort.findActiveByIdAndMasterUserId(profileId, masterUserId)
+        familyProfilePort.findActiveByIdAndMasterUserId(profileId, masterUserId)
                 .orElseThrow(() -> new FamilyProfileNotFoundException("Perfil familiar não encontrado."));
 
-        profile.setActive(false);
-        profile.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
-        familyProfilePort.save(profile);
+        userDataPurgePort.purgeProfileData(masterUserId, profileId);
     }
 }
-

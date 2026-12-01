@@ -3,8 +3,11 @@ package afsdigital.grahamselect.api.user.infrastructure.persistence;
 import afsdigital.grahamselect.common.user.application.repository.UserDataPurgePort;
 import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
+import afsdigital.grahamselect.api.user.domain.events.UserDataPurgedEvent;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -20,6 +24,8 @@ public class UserDataPurgeAdapter implements UserDataPurgePort {
 
     private final JdbcTemplate jdbcTemplate;
     private final UserRepository userRepository;
+    private final PurgedSubjectPort purgedSubjectPort;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -88,7 +94,64 @@ public class UserDataPurgeAdapter implements UserDataPurgePort {
         // 11. Quarentena de Mercado (Epic 4 - anulacao de overridden_by_user_id para LGPD)
         nullifyQuietly("tb_market_ticker_quarantine", "overridden_by_user_id", userId);
 
+        // 12. Tombstone (IDs técnicos) para descartar mensagens Kafka/IA em voo; tabela isenta de expurgo
+        purgedSubjectPort.recordUserPurged(userIdentifiers);
+        eventPublisher.publishEvent(new UserDataPurgedEvent(userId, Set.copyOf(userIdentifiers)));
+
         log.info("Expurgo definitivo de dados pessoais concluído com sucesso para userId={}", userId);
+    }
+
+    @Override
+    @Transactional
+    public void purgeProfileData(String masterUserId, UUID profileId) {
+        if (masterUserId == null || masterUserId.isBlank() || profileId == null) {
+            log.warn("Tentativa de expurgo LGPD por CPF com identificadores nulos ignorada.");
+            return;
+        }
+        String profile = profileId.toString();
+        log.info("Iniciando expurgo definitivo de CPF da Holding Familiar: profileId={}", profile);
+
+        // Tabelas com profile_id: trades, b3_import_status, open_finance_connections (sync_logs via connection_id).
+        // ingestion_audits e dlq_messages só têm user_id (limitação registrada).
+        deleteQuietly("trades", "profile_id", profile);
+        deleteQuietly("b3_import_status", "profile_id", profile);
+        deleteSyncLogsOfProfileConnections(profile);
+        deleteQuietly("open_finance_connections", "profile_id", profile);
+        int removed = deleteProfileLink(profile, masterUserId);
+        if (removed == 0) {
+            log.warn("Expurgo por CPF não encontrou vínculo para profileId={}", profile);
+        }
+
+        purgedSubjectPort.recordProfilePurged(profile);
+        log.info("Expurgo definitivo de CPF concluído para profileId={}", profile);
+    }
+
+    private void deleteSyncLogsOfProfileConnections(String profileId) {
+        try {
+            int rows = jdbcTemplate.update(
+                    "DELETE FROM open_finance_sync_logs WHERE connection_id IN "
+                            + "(SELECT id FROM open_finance_connections WHERE profile_id = ?)", profileId);
+            if (rows > 0) {
+                log.info("LGPD Purge: removidos {} registros de open_finance_sync_logs do profileId={}", rows, profileId);
+            }
+        } catch (Exception e) {
+            log.error("Erro ao expurgar open_finance_sync_logs do profileId={}: {}", profileId, e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    private int deleteProfileLink(String profileId, String masterUserId) {
+        try {
+            int rows = jdbcTemplate.update(
+                    "DELETE FROM family_profiles WHERE id = ? AND master_user_id = ?", profileId, masterUserId);
+            if (rows > 0) {
+                log.info("LGPD Purge: removido vínculo family_profiles id={}", profileId);
+            }
+            return rows;
+        } catch (Exception e) {
+            log.error("Erro ao expurgar vínculo family_profiles id={}: {}", profileId, e.getMessage(), e);
+            throw e;
+        }
     }
 
     private void deleteQuietly(String table, String column, String value) {

@@ -7,6 +7,7 @@ import afsdigital.grahamselect.common.upload.application.usecase.ProcessB3FileUs
 import afsdigital.grahamselect.common.upload.domain.events.FileUploadedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class KafkaB3FileUploadedConsumer {
     private final FastExcelB3TradeRowParser tradeRowParser;
     private final SinacorPdfTradeParser sinacorPdfTradeParser;
     private final ProcessB3FileUseCase processB3FileUseCase;
+    private final PurgedSubjectPort purgedSubjectPort;
 
     @Value("${app.upload.storage-path:./uploads}")
     private String baseStoragePath;
@@ -48,6 +50,18 @@ public class KafkaB3FileUploadedConsumer {
             log.error("Tentativa de acesso a caminho inválido detectada: storagePath={}, correlationId={}",
                     event.storagePath(), event.correlationId());
             processB3FileUseCase.failProcessing(event, "Tentativa de acesso a caminho inválido detectada.");
+            return;
+        }
+
+        if (purgedSubjectPort.isUserPurged(event.userId())
+                || (event.profileId() != null && purgedSubjectPort.isProfilePurged(event.profileId()))) {
+            log.info("Upload descartado: usuário/CPF expurgado (LGPD). correlationId={}", event.correlationId());
+            try {
+                Files.deleteIfExists(filePath);
+            } catch (IOException deleteException) {
+                log.error("Falha ao descartar arquivo bruto de usuário expurgado: correlationId={}, error={}",
+                        event.correlationId(), deleteException.getMessage(), deleteException);
+            }
             return;
         }
 

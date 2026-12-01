@@ -87,3 +87,5 @@ databaseChangeLog:
       file: db/changelog/44-create-market-ticker-quarantine-table.yaml
   - include:
       file: db/changelog/45-add-feedback-to-ai-cache.yaml
+  - include:
+      file: db/changelog/46-create-purged-subjects-table.yaml

@@ -4,6 +4,7 @@ import afsdigital.grahamselect.api.ai.application.AiDiagnosticService;
 import afsdigital.grahamselect.common.ai.domain.events.AiDiagnosticCompletedEvent;
 import afsdigital.grahamselect.common.domain.entities.TopicConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -23,6 +24,7 @@ public class AiDiagnosticCompletedConsumer {
 
     private final AiDiagnosticService aiDiagnosticService;
     private final ObjectMapper objectMapper;
+    private final PurgedSubjectPort purgedSubjectPort;
 
     @KafkaListener(
             topics = TopicConstants.AI_DIAGNOSTIC_COMPLETED_TOPIC,
@@ -39,6 +41,10 @@ public class AiDiagnosticCompletedConsumer {
                 event.requestId(),
                 event.userId(),
                 event.result() != null ? event.result().source() : null);
+        if (event.userId() != null && purgedSubjectPort.isUserPurged(String.valueOf(event.userId()))) {
+            log.info("Kerno AI reply discarded: user purged (LGPD) requestId={}", event.requestId());
+            return;
+        }
         boolean completed = aiDiagnosticService.completePendingRequest(event);
         if (!completed) {
             log.debug("No local pending Kerno AI request for requestId={} (owned by another pod or expired)",

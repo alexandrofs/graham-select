@@ -72,7 +72,7 @@ development_status:
   5-2-sanitizador-lgpd-de-pii-normalização-canônica-e-validador-pr: done
   5-3-adaptador-vertex-ai-gemini-enterprise-zdr-e-validação-determ: done
   5-4-interface-do-kerno-ai-cartões-de-diagnóstico-feedback-e-fall: done
-  5-5-expurgo-em-cascata-lgpd-direito-ao-esquecimento-e-teste-de-i: backlog
+  5-5-expurgo-em-cascata-lgpd-direito-ao-esquecimento-e-teste-de-i: review
   epic-5-retrospective: optional
 action_items:
   - id: "epic-11-retro-item-1-mapear-variaveis-e-secrets-whatsapp_-e-w"

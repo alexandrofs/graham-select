@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.api.user.infrastructure.spring;
 
 import afsdigital.grahamselect.common.user.application.repository.AccountDeletionRequestRepository;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import afsdigital.grahamselect.common.user.application.usecase.ExecuteAccountPurgeUseCase;
 import afsdigital.grahamselect.common.user.domain.entities.AccountDeletionRequest;
 import afsdigital.grahamselect.common.user.domain.entities.DeletionStatus;
@@ -10,19 +11,25 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Slf4j
 @Component
 public class AccountPurgeScheduler {
 
+    static final long TOMBSTONE_TTL_DAYS = 30;
+
     private final AccountDeletionRequestRepository repository;
     private final ExecuteAccountPurgeUseCase purgeUseCase;
+    private final PurgedSubjectPort purgedSubjectPort;
     private final TransactionTemplate transactionTemplate;
 
-    public AccountPurgeScheduler(AccountDeletionRequestRepository repository, ExecuteAccountPurgeUseCase purgeUseCase, @org.springframework.beans.factory.annotation.Qualifier("transactionManager") org.springframework.transaction.PlatformTransactionManager transactionManager) {
+    public AccountPurgeScheduler(AccountDeletionRequestRepository repository, ExecuteAccountPurgeUseCase purgeUseCase, PurgedSubjectPort purgedSubjectPort, @org.springframework.beans.factory.annotation.Qualifier("transactionManager") org.springframework.transaction.PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.purgeUseCase = purgeUseCase;
+        this.purgedSubjectPort = purgedSubjectPort;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -49,6 +56,17 @@ public class AccountPurgeScheduler {
                 log.error("Failed to process purge request ID: {} for user ID: {}", requestId, userId, e);
                 markAsFailed(request, e);
             }
+        }
+    }
+
+    /** Remove tombstones LGPD com mais de {@value #TOMBSTONE_TTL_DAYS} dias. */
+    @Scheduled(fixedRate = 86400000) // 24h
+    public void cleanExpiredTombstones() {
+        try {
+            int removed = purgedSubjectPort.deleteOlderThan(LocalDateTime.now(ZoneOffset.UTC).minusDays(TOMBSTONE_TTL_DAYS));
+            log.info("Tombstones LGPD expirados removidos: {}", removed);
+        } catch (Exception e) {
+            log.error("Falha ao limpar tombstones LGPD expirados", e);
         }
     }
 

@@ -253,6 +253,23 @@ class AiDiagnosticServiceTest {
     }
 
     @Test
+    void shouldCancelInFlightRequestWhenUserIsPurgedAndPersistNothing() {
+        when(kafkaTemplate.send(eq(TopicConstants.AI_DIAGNOSTIC_REQUESTED_TOPIC), anyString(), any()))
+                .thenAnswer(invocation -> {
+                    assertThat(service.cancelPendingRequestsForUser(USER_ID)).isEqualTo(1);
+                    return CompletableFuture.completedFuture(mock(SendResult.class));
+                });
+
+        AiDiagnosticResponseDto dto = service.generateDiagnostic(USER_ID);
+
+        assertThat(dto.source()).isNotEqualTo(AiDiagnosticSource.LLM);
+        verify(cacheService, never()).saveDiagnostic(any(), anyString(), anyString(), anyString(), anyString());
+        verify(rateLimitService, never()).consumeQuotaOrThrow(any(), any());
+        assertThat(service.pendingRequestCount()).isZero();
+        assertThat(service.cancelPendingRequestsForUser(USER_ID)).isZero();
+    }
+
+    @Test
     void shouldStillDeliverLlmResultWithUsageBeforeWhenPostSuccessDebitRaces() {
         stubWorkerRepliesWithLlm();
         when(rateLimitService.consumeQuotaOrThrow(USER_ID, CommercialPlan.FOUNDER_LIFETIME))

@@ -63,6 +63,21 @@ public class SseNotificationAdapter implements NotificationPort {
         });
     }
     
+    /** Encerra e descarta todos os emitters do usuário (expurgo LGPD). */
+    public void closeEmittersForUser(String userId) {
+        if (userId == null || userId.isBlank()) return;
+        List<SseEmitter> emitters = userEmitters.remove(userId.trim().toLowerCase());
+        if (emitters == null) return;
+        emitters.forEach(emitter -> {
+            try {
+                emitter.complete();
+            } catch (Exception e) {
+                log.warn("Failed to close SSE emitter during LGPD purge: {}", e.getMessage(), e);
+            }
+        });
+        log.info("Closed {} SSE emitters during LGPD purge", emitters.size());
+    }
+
     private void removeEmitter(String key, SseEmitter emitter) {
         if (key == null) return;
         userEmitters.computeIfPresent(key, (k, emitters) -> {

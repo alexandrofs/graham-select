@@ -87,6 +87,7 @@ public class AiDiagnosticService {
     private final Duration llmTimeout;
     private final ExecutorService publishExecutor = Executors.newVirtualThreadPerTaskExecutor();
     private final Map<String, CompletableFuture<AiDiagnosticResult>> pendingRequests = new ConcurrentHashMap<>();
+    private final Map<String, Long> pendingRequestOwners = new ConcurrentHashMap<>();
 
     @Autowired
     public AiDiagnosticService(
@@ -305,6 +306,29 @@ public class AiDiagnosticService {
         return future.complete(event.result());
     }
 
+    /**
+     * Cancels every in-flight Kerno AI request of a purged user (LGPD), so no result is persisted afterwards.
+     *
+     * @return number of cancelled requests
+     */
+    public int cancelPendingRequestsForUser(Long userId) {
+        if (userId == null) {
+            return 0;
+        }
+        int cancelled = 0;
+        for (Map.Entry<String, Long> owner : pendingRequestOwners.entrySet()) {
+            if (userId.equals(owner.getValue())) {
+                CompletableFuture<AiDiagnosticResult> future = pendingRequests.get(owner.getKey());
+                if (future != null && future.cancel(true)) {
+                    cancelled++;
+                }
+                pendingRequestOwners.remove(owner.getKey());
+            }
+        }
+        log.info("Kerno AI pending requests cancelled for purged userId={} count={}", userId, cancelled);
+        return cancelled;
+    }
+
     int pendingRequestCount() {
         return pendingRequests.size();
     }
@@ -353,9 +377,13 @@ public class AiDiagnosticService {
 
         CompletableFuture<AiDiagnosticResult> future = new CompletableFuture<>();
         pendingRequests.put(requestId, future);
+        pendingRequestOwners.put(requestId, userId);
         CompletableFuture<AiDiagnosticResult> guarded = future
                 .orTimeout(llmTimeout.toMillis(), TimeUnit.MILLISECONDS)
-                .whenComplete((ignored, error) -> pendingRequests.remove(requestId));
+                .whenComplete((ignored, error) -> {
+                    pendingRequests.remove(requestId);
+                    pendingRequestOwners.remove(requestId);
+                });
 
         publishAsync(requestId, userId, event, future);
 
@@ -381,6 +409,7 @@ public class AiDiagnosticService {
             return fallbackGenerator.generate(sanitized, "AI_DISPATCH_FAILED");
         } finally {
             pendingRequests.remove(requestId);
+            pendingRequestOwners.remove(requestId);
         }
     }
 
