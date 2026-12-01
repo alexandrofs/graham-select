@@ -20,6 +20,8 @@ tags:
     description: Dados financeiros das empresas
   - name: Admin - DLQ
     description: Gestão da fila de falhas de ingestão (Dead Letter Queue)
+  - name: Kerno AI
+    description: Diagnóstico de carteira assistido por IA (Vertex AI ZDR) com fallback determinístico
 paths:
   /upload-financial-data:
     post:
@@ -889,6 +891,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FounderSlotsResponse'
+  /api/v1/ai/diagnostic:
+    get:
+      summary: Consulta o último diagnóstico do Kerno AI em cache (24h)
+      description: Retorna o diagnóstico em cache válido; 204 quando não há cache. Não debita cota de FinOps.
+      tags:
+        - Kerno AI
+      responses:
+        '200':
+          description: Diagnóstico em cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDiagnosticResponse'
+        '204':
+          description: Sem diagnóstico em cache válido
+        '401':
+          description: Não autenticado
+    post:
+      summary: Gera um diagnóstico do Kerno AI
+      description: Gera via LLM (Kafka) ou fallback determinístico. Debita cota diária e mensal somente em sucesso do LLM.
+      tags:
+        - Kerno AI
+      responses:
+        '200':
+          description: Diagnóstico gerado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiDiagnosticResponse'
+        '401':
+          description: Não autenticado
+        '429':
+          description: Limite diário ou mensal excedido (ProblemDetail com latestDiagnostic e contadores de uso)
+  /api/v1/ai/diagnostic/feedback:
+    post:
+      summary: Registra o feedback (SM-5) de um diagnóstico
+      description: Valida que o diagnóstico pertence ao usuário autenticado (anti-IDOR).
+      tags:
+        - Kerno AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiFeedbackRequest'
+      responses:
+        '200':
+          description: Feedback registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiFeedbackResponse'
+        '400':
+          description: diagnosticId ou rating inválido
+        '401':
+          description: Não autenticado
+        '404':
+          description: Diagnóstico não encontrado para o usuário
 
 components:
   schemas:
@@ -1394,4 +1454,92 @@ components:
           type: number
         category:
           type: string
-
+    AiDiagnosticResponse:
+      type: object
+      properties:
+        diagnosticId:
+          type: integer
+          format: int64
+          nullable: true
+        source:
+          type: string
+          enum: [LLM, DETERMINISTIC_FALLBACK]
+        isCached:
+          type: boolean
+        isFreeTier:
+          type: boolean
+        blocks:
+          $ref: '#/components/schemas/AiDiagnosticBlocks'
+        localMetrics:
+          $ref: '#/components/schemas/AiLocalMetrics'
+        usage:
+          $ref: '#/components/schemas/AiUsageStatus'
+        feedbackRating:
+          $ref: '#/components/schemas/AiFeedbackRating'
+        generatedAt:
+          type: string
+          format: date-time
+    AiDiagnosticBlocks:
+      type: object
+      properties:
+        resumoExecutivo:
+          type: string
+        pontosFortes:
+          type: string
+          nullable: true
+        alertasDeRiscoEConcentracao:
+          type: string
+          nullable: true
+        racionalDoPlanoDeAporte:
+          type: string
+          nullable: true
+    AiLocalMetrics:
+      type: object
+      properties:
+        totalNetWorthBrl:
+          type: number
+        assetCount:
+          type: integer
+        weightedAverageGrade:
+          type: number
+          nullable: true
+        quarantineValueBrl:
+          type: number
+        zeroSales:
+          type: boolean
+    AiUsageStatus:
+      type: object
+      nullable: true
+      properties:
+        dailyCallsUsed:
+          type: integer
+        dailyLimit:
+          type: integer
+        monthlyCallsUsed:
+          type: integer
+        monthlyLimit:
+          type: integer
+        usageDateUtc:
+          type: string
+          format: date
+    AiFeedbackRating:
+      type: string
+      nullable: true
+      enum: [USEFUL, NOT_USEFUL]
+    AiFeedbackRequest:
+      type: object
+      required: [diagnosticId, rating]
+      properties:
+        diagnosticId:
+          type: integer
+          format: int64
+        rating:
+          $ref: '#/components/schemas/AiFeedbackRating'
+    AiFeedbackResponse:
+      type: object
+      properties:
+        diagnosticId:
+          type: integer
+          format: int64
+        feedbackRating:
+          $ref: '#/components/schemas/AiFeedbackRating'
