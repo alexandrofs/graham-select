@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.api.upload.infrastructure.messaging;
 
 import afsdigital.grahamselect.common.domain.entities.TopicConstants;
+import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
 import afsdigital.grahamselect.common.portfolio.application.usecase.SaveTradeUseCase;
 import afsdigital.grahamselect.common.portfolio.application.usecase.SendPortfolioUpdateNotificationUseCase;
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
@@ -29,14 +30,14 @@ public class KafkaTradeExtractedConsumer {
     private final B3ImportStatusPort importStatusPort;
     private final SendPortfolioUpdateNotificationUseCase sendPortfolioUpdateNotificationUseCase;
     private final PurgedSubjectPort purgedSubjectPort;
+    private final TradePort tradePort;
 
     @KafkaListener(topics = TopicConstants.TRADE_EXTRACTED_TOPIC, groupId = "api-group")
     public void consume(String payload) throws JsonProcessingException {
         log.debug("Consuming trade extracted event: {}", payload);
         TradeExtractedEvent event = objectMapper.readValue(payload, TradeExtractedEvent.class);
 
-        if (purgedSubjectPort.isUserPurged(event.userId())
-                || (event.profileId() != null && purgedSubjectPort.isProfilePurged(event.profileId()))) {
+        if (isSubjectPurged(event)) {
             log.info("Trade extraído descartado: usuário/CPF expurgado (LGPD). eventId={}, correlationId={}",
                     event.eventId(), event.correlationId());
             return;
@@ -68,6 +69,11 @@ public class KafkaTradeExtractedConsumer {
             if (savedTrade == null) {
                 log.info("Duplicated trade ignored (logical check): {} for user {} profileId {} at {}", event.ticker(), event.userId(), event.profileId(), event.tradeDate());
                 importStatusPort.addDuplicate(event.correlationId(), event.userId(), 1);
+            } else if (isSubjectPurged(event)) {
+                // O expurgo pode ter ocorrido entre o guard inicial e a gravação: remove o resíduo.
+                tradePort.deleteByIdAndUserId(savedTrade.getId(), savedTrade.getUserId());
+                log.info("Trade removido após expurgo concorrente (LGPD). eventId={}, correlationId={}",
+                        event.eventId(), event.correlationId());
             } else {
                 log.info("New trade saved: {} for user {} profileId {} at {}", event.ticker(), event.userId(), event.profileId(), event.tradeDate());
                 sendPortfolioUpdateNotificationUseCase.execute(event.userId());
@@ -80,5 +86,10 @@ public class KafkaTradeExtractedConsumer {
             log.error("Error processing trade extracted event for user {} profileId {}: {}", event.userId(), event.profileId(), e.getMessage(), e);
             importStatusPort.addProgress(event.correlationId(), event.userId(), 0, 1, e.getMessage());
         }
+    }
+
+    private boolean isSubjectPurged(TradeExtractedEvent event) {
+        return purgedSubjectPort.isUserPurged(event.userId())
+                || (event.profileId() != null && purgedSubjectPort.isProfilePurged(event.profileId()));
     }
 }

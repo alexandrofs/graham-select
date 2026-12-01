@@ -1,5 +1,6 @@
 package afsdigital.grahamselect.api.upload.infrastructure.messaging;
 
+import afsdigital.grahamselect.common.portfolio.application.repository.TradePort;
 import afsdigital.grahamselect.common.portfolio.application.usecase.SaveTradeUseCase;
 import afsdigital.grahamselect.common.portfolio.application.usecase.SendPortfolioUpdateNotificationUseCase;
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
@@ -42,6 +43,9 @@ class KafkaTradeExtractedConsumerTest {
     @Mock
     private PurgedSubjectPort purgedSubjectPort;
 
+    @Mock
+    private TradePort tradePort;
+
     private ObjectMapper objectMapper;
     private KafkaTradeExtractedConsumer consumer;
 
@@ -54,7 +58,8 @@ class KafkaTradeExtractedConsumerTest {
                 saveTradeUseCase,
                 importStatusPort,
                 sendPortfolioUpdateNotificationUseCase,
-                purgedSubjectPort
+                purgedSubjectPort,
+                tradePort
         );
     }
 
@@ -133,5 +138,27 @@ class KafkaTradeExtractedConsumerTest {
         verify(saveTradeUseCase, never()).execute(any(Trade.class));
         verify(importStatusPort, never()).addDuplicate(any(), any(), org.mockito.ArgumentMatchers.anyInt());
         verify(importStatusPort, never()).addProgress(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
+    void shouldDeleteSavedTradeWhenSubjectIsPurgedDuringProcessing() throws Exception {
+        TradeExtractedEvent event = TradeExtractedEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .version("v1")
+                .timestamp(OffsetDateTime.now(ZoneOffset.UTC))
+                .userId("user-1")
+                .correlationId("corr-race")
+                .ticker("VALE3")
+                .tradeDate(LocalDate.of(2026, 6, 10))
+                .quantity(new BigDecimal("10"))
+                .price(new BigDecimal("60.00"))
+                .build();
+        when(purgedSubjectPort.isUserPurged("user-1")).thenReturn(false, true);
+        when(saveTradeUseCase.execute(any(Trade.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        consumer.consume(objectMapper.writeValueAsString(event));
+
+        verify(tradePort).deleteByIdAndUserId(UUID.fromString(event.eventId()), "user-1");
+        verify(sendPortfolioUpdateNotificationUseCase, never()).execute(any());
     }
 }

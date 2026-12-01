@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: '2026-06-13'
-last_updated: 11-30-2026 23:00
+last_updated: 11-30-2026 23:30
 project: graham-select
 project_key: NOKEY
 tracking_system: file-system
@@ -207,7 +207,7 @@ action_items:
     action: "Provisionar ou documentar auto-criacao dos topicos ai-diagnostic-requested
       e ai-diagnostic-completed em helm/kafka"
     owner: "Winston"
-    status: open
+    status: done
     ref: "docs/bmad/implementation-artifacts/epic-5-retro-2026-11-30.md"
   - id: "epic-5-retro-item-20-criar-story-para-o-residuo-lgpd-backfill"
     epic: 5
@@ -221,7 +221,7 @@ action_items:
     action: "Fechar janela nao atomica do tombstone nos consumers KafkaB3FileUploadedConsumer
       e KafkaTradeExtractedConsumer"
     owner: "Amelia"
-    status: open
+    status: done
     ref: "docs/bmad/implementation-artifacts/epic-5-retro-2026-11-30.md"
   - id: "epic-5-retro-item-22-reconciliar-epics-md-story-5-5-tb_user-t"
     epic: 5
