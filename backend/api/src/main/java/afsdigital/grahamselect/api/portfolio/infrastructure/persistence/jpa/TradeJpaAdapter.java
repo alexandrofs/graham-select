@@ -6,6 +6,7 @@ import afsdigital.grahamselect.common.portfolio.application.repository.TradePort
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -89,6 +90,7 @@ public class TradeJpaAdapter implements TradePort {
     }
 
     @Override
+    @Transactional
     public void deleteByIdAndUserId(UUID id, String userId) {
         repository.deleteByIdAndUserId(id, userId);
     }
