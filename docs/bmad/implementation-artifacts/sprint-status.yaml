@@ -73,6 +73,7 @@ development_status:
   5-3-adaptador-vertex-ai-gemini-enterprise-zdr-e-validação-determ: done
   5-4-interface-do-kerno-ai-cartões-de-diagnóstico-feedback-e-fall: done
   5-5-expurgo-em-cascata-lgpd-direito-ao-esquecimento-e-teste-de-i: done
+  5-6-residuo-lgpd-backfill-de-cpfs-inativos-e-cleanup-multi-pod: backlog
   epic-5-retrospective: done
 action_items:
   - id: "epic-11-retro-item-1-mapear-variaveis-e-secrets-whatsapp_-e-w"
@@ -214,7 +215,7 @@ action_items:
     action: "Criar story para o residuo LGPD: backfill de CPFs active=false e broadcast
       Kafka do cleanup de SSE/IA multi-pod"
     owner: "John / Amelia"
-    status: open
+    status: done
     ref: "docs/bmad/implementation-artifacts/epic-5-retro-2026-11-30.md"
   - id: "epic-5-retro-item-21-fechar-janela-nao-atomica-do-tombstone-n"
     epic: 5
