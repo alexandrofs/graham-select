@@ -494,6 +494,6 @@ So that todos os meus dados cadastrais, posições, metas do Diagrama do Cerrado
 
 **Given** a confirmação de exclusão definitiva de conta no Hub de Perfil (`/profile`)
 **When** o `UserDataPurgeAdapter` é acionado no backend
-**Then** cancela imediatamente quaisquer jobs assíncronos Kafka em processamento do usuário e executa hard-delete atômico em cascata de todas as tabelas: `tb_user`, `tb_user_cpf`, posições de custódia, `tb_cerrado_preferences`, `tb_cerrado_asset_grade`, `tb_ai_diagnostic_cache` e `tb_ai_usage_counter`, além de limpar chaves de rate limit e caches em memória
+**Then** registra tombstone em `purged_subjects` para que os consumers Kafka descartem mensagens em voo do usuário (não há cancelamento ativo de jobs) e executa hard-delete atômico em cascata de todas as tabelas: `users`, `family_profiles`, posições de custódia (`trades`), `tb_cerrado_preferences`, `tb_cerrado_asset_grade`, `tb_ai_diagnostic_cache` e `tb_ai_usage_counter`, além de limpar chaves de rate limit e caches em memória
 **And** ao submeter a remoção granular de um CPF secundário da Holding Familiar pelo endpoint dedicado, remove atômica e exclusivamente as posições e o vínculo do respectivo CPF, preservando intactos o titular e os demais membros
-**And** 100% dos testes da suíte `AccountDeletionIT` passam via Maven Failsafe, validando a exclusão completa, o cancelamento de concorrência com workers assíncronos e a ausência absoluta de registros órfãos em todas as tabelas do Ciclo 2.0.
+**And** 100% dos testes da suíte `AccountDeletionIT` passam via Maven Failsafe, validando a exclusão completa, o descarte por tombstone em concorrência com workers assíncronos e a ausência absoluta de registros órfãos em todas as tabelas do Ciclo 2.0.
