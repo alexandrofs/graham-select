@@ -85,13 +85,13 @@ public class FamilyProfileController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         String masterUserId = jwt.getSubject();
-        log.info("Unlinking family profile: masterUserId={}, profileId={}", masterUserId, profileId);
+        log.info("Purging family profile (hard-delete, LGPD): masterUserId={}, profileId={}", masterUserId, profileId);
         try {
             unlinkFamilyProfileUseCase.execute(profileId, masterUserId);
-            log.info("Family profile unlinked successfully: masterUserId={}, profileId={}", masterUserId, profileId);
+            log.info("Family profile purged successfully: masterUserId={}, profileId={}", masterUserId, profileId);
             return ResponseEntity.noContent().build();
         } catch (Exception e) {
-            log.error("Error unlinking family profile: masterUserId={}, profileId={}, error={}", masterUserId, profileId, e.getMessage(), e);
+            log.error("Error purging family profile: masterUserId={}, profileId={}, error={}", masterUserId, profileId, e.getMessage(), e);
             throw e;
         }
     }

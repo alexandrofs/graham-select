@@ -8,6 +8,7 @@ import afsdigital.grahamselect.common.upload.application.repository.B3ImportStat
 import afsdigital.grahamselect.common.upload.domain.events.TradeExtractedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,11 +28,19 @@ public class KafkaTradeExtractedConsumer {
     private final SaveTradeUseCase saveTradeUseCase;
     private final B3ImportStatusPort importStatusPort;
     private final SendPortfolioUpdateNotificationUseCase sendPortfolioUpdateNotificationUseCase;
+    private final PurgedSubjectPort purgedSubjectPort;
 
     @KafkaListener(topics = TopicConstants.TRADE_EXTRACTED_TOPIC, groupId = "api-group")
     public void consume(String payload) throws JsonProcessingException {
         log.debug("Consuming trade extracted event: {}", payload);
         TradeExtractedEvent event = objectMapper.readValue(payload, TradeExtractedEvent.class);
+
+        if (purgedSubjectPort.isUserPurged(event.userId())
+                || (event.profileId() != null && purgedSubjectPort.isProfilePurged(event.profileId()))) {
+            log.info("Trade extraído descartado: usuário/CPF expurgado (LGPD). eventId={}, correlationId={}",
+                    event.eventId(), event.correlationId());
+            return;
+        }
 
         String normalizedSide = (event.side() == null || event.side().isBlank())
                 ? "COMPRA"

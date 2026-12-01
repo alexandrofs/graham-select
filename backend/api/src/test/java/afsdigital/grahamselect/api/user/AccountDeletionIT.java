@@ -1,7 +1,10 @@
 package afsdigital.grahamselect.api.user;
 
+import afsdigital.grahamselect.api.upload.infrastructure.messaging.KafkaTradeExtractedConsumer;
 import afsdigital.grahamselect.api.valuation.infrastructure.persistence.BaseRepositoryIT;
 import afsdigital.grahamselect.api.user.infrastructure.persistence.jpa.repository.AccountDeletionRequestJpaRepository;
+import afsdigital.grahamselect.common.upload.domain.events.TradeExtractedEvent;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import afsdigital.grahamselect.common.user.domain.entities.AccountDeletionRequest;
 import afsdigital.grahamselect.common.user.domain.entities.DeletionStatus;
 import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
@@ -20,8 +23,21 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -51,11 +67,22 @@ public class AccountDeletionIT extends BaseRepositoryIT {
     @Autowired
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private KafkaTradeExtractedConsumer tradeExtractedConsumer;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @MockBean
     private JwtDecoder jwtDecoder;
 
     @BeforeEach
     void cleanUp() {
+        jdbcTemplate.update("DELETE FROM purged_subjects");
+        jdbcTemplate.update("DELETE FROM open_finance_sync_logs");
+        jdbcTemplate.update("DELETE FROM open_finance_connections");
+        jdbcTemplate.update("DELETE FROM ingestion_audits");
+        jdbcTemplate.update("DELETE FROM dlq_messages");
         jdbcTemplate.update("DELETE FROM b3_import_status");
         jdbcTemplate.update("DELETE FROM trades");
         jdbcTemplate.update("DELETE FROM tb_ai_diagnostic_cache");
@@ -181,6 +208,18 @@ public class AccountDeletionIT extends BaseRepositoryIT {
                 user.getId()
         );
 
+        jdbcTemplate.update(
+                "INSERT INTO ingestion_audits (user_id, correlation_id, file_name, upload_date, status, total_lines, processed_lines, error_lines, created_at) " +
+                        "VALUES (?, 'corr-audit', 'b3.xlsx', CURRENT_TIMESTAMP, 'COMPLETED', 1, 1, 0, CURRENT_TIMESTAMP)",
+                sub
+        );
+        jdbcTemplate.update(
+                "INSERT INTO dlq_messages (event_id, correlation_id, user_id, file_name, error_message, original_topic, status, created_at, updated_at) " +
+                        "VALUES (?, 'corr-dlq', ?, 'b3.xlsx', 'erro', 'trade-extracted', 'PENDING', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                UUID.randomUUID().toString(), sub
+        );
+        seedOpenFinanceConnection(sub, dependentProfileId);
+
         Integer waPrefsBefore = jdbcTemplate.queryForObject("SELECT count(*) FROM whatsapp_notification_preferences WHERE user_id = ?", Integer.class, sub);
         assertThat(waPrefsBefore).isEqualTo(1);
 
@@ -220,6 +259,148 @@ public class AccountDeletionIT extends BaseRepositoryIT {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM b3_import_status WHERE user_id = ?", Integer.class, sub)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_market_ticker_quarantine WHERE overridden_by_user_id = ?", Integer.class, user.getId())).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM tb_market_ticker_quarantine WHERE ticker = 'PETR4' AND overridden_by_user_id IS NULL", Integer.class)).isEqualTo(1);
+        assertThat(count("ingestion_audits", "user_id", sub)).isZero();
+        assertThat(count("dlq_messages", "user_id", sub)).isZero();
+        assertThat(count("open_finance_connections", "user_id", sub)).isZero();
+        assertThat(count("open_finance_sync_logs", "user_id", sub)).isZero();
+
+        // 6. Varredura genérica: nenhuma tabela com coluna de usuário mantém registros do users.id / google_sub
+        assertNoOrphansInAnyTable(user.getId(), sub);
+
+        // 7. Tombstone (IDs técnicos) registrado para descartar jobs em voo
+        assertThat(count("purged_subjects", "subject_id", sub)).isEqualTo(1);
+        assertThat(count("purged_subjects", "subject_id", user.getId().toString())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("CPF secundário: DELETE hard-delete só do profile_id, preservando titular e demais membros")
+    void shouldHardDeleteOnlyTargetProfileKeepingOwnerAndOtherMembers() throws Exception {
+        User owner = createPremiumUser("granular-owner");
+        mockJwt("granular-token", owner);
+        String sub = owner.getGoogleSub();
+        String profileA = UUID.randomUUID().toString();
+        String profileB = UUID.randomUUID().toString();
+        insertFamilyProfile(profileA, sub, "52998224725");
+        insertFamilyProfile(profileB, sub, "12345678909");
+        insertTrade(sub, profileA, "PETR4");
+        insertTrade(sub, profileB, "VALE3");
+        insertTrade(sub, null, "ITUB4");
+        insertB3Status(sub, profileA);
+        insertB3Status(sub, profileB);
+        seedOpenFinanceConnection(sub, profileA);
+        seedOpenFinanceConnection(sub, profileB);
+
+        mockMvc.perform(delete("/api/v1/family-profiles/" + profileA)
+                        .header("Authorization", "Bearer granular-token"))
+                .andExpect(status().isNoContent());
+
+        assertThat(count("trades", "profile_id", profileA)).isZero();
+        assertThat(count("b3_import_status", "profile_id", profileA)).isZero();
+        assertThat(count("open_finance_connections", "profile_id", profileA)).isZero();
+        assertThat(count("family_profiles", "id", profileA)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM open_finance_sync_logs WHERE connection_id NOT IN (SELECT id FROM open_finance_connections)",
+                Integer.class)).isZero();
+
+        // titular e demais membros intactos
+        assertThat(count("family_profiles", "id", profileB)).isEqualTo(1);
+        assertThat(count("trades", "profile_id", profileB)).isEqualTo(1);
+        assertThat(count("b3_import_status", "profile_id", profileB)).isEqualTo(1);
+        assertThat(count("open_finance_connections", "profile_id", profileB)).isEqualTo(1);
+        assertThat(count("open_finance_sync_logs", "user_id", sub)).isEqualTo(1);
+        assertThat(count("trades", "user_id", sub)).isEqualTo(2);
+        assertThat(userRepository.findById(owner.getId())).isPresent();
+        assertThat(count("purged_subjects", "subject_id", profileA)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("CPF de outro titular: 404 e nada removido")
+    void shouldReturn404AndKeepDataWhenProfileBelongsToAnotherOwner() throws Exception {
+        User owner = createPremiumUser("real-owner");
+        User intruder = createPremiumUser("intruder");
+        mockJwt("intruder-token", intruder);
+        String profile = UUID.randomUUID().toString();
+        insertFamilyProfile(profile, owner.getGoogleSub(), "52998224725");
+        insertTrade(owner.getGoogleSub(), profile, "PETR4");
+
+        mockMvc.perform(delete("/api/v1/family-profiles/" + profile)
+                        .header("Authorization", "Bearer intruder-token"))
+                .andExpect(status().isNotFound());
+
+        assertThat(count("family_profiles", "id", profile)).isEqualTo(1);
+        assertThat(count("trades", "profile_id", profile)).isEqualTo(1);
+        assertThat(count("purged_subjects", "subject_id", profile)).isZero();
+    }
+
+    @Test
+    @DisplayName("Job em voo: trade Kafka que chega após expurgo de CPF ou de conta é descartado")
+    void shouldDiscardInFlightTradeEventsAfterPurge() throws Exception {
+        User user = createPremiumUser("inflight-user");
+        mockJwt("inflight-token", user);
+        String sub = user.getGoogleSub();
+        String profile = UUID.randomUUID().toString();
+        insertFamilyProfile(profile, sub, "52998224725");
+        insertTrade(sub, profile, "PETR4");
+
+        mockMvc.perform(delete("/api/v1/family-profiles/" + profile)
+                        .header("Authorization", "Bearer inflight-token"))
+                .andExpect(status().isNoContent());
+
+        tradeExtractedConsumer.consume(objectMapper.writeValueAsString(tradeEvent(sub, profile, "VALE3")));
+        assertThat(count("trades", "profile_id", profile)).isZero();
+
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", "Bearer inflight-token"))
+                .andExpect(status().isAccepted());
+        purgeScheduler.processPendingPurges();
+        assertThat(userRepository.findById(user.getId())).isEmpty();
+
+        tradeExtractedConsumer.consume(objectMapper.writeValueAsString(tradeEvent(sub, null, "WEGE3")));
+        assertThat(count("trades", "user_id", sub)).isZero();
+    }
+
+    @Test
+    @DisplayName("Concorrência: workers disparando durante e após o expurgo não deixam órfãos")
+    void shouldLeaveNoOrphansWhenWorkersRaceWithPurge() throws Exception {
+        User user = createAndMockUser("race-user", "race@example.com");
+        mockJwt("race-token", user);
+        String sub = user.getGoogleSub();
+        mockMvc.perform(delete("/api/v1/users/me").header("Authorization", "Bearer race-token"))
+                .andExpect(status().isAccepted());
+
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            Future<?> purge = pool.submit(() -> purgeScheduler.processPendingPurges());
+            purge.get(60, TimeUnit.SECONDS);
+            List<Future<?>> workers = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                String ticker = "RACE" + i;
+                workers.add(pool.submit(() -> {
+                    tradeExtractedConsumer.consume(objectMapper.writeValueAsString(tradeEvent(sub, null, ticker)));
+                    return null;
+                }));
+            }
+            for (Future<?> worker : workers) {
+                worker.get(60, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(userRepository.findById(user.getId())).isEmpty();
+        assertNoOrphansInAnyTable(user.getId(), sub);
+    }
+
+    @Test
+    @DisplayName("Tombstones expirados (>30 dias) são limpos pelo scheduler; recentes permanecem")
+    void shouldCleanExpiredTombstonesOnly() {
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        jdbcTemplate.update("INSERT INTO purged_subjects (subject_type, subject_id, purged_at) VALUES ('USER', 'old-subject', ?)", now.minusDays(31));
+        jdbcTemplate.update("INSERT INTO purged_subjects (subject_type, subject_id, purged_at) VALUES ('USER', 'recent-subject', ?)", now.minusDays(5));
+
+        purgeScheduler.cleanExpiredTombstones();
+
+        assertThat(count("purged_subjects", "subject_id", "old-subject")).isZero();
+        assertThat(count("purged_subjects", "subject_id", "recent-subject")).isEqualTo(1);
     }
 
     @Test
@@ -270,6 +451,104 @@ public class AccountDeletionIT extends BaseRepositoryIT {
         mockMvc.perform(delete("/api/v1/users/me")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isAccepted());
+    }
+
+    private User createPremiumUser(String sub) {
+        return userRepository.save(User.builder()
+                .googleSub(sub)
+                .email(sub + "@example.com")
+                .fullName("Premium User")
+                .tier(SubscriptionTier.PREMIUM)
+                .build());
+    }
+
+    private int count(String table, String column, String value) {
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM " + table + " WHERE " + column + " = ?", Integer.class, value);
+        return total == null ? 0 : total;
+    }
+
+    private void insertFamilyProfile(String id, String masterUserId, String cpf) {
+        jdbcTemplate.update(
+                "INSERT INTO family_profiles (id, master_user_id, cpf_digits, name, relationship, is_active, is_minor, legal_guardian_consent, created_at, updated_at) " +
+                        "VALUES (?, ?, ?, 'Membro', 'FILHO', true, false, false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                id, masterUserId, cpf
+        );
+    }
+
+    private void insertTrade(String userId, String profileId, String ticker) {
+        jdbcTemplate.update(
+                "INSERT INTO trades (id, user_id, profile_id, ticker, trade_date, quantity, price, broker, side, created_at) " +
+                        "VALUES (?, ?, ?, ?, CURRENT_DATE, 10.0000, 35.0000, 'XP', 'COMPRA', CURRENT_TIMESTAMP)",
+                UUID.randomUUID().toString(), userId, profileId, ticker
+        );
+    }
+
+    private void insertB3Status(String userId, String profileId) {
+        jdbcTemplate.update(
+                "INSERT INTO b3_import_status (correlation_id, user_id, profile_id, file_name, status, processed_rows, successful_rows, failed_rows, duplicated_rows, created_at, updated_at) " +
+                        "VALUES (?, ?, ?, 'b3.xlsx', 'COMPLETED', 1, 1, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                UUID.randomUUID().toString(), userId, profileId
+        );
+    }
+
+    private void seedOpenFinanceConnection(String userId, String profileId) {
+        String connectionId = UUID.randomUUID().toString();
+        jdbcTemplate.update(
+                "INSERT INTO open_finance_connections (id, user_id, profile_id, institution_id, institution_name, status, created_at, updated_at) " +
+                        "VALUES (?, ?, ?, ?, 'Banco Teste', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                connectionId, userId, profileId, "inst-" + connectionId
+        );
+        jdbcTemplate.update(
+                "INSERT INTO open_finance_sync_logs (id, connection_id, user_id, started_at, sync_type, positions_fetched, transactions_fetched, trades_created, trades_duplicated, status, created_at) " +
+                        "VALUES (?, ?, ?, CURRENT_TIMESTAMP, 'FULL', 0, 0, 0, 0, 'SUCCESS', CURRENT_TIMESTAMP)",
+                UUID.randomUUID().toString(), connectionId, userId
+        );
+    }
+
+    private TradeExtractedEvent tradeEvent(String userId, String profileId, String ticker) {
+        return TradeExtractedEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .version("v1")
+                .timestamp(OffsetDateTime.now(ZoneOffset.UTC))
+                .userId(userId)
+                .profileId(profileId)
+                .correlationId("corr-" + UUID.randomUUID())
+                .ticker(ticker)
+                .tradeDate(LocalDate.of(2026, 6, 10))
+                .side("COMPRA")
+                .quantity(new BigDecimal("10"))
+                .price(new BigDecimal("30.00"))
+                .broker("XP")
+                .build();
+    }
+
+    /**
+     * Varre todas as tabelas com coluna de usuário (user_id, master_user_id, overridden_by_user_id)
+     * e garante que nenhuma mantém registros do users.id ou google_sub expurgado.
+     */
+    private void assertNoOrphansInAnyTable(Long userId, String googleSub) {
+        List<Map<String, Object>> columns = jdbcTemplate.queryForList(
+                "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS " +
+                        "WHERE LOWER(COLUMN_NAME) IN ('user_id', 'master_user_id', 'overridden_by_user_id') " +
+                        "AND UPPER(TABLE_SCHEMA) = 'PUBLIC'");
+        assertThat(columns).isNotEmpty();
+        for (Map<String, Object> column : columns) {
+            String table = String.valueOf(column.get("TABLE_NAME"));
+            String name = String.valueOf(column.get("COLUMN_NAME"));
+            String type = String.valueOf(column.get("DATA_TYPE")).toUpperCase();
+            if (type.contains("CHAR")) {
+                for (String identifier : List.of(String.valueOf(userId), googleSub)) {
+                    assertThat(jdbcTemplate.queryForObject(
+                            "SELECT count(*) FROM " + table + " WHERE " + name + " = ?", Integer.class, identifier))
+                            .as("órfãos em %s.%s para %s", table, name, identifier).isZero();
+                }
+            } else {
+                assertThat(jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM " + table + " WHERE " + name + " = ?", Integer.class, userId))
+                        .as("órfãos em %s.%s para userId", table, name).isZero();
+            }
+        }
     }
 
     private User createAndMockUser(String sub, String email) {

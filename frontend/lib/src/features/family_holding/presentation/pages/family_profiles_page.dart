@@ -240,7 +240,7 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                 trailing: IconButton(
                   key: Key('family_profile_delete_button_${profile.id}'),
                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                  tooltip: 'Desvincular perfil',
+                  tooltip: 'Excluir perfil e dados',
                   onPressed: provider.isSubmitting
                       ? null
                       : () => _confirmUnlink(context, provider, profile.id, profile.name),
@@ -271,11 +271,39 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
     String profileId,
     String name,
   ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('family_profile_unlink_confirm_dialog'),
+        backgroundColor: AppTheme.surfaceColor,
+        title: const Text('Excluir CPF definitivamente?'),
+        content: Text(
+          'Ao remover "$name", o vínculo e todas as posições, negociações e '
+          'importações B3 deste CPF serão apagados de forma permanente e '
+          'irreversível (LGPD). Seu perfil e os demais CPFs não serão afetados.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('family_profile_unlink_cancel_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            key: const Key('family_profile_unlink_confirm_button'),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Excluir definitivamente'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    if (!context.mounted) return;
     final success = await provider.unlinkProfile(profileId);
     if (!context.mounted) return;
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Perfil "$name" desvinculado com sucesso.')),
+        SnackBar(content: Text('Perfil "$name" e seus dados foram excluídos definitivamente.')),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

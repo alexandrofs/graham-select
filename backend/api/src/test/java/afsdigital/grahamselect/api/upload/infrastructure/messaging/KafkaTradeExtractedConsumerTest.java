@@ -5,6 +5,7 @@ import afsdigital.grahamselect.common.portfolio.application.usecase.SendPortfoli
 import afsdigital.grahamselect.common.portfolio.domain.entities.Trade;
 import afsdigital.grahamselect.common.upload.application.repository.B3ImportStatusPort;
 import afsdigital.grahamselect.common.upload.domain.events.TradeExtractedEvent;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +39,9 @@ class KafkaTradeExtractedConsumerTest {
     @Mock
     private SendPortfolioUpdateNotificationUseCase sendPortfolioUpdateNotificationUseCase;
 
+    @Mock
+    private PurgedSubjectPort purgedSubjectPort;
+
     private ObjectMapper objectMapper;
     private KafkaTradeExtractedConsumer consumer;
 
@@ -48,7 +53,8 @@ class KafkaTradeExtractedConsumerTest {
                 objectMapper,
                 saveTradeUseCase,
                 importStatusPort,
-                sendPortfolioUpdateNotificationUseCase
+                sendPortfolioUpdateNotificationUseCase,
+                purgedSubjectPort
         );
     }
 
@@ -102,5 +108,30 @@ class KafkaTradeExtractedConsumerTest {
         verify(saveTradeUseCase).execute(captor.capture());
         assertThat(captor.getValue().getBroker()).isEqualTo("XP Investimentos");
         assertThat(captor.getValue().getSide()).isEqualTo("VENDA");
+    }
+
+    @Test
+    void shouldDiscardTradeWhenUserOrProfileWasPurged() throws Exception {
+        String profileId = UUID.randomUUID().toString();
+        TradeExtractedEvent event = TradeExtractedEvent.builder()
+                .eventId(UUID.randomUUID().toString())
+                .version("v1")
+                .timestamp(OffsetDateTime.now(ZoneOffset.UTC))
+                .userId("user-1")
+                .profileId(profileId)
+                .correlationId("corr-purged")
+                .ticker("VALE3")
+                .tradeDate(LocalDate.of(2026, 6, 10))
+                .quantity(new BigDecimal("10"))
+                .price(new BigDecimal("60.00"))
+                .build();
+        when(purgedSubjectPort.isUserPurged("user-1")).thenReturn(false);
+        when(purgedSubjectPort.isProfilePurged(profileId)).thenReturn(true);
+
+        consumer.consume(objectMapper.writeValueAsString(event));
+
+        verify(saveTradeUseCase, never()).execute(any(Trade.class));
+        verify(importStatusPort, never()).addDuplicate(any(), any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(importStatusPort, never()).addProgress(any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(), any());
     }
 }

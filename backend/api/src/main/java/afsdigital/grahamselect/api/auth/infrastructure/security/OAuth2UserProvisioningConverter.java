@@ -1,6 +1,7 @@
 package afsdigital.grahamselect.api.auth.infrastructure.security;
 
 import afsdigital.grahamselect.common.founders.application.service.FounderQuotaService;
+import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
 import afsdigital.grahamselect.common.user.domain.entities.CommercialPlan;
 import afsdigital.grahamselect.common.user.domain.entities.SubscriptionTier;
 import afsdigital.grahamselect.common.user.domain.entities.User;
@@ -35,6 +36,7 @@ public class OAuth2UserProvisioningConverter implements Converter<Jwt, AbstractA
     private final UserRepository userRepository;
     private final FounderQuotaService founderQuotaService;
     private final PlatformTransactionManager transactionManager;
+    private final PurgedSubjectPort purgedSubjectPort;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -125,7 +127,10 @@ public class OAuth2UserProvisioningConverter implements Converter<Jwt, AbstractA
                             .termsAcceptedAt(nowUtc)
                             .build();
                     log.info("Provisioning new user from OAuth2 with commercialPlan={}", commercialPlan);
-                    return userRepository.saveAndFlush(newUser);
+                    User saved = userRepository.saveAndFlush(newUser);
+                    // Novo cadastro legítimo com sub previamente expurgado: libera o guard de tombstone
+                    purgedSubjectPort.clearUserTombstone(sub);
+                    return saved;
                 });
     }
 

@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 46-create-purged-subjects
+      author: bmad-dev
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: purged_subjects
+      changes:
+        - createTable:
+            tableName: purged_subjects
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: subject_type
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject_id
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: purged_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: purged_subjects
+            columnNames: subject_type, subject_id
+            constraintName: uq_purged_subjects_type_id
+        - createIndex:
+            tableName: purged_subjects
+            indexName: idx_purged_subjects_purged_at
+            columns:
+              - column:
+                  name: purged_at
+      rollback:
+        - dropTable:
+            tableName: purged_subjects

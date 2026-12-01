@@ -82,7 +82,21 @@ void main() {
     await tester.tap(find.byKey(const Key('family_profile_delete_button_new-id')));
     await tester.pumpAndSettle();
 
+    // Confirmação irreversível: cancelar não apaga nada.
+    expect(find.byKey(const Key('family_profile_unlink_confirm_dialog')), findsOneWidget);
+    expect(find.textContaining('irreversível'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('family_profile_unlink_cancel_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Maria Silva'), findsOneWidget);
+    expect(repo.items, hasLength(1));
+
+    await tester.tap(find.byKey(const Key('family_profile_delete_button_new-id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('family_profile_unlink_confirm_button')));
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const Key('family_profiles_empty_state')), findsOneWidget);
+    expect(repo.items, isEmpty);
   });
 
   testWidgets('exibe banner Premium quando usuário é FREE (403)', (tester) async {

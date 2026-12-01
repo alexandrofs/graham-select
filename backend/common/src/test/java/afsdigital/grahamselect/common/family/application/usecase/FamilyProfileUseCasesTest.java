@@ -5,6 +5,7 @@ import afsdigital.grahamselect.common.family.application.service.exceptions.Dupl
 import afsdigital.grahamselect.common.family.application.service.exceptions.FamilyProfileNotFoundException;
 import afsdigital.grahamselect.common.family.application.service.exceptions.InvalidCpfException;
 import afsdigital.grahamselect.common.family.domain.entities.FamilyProfile;
+import afsdigital.grahamselect.common.user.application.repository.UserDataPurgePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +31,9 @@ class FamilyProfileUseCasesTest {
     @Mock
     private FamilyProfilePort familyProfilePort;
 
+    @Mock
+    private UserDataPurgePort userDataPurgePort;
+
     private LinkFamilyProfileUseCase linkUseCase;
     private ListFamilyProfilesUseCase listUseCase;
     private UnlinkFamilyProfileUseCase unlinkUseCase;
@@ -37,7 +42,7 @@ class FamilyProfileUseCasesTest {
     void setUp() {
         linkUseCase = new LinkFamilyProfileUseCase(familyProfilePort);
         listUseCase = new ListFamilyProfilesUseCase(familyProfilePort);
-        unlinkUseCase = new UnlinkFamilyProfileUseCase(familyProfilePort);
+        unlinkUseCase = new UnlinkFamilyProfileUseCase(familyProfilePort, userDataPurgePort);
     }
 
     @Test
@@ -153,7 +158,7 @@ class FamilyProfileUseCasesTest {
     }
 
     @Test
-    void shouldUnlinkActiveProfile() {
+    void shouldPurgeActiveProfileData() {
         UUID id = UUID.randomUUID();
         FamilyProfile active = FamilyProfile.builder()
                 .id(id)
@@ -162,13 +167,11 @@ class FamilyProfileUseCasesTest {
                 .build();
 
         when(familyProfilePort.findActiveByIdAndMasterUserId(id, "user-sub-1")).thenReturn(Optional.of(active));
-        when(familyProfilePort.save(any(FamilyProfile.class))).thenAnswer(inv -> inv.getArgument(0));
 
         unlinkUseCase.execute(id, "user-sub-1");
 
-        assertThat(active.isActive()).isFalse();
-        assertThat(active.getUpdatedAt()).isNotNull();
-        verify(familyProfilePort).save(active);
+        verify(userDataPurgePort).purgeProfileData("user-sub-1", id);
+        verify(familyProfilePort, never()).save(any(FamilyProfile.class));
     }
 
     @Test
@@ -178,5 +181,6 @@ class FamilyProfileUseCasesTest {
 
         assertThatThrownBy(() -> unlinkUseCase.execute(id, "user-sub-1"))
                 .isInstanceOf(FamilyProfileNotFoundException.class);
+        verify(userDataPurgePort, never()).purgeProfileData(any(), any());
     }
 }
