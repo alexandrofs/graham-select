@@ -51,7 +51,7 @@ spec:
               value: "1"
             - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
               value: "1"
-            # Topicos (b3-*, valuation-*, ai-diagnostic-requested/completed) dependem de auto-criacao
+            # Topicos (b3-*, valuation-*, ai-diagnostic-requested/completed, user-data-purged) dependem de auto-criacao
             # no primeiro uso; defaults explicitos para nao quebrar se a imagem mudar o padrao.
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
               value: "true"

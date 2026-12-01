@@ -5,27 +5,43 @@ import afsdigital.grahamselect.common.user.domain.entities.User;
 import afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository;
 import afsdigital.grahamselect.api.user.domain.events.UserDataPurgedEvent;
 import afsdigital.grahamselect.common.user.application.repository.PurgedSubjectPort;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class UserDataPurgeAdapter implements UserDataPurgePort {
 
     private final JdbcTemplate jdbcTemplate;
     private final UserRepository userRepository;
     private final PurgedSubjectPort purgedSubjectPort;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate transactionTemplate;
+
+    public UserDataPurgeAdapter(JdbcTemplate jdbcTemplate,
+                                UserRepository userRepository,
+                                PurgedSubjectPort purgedSubjectPort,
+                                ApplicationEventPublisher eventPublisher,
+                                @Qualifier("transactionManager") PlatformTransactionManager transactionManager) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.userRepository = userRepository;
+        this.purgedSubjectPort = purgedSubjectPort;
+        this.eventPublisher = eventPublisher;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+    }
 
     @Override
     @Transactional
@@ -124,6 +140,48 @@ public class UserDataPurgeAdapter implements UserDataPurgePort {
 
         purgedSubjectPort.recordProfilePurged(profile);
         log.info("Expurgo definitivo de CPF concluído para profileId={}", profile);
+    }
+
+    @Override
+    public int purgeInactiveProfiles() {
+        List<Map<String, Object>> candidates = jdbcTemplate.queryForList(
+                "SELECT id, master_user_id FROM family_profiles WHERE is_active = false");
+        int purged = 0;
+        int failed = 0;
+        for (Map<String, Object> candidate : candidates) {
+            if (candidate.get("id") == null || candidate.get("master_user_id") == null) {
+                log.warn("Backfill LGPD ignorou vínculo inativo sem id ou master_user_id");
+                failed++;
+                continue;
+            }
+            String profileId = String.valueOf(candidate.get("id"));
+            String masterUserId = String.valueOf(candidate.get("master_user_id"));
+            try {
+                Boolean done = transactionTemplate.execute(status -> purgeProfileIfStillInactive(masterUserId, profileId));
+                if (Boolean.TRUE.equals(done)) {
+                    purged++;
+                }
+            } catch (Exception e) {
+                failed++;
+                log.error("Falha no backfill LGPD do CPF inativo profileId={}", profileId, e);
+            }
+        }
+        log.info("Backfill LGPD de CPFs inativos concluído: candidatos={} expurgados={} falhas={}",
+                candidates.size(), purged, failed);
+        return purged;
+    }
+
+    /** Trava a linha e confirma {@code is_active=false} antes de apagar, para não remover perfil reativado. */
+    private boolean purgeProfileIfStillInactive(String masterUserId, String profileId) {
+        List<String> locked = jdbcTemplate.queryForList(
+                "SELECT id FROM family_profiles WHERE id = ? AND is_active = false FOR UPDATE",
+                String.class, profileId);
+        if (locked.isEmpty()) {
+            log.info("Backfill LGPD ignorou perfil reativado ou já removido profileId={}", profileId);
+            return false;
+        }
+        purgeProfileData(masterUserId, UUID.fromString(profileId));
+        return true;
     }
 
     private void deleteSyncLogsOfProfileConnections(String profileId) {

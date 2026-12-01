@@ -514,4 +514,4 @@ So that o direito ao esquecimento seja completo independentemente de quando o v�
 **When** o evento de expurgo é publicado em tópico Kafka com broadcast para todos os pods (consumer group por instância, sem HTTP síncrono entre módulos)
 **Then** cada pod cancela as `pendingRequests` de IA e fecha os emitters SSE do usuário expurgado
 
-**And** `AccountDeletionIT` cobre o backfill de CPF inativo e o cleanup disparado por evento Kafka, e `AGENTS.md`/`docs/workspace.dsl` são atualizados se houver novo componente ou tópico (e Helm/`TopicConstants` em paridade).
+**And** `AccountDeletionIT` (H2, sem broker) cobre o backfill de CPF inativo, testes unitários cobrem a publicação e o consumo do evento Kafka de cleanup, e `AGENTS.md`/`docs/workspace.dsl` são atualizados se houver novo componente ou tópico (e Helm/`TopicConstants` em paridade).

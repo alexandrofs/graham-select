@@ -116,6 +116,22 @@ workspace {
                     kafka -> kernoAiCompletedConsumer "Entrega ai-diagnostic-completed (broadcast multi-pod)"
                     kernoAiCompletedConsumer -> kernoAiDiagnosticService "Completa requisição pendente por requestId"
                 }
+                userPurgeSessionCleanup = component "User Purge Session Cleanup" {
+                    description "Após o commit do expurgo de conta, encerra no pod local requisições de IA e emitters SSE e publica user-data-purged (somente IDs técnicos)"
+                    technology "Spring TransactionalEventListener, Spring Kafka"
+                    userPurgeSessionCleanup -> kafka "Publica user-data-purged"
+                }
+                inactiveProfileBackfill = component "Inactive Profile Backfill" {
+                    description "Job diário (AccountPurgeScheduler + UserDataPurgeAdapter) que expurga, uma transação por CPF e com guard FOR UPDATE de is_active=false, vínculos family_profiles desvinculados antes da Story 5.5"
+                    technology "Spring Scheduled, JdbcTemplate"
+                    inactiveProfileBackfill -> database "Expurga trades, b3_import_status, open_finance_* e vínculo de CPFs inativos"
+                }
+                userDataPurgedConsumer = component "User Data Purged Consumer" {
+                    description "Listener broadcast (group-id por pod com random.uuid) de user-data-purged que cancela pendências de IA e fecha emitters SSE do usuário expurgado em cada pod"
+                    technology "Kafka Listener"
+                    kafka -> userDataPurgedConsumer "Entrega user-data-purged (broadcast multi-pod)"
+                    userDataPurgedConsumer -> userPurgeSessionCleanup "Executa cleanup local idempotente"
+                }
                 apiController -> geradorEventosService 
                 apiController -> rankCompaniesService
                 apiController -> whatsappNotificationsService "Expõe endpoints /api/v1/notifications/whatsapp/*"
