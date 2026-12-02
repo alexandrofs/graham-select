@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: '2026-06-13'
-last_updated: 11-30-2026 23:30
+last_updated: 12-01-2026 00:00
 project: graham-select
 project_key: NOKEY
 tracking_system: file-system
@@ -42,7 +42,7 @@ development_status:
   1-4-onboarding-com-google-oauth2-aceite-de-termos-e-concessão-de: done
   epic-1-retrospective: done
 
-  epic-2: in-progress
+  epic-2: done
   2-1-fundação-do-design-system-intergeracional-tokens-tipografia: done
   2-2-autenticação-mobile-segura-biometria-nativa-e-cache-offline: done
   2-3-shell-de-navegação-multi-superfície-e-fundação-modular-com-f: done
@@ -67,7 +67,7 @@ development_status:
   4-6-interface-de-quarentena-de-evento-corporativo-confirmar-posi: done
   epic-4-retrospective: done
 
-  epic-5: in-progress
+  epic-5: done
   5-1-modelo-de-dados-de-cache-analítico-controle-finops-e-migrati: done
   5-2-sanitizador-lgpd-de-pii-normalização-canônica-e-validador-pr: done
   5-3-adaptador-vertex-ai-gemini-enterprise-zdr-e-validação-determ: done
