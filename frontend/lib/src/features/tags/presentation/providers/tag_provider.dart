@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/portfolio_tag.dart';
 import '../../domain/repositories/tag_repository.dart';
 
@@ -102,10 +102,10 @@ class TagProvider extends ChangeNotifier {
   }
 
   static Color parseColor(String? hexColor) {
-    if (hexColor == null) return AppTheme.primaryColor;
+    if (hexColor == null) return KernoColors.brandPrimary;
     final normalized = hexColor.trim().toUpperCase();
     final match = RegExp(r'^#([0-9A-F]{6})$').firstMatch(normalized);
-    if (match == null) return AppTheme.primaryColor;
+    if (match == null) return KernoColors.brandPrimary;
     final rgb = int.parse(match.group(1)!, radix: 16);
     return Color(0xFF000000 | rgb);
   }
