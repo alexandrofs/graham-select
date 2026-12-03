@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/relevant_fact.dart';
 import '../providers/dividend_provider.dart';
 import '../widgets/dividend_schedule_card.dart';
@@ -15,6 +15,8 @@ class DividendsPage extends StatefulWidget {
 }
 
 class _DividendsPageState extends State<DividendsPage> with SingleTickerProviderStateMixin {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   late TabController _tabController;
 
   @override
@@ -80,12 +82,12 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Agenda de Proventos & Fatos Relevantes',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: t.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -93,7 +95,7 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
                 'Acompanhe datas COM, pagamentos previstos e comunicados de mercado',
                 style: TextStyle(
                   fontSize: 13,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: t.textSecondary,
                 ),
               ),
             ],
@@ -106,10 +108,10 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
               label: const Text('Meus Ativos'),
               selected: provider.onlyMyAssets,
               onSelected: (_) => provider.toggleOnlyMyAssets(),
-              selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
-              checkmarkColor: AppTheme.primaryColor,
+              selectedColor: t.brandPrimary.withValues(alpha: 0.25),
+              checkmarkColor: t.brandPrimary,
               labelStyle: TextStyle(
-                color: provider.onlyMyAssets ? AppTheme.primaryColor : Colors.white70,
+                color: provider.onlyMyAssets ? t.brandPrimary : t.textSecondary,
                 fontWeight: provider.onlyMyAssets ? FontWeight.bold : FontWeight.normal,
                 fontSize: 12,
               ),
@@ -120,26 +122,26 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
               avatar: Icon(
                 Icons.calendar_today_rounded,
                 size: 14,
-                color: provider.startDate != null ? AppTheme.primaryColor : Colors.white70,
+                color: provider.startDate != null ? t.brandPrimary : t.textSecondary,
               ),
               label: Text(
                 provider.startDate != null && provider.endDate != null
                     ? '${provider.startDate!.day}/${provider.startDate!.month} - ${provider.endDate!.day}/${provider.endDate!.month}'
                     : 'Período',
                 style: TextStyle(
-                  color: provider.startDate != null ? AppTheme.primaryColor : Colors.white70,
+                  color: provider.startDate != null ? t.brandPrimary : t.textSecondary,
                   fontSize: 12,
                 ),
               ),
               backgroundColor: provider.startDate != null
-                  ? AppTheme.primaryColor.withValues(alpha: 0.15)
-                  : AppTheme.surfaceColor,
+                  ? t.brandPrimary.withValues(alpha: 0.15)
+                  : t.surfaceElevated,
               onPressed: () => _pickDateRange(context, provider),
             ),
             if (provider.startDate != null) ...[
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 16, color: Colors.white60),
+                icon: Icon(Icons.close_rounded, size: 16, color: t.textMuted),
                 tooltip: 'Limpar período',
                 onPressed: () => provider.clearDateRange(),
               ),
@@ -147,7 +149,7 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
             const SizedBox(width: 8),
             IconButton(
               key: const Key('dividends_refresh_button'),
-              icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+              icon: Icon(Icons.refresh_rounded, color: t.textSecondary),
               tooltip: 'Recarregar dados',
               onPressed: () => provider.loadData(),
             ),
@@ -160,15 +162,15 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
   Widget _buildTabBar() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surfaceColor,
+        color: t.surfaceElevated,
         borderRadius: BorderRadius.circular(12),
       ),
       child: TabBar(
         controller: _tabController,
-        indicatorColor: AppTheme.primaryColor,
+        indicatorColor: t.brandPrimary,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelColor: Colors.white,
-        unselectedLabelColor: Colors.white60,
+        labelColor: t.textPrimary,
+        unselectedLabelColor: t.textMuted,
         tabs: const [
           Tab(
             icon: Icon(Icons.calendar_month_rounded, size: 18),
@@ -232,7 +234,7 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
                   width: 60,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: t.surfaceSubtle,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -244,13 +246,13 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
                       Container(
                         width: 120,
                         height: 14,
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: t.surfaceSubtle,
                       ),
                       const SizedBox(height: 8),
                       Container(
                         width: 200,
                         height: 12,
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: t.surfaceSubtle,
                       ),
                     ],
                   ),
@@ -273,13 +275,13 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
             Icon(
               Icons.event_busy_rounded,
               size: 48,
-              color: Colors.white.withValues(alpha: 0.3),
+              color: t.textMuted,
             ),
             const SizedBox(height: 12),
             Text(
               message,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
+                color: t.textMuted,
                 fontSize: 14,
               ),
             ),
@@ -295,11 +297,11 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
         padding: const EdgeInsets.symmetric(vertical: 36.0),
         child: Column(
           children: [
-            const Icon(Icons.error_outline_rounded, size: 40, color: Colors.redAccent),
+            Icon(Icons.error_outline_rounded, size: 40, color: t.crimson),
             const SizedBox(height: 12),
             Text(
               provider.errorMessage ?? 'Ocorreu um erro ao carregar os dados.',
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: t.textSecondary),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -326,11 +328,11 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: AppTheme.primaryColor,
-              onPrimary: Colors.black,
-              surface: AppTheme.surfaceColor,
-              onSurface: Colors.white,
+            colorScheme: ColorScheme.dark(
+              primary: t.brandPrimary,
+              onPrimary: t.textOnPrimary,
+              surface: t.surfaceElevated,
+              onSurface: t.textPrimary,
             ),
           ),
           child: child!,
@@ -359,7 +361,7 @@ class _DividendsPageState extends State<DividendsPage> with SingleTickerProvider
             const SizedBox(height: 6),
             SelectableText(
               fact.sourceUrl!,
-              style: const TextStyle(color: AppTheme.primaryColor),
+              style: TextStyle(color: t.brandPrimary),
             ),
           ],
         ),
