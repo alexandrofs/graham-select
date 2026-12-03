@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/monthly_evolution.dart';
 import '../providers/portfolio_provider.dart';
 import '../../../tags/presentation/providers/tag_provider.dart';
@@ -17,6 +17,8 @@ class EvolutionPage extends StatefulWidget {
 
 class _EvolutionPageState extends State<EvolutionPage>
     with TagLensSyncMixin<EvolutionPage> {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   bool _isGraphView = true;
   DateTime? _startDate;
   DateTime? _endDate;
@@ -154,14 +156,14 @@ class _EvolutionPageState extends State<EvolutionPage>
                           'Evolução da Carteira',
                           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: t.textPrimary,
                               ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Acompanhe a evolução de seus aportes e dividendos para visualizar o efeito bola de neve.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.white60,
+                                color: t.textMuted,
                               ),
                         ),
                       ],
@@ -171,9 +173,9 @@ class _EvolutionPageState extends State<EvolutionPage>
                   // Alternador de Visualização (Gráfico / Tabela)
                   Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.surfaceColor,
+                      color: t.surfaceElevated,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: t.borderSubtle),
                     ),
                     padding: const EdgeInsets.all(4),
                     child: Row(
@@ -214,20 +216,20 @@ class _EvolutionPageState extends State<EvolutionPage>
 
                     if (provider.evolutionStatus == PortfolioStatus.loading) {
                       stateKey = 'loading_$selectedTagId';
-                      content = const Center(
-                        child: CircularProgressIndicator(color: AppTheme.primaryColor),
+                      content = Center(
+                        child: CircularProgressIndicator(color: t.brandPrimary),
                       );
                     } else if (provider.evolutionStatus == PortfolioStatus.error) {
                       stateKey = 'error_$selectedTagId';
                       content = Center(
                         child: Card(
-                          color: AppTheme.surfaceColor,
+                          color: t.surfaceElevated,
                           child: Padding(
                             padding: const EdgeInsets.all(24.0),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.error_outline_rounded, size: 48, color: Colors.redAccent),
+                                Icon(Icons.error_outline_rounded, size: 48, color: t.crimson),
                                 const SizedBox(height: 16),
                                 Text(
                                   'Erro ao carregar dados',
@@ -237,7 +239,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                                 Text(
                                   provider.evolutionError ?? 'Ocorreu um erro desconhecido.',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(color: Colors.white60),
+                                  style: TextStyle(color: t.textMuted),
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton(
@@ -246,7 +248,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                                   ),
                                   style: ElevatedButton.styleFrom(
                                     minimumSize: const Size(150, 44),
-                                    backgroundColor: AppTheme.primaryColor,
+                                    backgroundColor: t.brandPrimary,
                                   ),
                                   child: const Text('Tentar Novamente'),
                                 ),
@@ -265,7 +267,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                                 ? 'Nenhum histórico disponível para a tag "${selectedTag.name}".'
                                 : 'Nenhum histórico disponível ainda.',
                             textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white60),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: t.textMuted),
                           ),
                         );
                       } else {
@@ -318,12 +320,12 @@ class _EvolutionPageState extends State<EvolutionPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Legenda moderna no topo do gráfico
-            const Wrap(
+            Wrap(
               spacing: 24,
               runSpacing: 8,
               children: [
-                _LegendItem(color: AppTheme.primaryColor, label: 'Aportes (Compras)'),
-                _LegendItem(color: AppTheme.accentColor, label: 'Dividendos (Proventos)'),
+                _LegendItem(color: t.brandPrimary, label: 'Aportes (Compras)'),
+                _LegendItem(color: t.emerald, label: 'Dividendos (Proventos)'),
               ],
             ),
             const SizedBox(height: 16),
@@ -376,8 +378,8 @@ class _EvolutionPageState extends State<EvolutionPage>
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          AppTheme.primaryColor,
-                                          AppTheme.primaryColor.withValues(alpha: 0.7),
+                                          t.brandPrimary,
+                                          t.brandPrimary.withValues(alpha: 0.7),
                                         ],
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
@@ -388,7 +390,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                                          color: t.brandPrimary.withValues(alpha: 0.2),
                                           blurRadius: 8,
                                           offset: const Offset(0, 4),
                                         )
@@ -408,8 +410,8 @@ class _EvolutionPageState extends State<EvolutionPage>
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          AppTheme.accentColor,
-                                          AppTheme.accentColor.withValues(alpha: 0.7),
+                                          t.emerald,
+                                          t.emerald.withValues(alpha: 0.7),
                                         ],
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
@@ -420,7 +422,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: AppTheme.accentColor.withValues(alpha: 0.2),
+                                          color: t.emerald.withValues(alpha: 0.2),
                                           blurRadius: 8,
                                           offset: const Offset(0, 4),
                                         )
@@ -438,9 +440,9 @@ class _EvolutionPageState extends State<EvolutionPage>
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 _formatMonth(item.month),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white54,
+                                  color: t.textMuted,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -467,15 +469,15 @@ class _EvolutionPageState extends State<EvolutionPage>
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceColor,
+            color: t.surfaceElevated,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+            border: Border.all(color: t.borderSubtle),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                const Icon(Icons.filter_alt_outlined, color: AppTheme.primaryColor),
+                Icon(Icons.filter_alt_outlined, color: t.brandPrimary),
                 const SizedBox(width: 12),
                 const Text(
                   'Filtrar Período:',
@@ -489,26 +491,26 @@ class _EvolutionPageState extends State<EvolutionPage>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: t.surfaceSubtle,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: t.borderSubtle),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.white60),
+                        Icon(Icons.calendar_today_rounded, size: 14, color: t.textMuted),
                         const SizedBox(width: 8),
                         Text(
                           _startDate == null
                               ? 'Mês Início'
                               : '${_startDate!.month.toString().padLeft(2, '0')}/${_startDate!.year}',
-                          style: const TextStyle(fontSize: 14, color: Colors.white),
+                          style: TextStyle(fontSize: 14, color: t.textPrimary),
                         ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text('até', style: TextStyle(color: Colors.white38)),
+                Text('até', style: TextStyle(color: t.textMuted)),
                 const SizedBox(width: 12),
                 // Botão Mês Final
                 InkWell(
@@ -517,19 +519,19 @@ class _EvolutionPageState extends State<EvolutionPage>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: t.surfaceSubtle,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white10),
+                      border: Border.all(color: t.borderSubtle),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 14, color: Colors.white60),
+                        Icon(Icons.calendar_today_rounded, size: 14, color: t.textMuted),
                         const SizedBox(width: 8),
                         Text(
                           _endDate == null
                               ? 'Mês Fim'
                               : '${_endDate!.month.toString().padLeft(2, '0')}/${_endDate!.year}',
-                          style: const TextStyle(fontSize: 14, color: Colors.white),
+                          style: TextStyle(fontSize: 14, color: t.textPrimary),
                         ),
                       ],
                     ),
@@ -540,10 +542,10 @@ class _EvolutionPageState extends State<EvolutionPage>
                 if (_startDate != null || _endDate != null)
                   TextButton.icon(
                     onPressed: _clearFilters,
-                    icon: const Icon(Icons.clear, size: 16, color: Colors.redAccent),
-                    label: const Text(
+                    icon: Icon(Icons.clear, size: 16, color: t.crimson),
+                    label: Text(
                       'Limpar',
-                      style: TextStyle(color: Colors.redAccent, fontSize: 14),
+                      style: TextStyle(color: t.crimson, fontSize: 14),
                     ),
                   ),
               ],
@@ -556,10 +558,10 @@ class _EvolutionPageState extends State<EvolutionPage>
         Expanded(
           child: Card(
             child: data.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       'Nenhum registro encontrado no período selecionado.',
-                      style: TextStyle(color: Colors.white54),
+                      style: TextStyle(color: t.textMuted),
                     ),
                   )
                 : SingleChildScrollView(
@@ -575,7 +577,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                         TableRow(
                           decoration: BoxDecoration(
                             border: Border(
-                              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+                              bottom: BorderSide(color: t.borderSubtle),
                             ),
                           ),
                           children: const [
@@ -591,7 +593,7 @@ class _EvolutionPageState extends State<EvolutionPage>
                           return TableRow(
                             decoration: BoxDecoration(
                               border: Border(
-                                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.02)),
+                                bottom: BorderSide(color: t.borderSubtle),
                               ),
                             ),
                             children: [
@@ -604,13 +606,13 @@ class _EvolutionPageState extends State<EvolutionPage>
                               _TableCell(
                                 child: Text(
                                   _formatCurrency(item.totalContributions),
-                                  style: const TextStyle(color: AppTheme.primaryColor),
+                                  style: TextStyle(color: t.brandPrimary),
                                 ),
                               ),
                               _TableCell(
                                 child: Text(
                                   _formatCurrency(item.totalDividends),
-                                  style: const TextStyle(color: AppTheme.accentColor),
+                                  style: TextStyle(color: t.emerald),
                                 ),
                               ),
                               _TableCell(
@@ -648,25 +650,26 @@ class _ViewTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryColor : Colors.transparent,
+          color: isSelected ? t.brandPrimary : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: isSelected ? Colors.white : Colors.white60),
+            Icon(icon, size: 16, color: isSelected ? t.textPrimary : t.textMuted),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? Colors.white : Colors.white60,
+                color: isSelected ? t.textPrimary : t.textMuted,
               ),
             ),
           ],
@@ -685,6 +688,7 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     return Row(
       children: [
         Container(
@@ -698,7 +702,7 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: Colors.white70),
+          style: TextStyle(fontSize: 13, color: t.textSecondary),
         ),
       ],
     );
@@ -713,13 +717,14 @@ class _TableHeaderCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.bold,
-          color: Colors.white54,
+          color: t.textMuted,
           fontSize: 13,
         ),
       ),

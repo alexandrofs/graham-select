@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 
 class DividendSummaryHeader extends StatelessWidget {
   final double estimatedTotal;
@@ -13,12 +13,13 @@ class DividendSummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     return Card(
       key: const Key('dividends_estimated_total_card'),
-      color: AppTheme.surfaceColor,
+      color: t.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+        side: BorderSide(color: t.emerald.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -27,12 +28,12 @@ class DividendSummaryHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentColor.withValues(alpha: 0.15),
+                color: t.emerald.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.account_balance_wallet_rounded,
-                color: AppTheme.accentColor,
+                color: t.emerald,
                 size: 28,
               ),
             ),
@@ -41,10 +42,10 @@ class DividendSummaryHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Previsão de Recebimento (Próximos 30 dias)',
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: t.textSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -52,8 +53,8 @@ class DividendSummaryHeader extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'R\$ ${estimatedTotal.toStringAsFixed(2).replaceAll('.', ',')}',
-                    style: const TextStyle(
-                      color: AppTheme.accentColor,
+                    style: TextStyle(
+                      color: t.emerald,
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
@@ -65,12 +66,12 @@ class DividendSummaryHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: t.surfaceSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: Text(
                   'Sem custódia ativa',
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
+                  style: TextStyle(color: t.textMuted, fontSize: 12),
                 ),
               ),
           ],

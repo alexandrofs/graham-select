@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/dividend_announcement.dart';
 
 class DividendScheduleCard extends StatelessWidget {
@@ -9,7 +9,8 @@ class DividendScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeColor = _getTypeColor(announcement.type);
+    final t = KernoThemeData.of(context);
+    final typeColor = _getTypeColor(t, announcement.type);
     final formattedComDate = _formatDate(announcement.comDate);
     final formattedPayDate = announcement.paymentDate != null
         ? _formatDate(announcement.paymentDate!)
@@ -29,10 +30,10 @@ class DividendScheduleCard extends StatelessWidget {
                   children: [
                     Text(
                       announcement.ticker,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: t.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -56,10 +57,10 @@ class DividendScheduleCard extends StatelessWidget {
                 ),
                 Text(
                   'R\$ ${announcement.rate.toStringAsFixed(4).replaceAll('.', ',')} / cota',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: t.textPrimary,
                   ),
                 ),
               ],
@@ -67,9 +68,9 @@ class DividendScheduleCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                _buildInfoCol('Data COM', formattedComDate),
+                _buildInfoCol(t, 'Data COM', formattedComDate),
                 const SizedBox(width: 24),
-                _buildInfoCol('Pagamento', formattedPayDate),
+                _buildInfoCol(t, 'Pagamento', formattedPayDate),
                 const Spacer(),
                 if (announcement.userShares != null && announcement.userShares! > 0)
                   Column(
@@ -77,13 +78,13 @@ class DividendScheduleCard extends StatelessWidget {
                     children: [
                       Text(
                         '${announcement.userShares!.toStringAsFixed(0)} cotas',
-                        style: const TextStyle(color: Colors.white60, fontSize: 12),
+                        style: TextStyle(color: t.textMuted, fontSize: 12),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Total: R\$ ${(announcement.estimatedNetTotal ?? announcement.estimatedTotal ?? 0.0).toStringAsFixed(2).replaceAll('.', ',')}',
-                        style: const TextStyle(
-                          color: AppTheme.accentColor,
+                        style: TextStyle(
+                          color: t.emerald,
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -98,35 +99,35 @@ class DividendScheduleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoCol(String label, String value) {
+  Widget _buildInfoCol(KernoThemeData t, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.white54, fontSize: 11),
+          style: TextStyle(color: t.textMuted, fontSize: 11),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+          style: TextStyle(color: t.textPrimary, fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ],
     );
   }
 
-  Color _getTypeColor(String type) {
+  Color _getTypeColor(KernoThemeData t, String type) {
     switch (type.toUpperCase()) {
       case 'JCP':
-        return Colors.amber;
+        return t.amber;
       case 'RENDIMENTO':
-        return Colors.cyan;
+        return t.brandPrimary;
       case 'BONIFICACAO':
       case 'DESDOBRAMENTO':
-        return Colors.purpleAccent;
+        return t.textSecondary;
       case 'DIVIDENDO':
       default:
-        return AppTheme.accentColor;
+        return t.emerald;
     }
   }
 

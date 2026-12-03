@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/relevant_fact.dart';
 
 class RelevantFactCard extends StatelessWidget {
@@ -10,6 +10,7 @@ class RelevantFactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     final formattedDate = _formatDate(fact.publicationDate);
 
     return Card(
@@ -26,24 +27,24 @@ class RelevantFactCard extends StatelessWidget {
                   children: [
                     Text(
                       fact.ticker,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: t.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                        color: t.brandPrimary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
+                        border: Border.all(color: t.brandPrimary.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         fact.category,
-                        style: const TextStyle(
-                          color: AppTheme.primaryColor,
+                        style: TextStyle(
+                          color: t.brandPrimary,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -53,17 +54,17 @@ class RelevantFactCard extends StatelessWidget {
                 ),
                 Text(
                   formattedDate,
-                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: t.textMuted, fontSize: 12),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               fact.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: t.textPrimary,
               ),
             ),
             if (fact.summary != null && fact.summary!.isNotEmpty) ...[
@@ -72,7 +73,7 @@ class RelevantFactCard extends StatelessWidget {
                 fact.summary!,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+                style: TextStyle(color: t.textSecondary, fontSize: 13, height: 1.3),
               ),
             ],
             if (fact.sourceUrl != null && fact.sourceUrl!.isNotEmpty) ...[
@@ -84,7 +85,7 @@ class RelevantFactCard extends StatelessWidget {
                   icon: const Icon(Icons.open_in_new_rounded, size: 14),
                   label: const Text('Ver documento oficial', style: TextStyle(fontSize: 12)),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.primaryColor,
+                    foregroundColor: t.brandPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   ),
                 ),
