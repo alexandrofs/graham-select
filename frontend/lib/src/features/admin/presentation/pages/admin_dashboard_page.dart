@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/admin_observability.dart';
 import '../providers/admin_observability_provider.dart';
 import '../widgets/admin_metric_charts.dart';
@@ -14,6 +14,8 @@ class AdminDashboardPage extends StatefulWidget {
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -69,40 +71,41 @@ class _AdminDashboardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return SingleChildScrollView(
       key: const Key('admin_dashboard_skeleton'),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildPlaceholderBox(width: 280, height: 28),
+          _buildPlaceholderBox(kt: kt, width: 280, height: 28),
           const SizedBox(height: 8),
-          _buildPlaceholderBox(width: 420, height: 16),
+          _buildPlaceholderBox(kt: kt, width: 420, height: 16),
           const SizedBox(height: 24),
           Wrap(
             spacing: 16,
             runSpacing: 16,
             children: [
-              _buildPlaceholderBox(width: 340, height: 220),
-              _buildPlaceholderBox(width: 340, height: 220),
-              _buildPlaceholderBox(width: 340, height: 220),
+              _buildPlaceholderBox(kt: kt, width: 340, height: 220),
+              _buildPlaceholderBox(kt: kt, width: 340, height: 220),
+              _buildPlaceholderBox(kt: kt, width: 340, height: 220),
             ],
           ),
           const SizedBox(height: 24),
-          _buildPlaceholderBox(width: double.infinity, height: 260),
+          _buildPlaceholderBox(kt: kt, width: double.infinity, height: 260),
         ],
       ),
     );
   }
 
-  Widget _buildPlaceholderBox({required double width, required double height}) {
+  Widget _buildPlaceholderBox({required KernoThemeData kt, required double width, required double height}) {
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppTheme.surfaceColor.withValues(alpha: 0.7),
+        color: kt.surfaceElevated.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: kt.borderSubtle),
       ),
     );
   }
@@ -115,6 +118,7 @@ class _AdminAccessDeniedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       key: const Key('admin_access_denied_state'),
       child: Padding(
@@ -130,13 +134,13 @@ class _AdminAccessDeniedView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      color: kt.crimsonSurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lock_person_outlined,
                       size: 40,
-                      color: Color(0xFFEF4444),
+                      color: kt.crimson,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -154,7 +158,7 @@ class _AdminAccessDeniedView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white.withValues(alpha: 0.75),
+                      color: kt.textMuted,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -184,6 +188,7 @@ class _AdminErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       key: const Key('admin_error_state'),
       child: Padding(
@@ -191,9 +196,9 @@ class _AdminErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
-              color: Color(0xFFEF4444),
+              color: kt.crimson,
               size: 48,
             ),
             const SizedBox(height: 12),
@@ -229,6 +234,7 @@ class _AdminDashboardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -236,7 +242,7 @@ class _AdminDashboardContent extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -252,7 +258,7 @@ class _AdminDashboardContent extends StatelessWidget {
                       'Métricas operacionais consolidadas e tracing anonimizado de importações B3.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.white70,
+                        color: kt.textSecondary,
                       ),
                     ),
                   ],
@@ -264,8 +270,8 @@ class _AdminDashboardContent extends StatelessWidget {
                 icon: const Icon(Icons.candlestick_chart_outlined, size: 18),
                 label: const Text('Gestão de Tickers'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                  foregroundColor: Colors.white,
+                  backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                  foregroundColor: kt.textPrimary,
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -277,8 +283,8 @@ class _AdminDashboardContent extends StatelessWidget {
                 icon: const Icon(Icons.sync_problem_outlined, size: 18),
                 label: const Text('Falhas de Ingestão (DLQ)'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                  foregroundColor: Colors.white,
+                  backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                  foregroundColor: kt.textPrimary,
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
@@ -348,6 +354,7 @@ class _AnonymizedUploadsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Card(
       key: const Key('admin_anonymized_uploads_card'),
       child: Padding(
@@ -403,7 +410,7 @@ class _AnonymizedUploadsCard extends StatelessWidget {
                 child: Text(
                   'Nenhuma importação registrada até o momento.',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: kt.textMuted,
                   ),
                 ),
               )
@@ -417,7 +424,7 @@ class _AnonymizedUploadsCard extends StatelessWidget {
                     ),
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.03),
+                      color: kt.surfaceSubtle,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Wrap(
@@ -429,10 +436,10 @@ class _AnonymizedUploadsCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.person_pin_outlined,
                               size: 18,
-                              color: Colors.white70,
+                              color: kt.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -447,7 +454,7 @@ class _AnonymizedUploadsCard extends StatelessWidget {
                         Text(
                           trace.sanitizedFileName,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: kt.textMuted,
                           ),
                         ),
                         _StatusBadge(status: trace.status),
@@ -455,14 +462,14 @@ class _AnonymizedUploadsCard extends StatelessWidget {
                           'Linhas: ${trace.processedLines} ok / ${trace.errorLines} erros',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: kt.textMuted,
                           ),
                         ),
                         Text(
                           'Patrimônio: ${trace.maskedPortfolioValue}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.65),
+                            color: kt.textMuted,
                           ),
                         ),
                       ],
@@ -484,20 +491,21 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     Color color;
     switch (status.toUpperCase()) {
       case 'SUCCESS':
       case 'SUCESSO':
       case 'COMPLETED':
-        color = const Color(0xFF10B981);
+        color = kt.emerald;
       case 'PARTIAL':
       case 'PARCIAL':
       case 'COMPLETED_WITH_ERRORS':
-        color = const Color(0xFFF59E0B);
+        color = kt.amber;
       case 'ERROR':
       case 'ERRO':
       case 'FAILED':
-        color = const Color(0xFFEF4444);
+        color = kt.crimson;
       default:
         color = const Color(0xFF0D9488);
     }

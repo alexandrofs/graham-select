@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/admin_ticker.dart';
 
 class AdminTickerFormDialog extends StatefulWidget {
@@ -23,6 +24,8 @@ class AdminTickerFormDialog extends StatefulWidget {
 }
 
 class _AdminTickerFormDialogState extends State<AdminTickerFormDialog> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _tickerController;
   late final TextEditingController _nameController;
@@ -109,7 +112,7 @@ class _AdminTickerFormDialogState extends State<AdminTickerFormDialog> {
     return Dialog(
       key: const Key('admin_ticker_form_dialog'),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: kt.surfaceElevated,
       child: Container(
         width: 480,
         padding: const EdgeInsets.all(24),
@@ -122,10 +125,10 @@ class _AdminTickerFormDialogState extends State<AdminTickerFormDialog> {
             children: [
               Text(
                 isEditing ? 'Editar Ticker ${widget.ticker!.ticker}' : 'Novo Ticker no Mestre de Dados',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: kt.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -133,25 +136,25 @@ class _AdminTickerFormDialogState extends State<AdminTickerFormDialog> {
                 isEditing
                     ? 'Atualize os dados cadastrais e classificação do ativo.'
                     : 'Cadastre um novo papel (IPO/ativo) no dicionário mestre global.',
-                style: const TextStyle(fontSize: 14, color: Colors.white70),
+                style: TextStyle(fontSize: 14, color: kt.textSecondary),
               ),
               const SizedBox(height: 20),
               if (_errorMessage != null) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.2),
+                    color: kt.crimsonSurface,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.withValues(alpha: 0.5)),
+                    border: Border.all(color: kt.crimsonBorder),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                      Icon(Icons.error_outline, color: kt.crimson, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(color: Colors.white, fontSize: 13),
+                          style: TextStyle(color: kt.textPrimary, fontSize: 13),
                         ),
                       ),
                     ],
@@ -251,10 +254,10 @@ class _AdminTickerFormDialogState extends State<AdminTickerFormDialog> {
                       minimumSize: const Size(120, 48),
                     ),
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: kt.textPrimary),
                           )
                         : const Text('Salvar'),
                   ),
