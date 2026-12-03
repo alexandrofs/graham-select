@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 
 class TierBadge extends StatelessWidget {
   final String tier;
@@ -7,8 +8,9 @@ class TierBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     Color backgroundColor;
-    Color textColor = Colors.white;
+    Color textColor = kt.textPrimary;
     String label = tier;
 
     switch (tier.toUpperCase()) {
@@ -18,7 +20,7 @@ class TierBadge extends StatelessWidget {
         label = 'FOUNDER';
         break;
       case 'PREMIUM':
-        backgroundColor = const Color(0xFF10B981); // Emerald
+        backgroundColor = kt.emerald; // Emerald
         label = 'PREMIUM';
         break;
       case 'PRO_TRIAL':

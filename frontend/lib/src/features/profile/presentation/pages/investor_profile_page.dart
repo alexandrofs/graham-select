@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/profile_provider.dart';
@@ -11,6 +12,8 @@ class InvestorProfilePage extends StatefulWidget {
 }
 
 class _InvestorProfilePageState extends State<InvestorProfilePage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   String? _selectedProfile;
 
   final List<Map<String, String>> _profiles = [
@@ -87,9 +90,9 @@ class _InvestorProfilePageState extends State<InvestorProfilePage> {
                     child: Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.blue.withValues(alpha: 0.1) : Colors.transparent,
+                        color: isSelected ? kt.brandPrimary.withValues(alpha: 0.1) : Colors.transparent,
                         border: Border.all(
-                          color: isSelected ? Colors.blue : Colors.grey.shade800,
+                          color: isSelected ? kt.brandPrimary : Colors.grey.shade800,
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(12),
@@ -105,11 +108,11 @@ class _InvestorProfilePageState extends State<InvestorProfilePage> {
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: isSelected ? Colors.blue : Colors.white,
+                                  color: isSelected ? kt.brandPrimary : kt.textPrimary,
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(Icons.check_circle, color: Colors.blue),
+                                Icon(Icons.check_circle, color: kt.brandPrimary),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -131,8 +134,8 @@ class _InvestorProfilePageState extends State<InvestorProfilePage> {
               child: ElevatedButton(
                 onPressed: _selectedProfile != null ? _saveProfile : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
+                  backgroundColor: kt.brandPrimary,
+                  foregroundColor: kt.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

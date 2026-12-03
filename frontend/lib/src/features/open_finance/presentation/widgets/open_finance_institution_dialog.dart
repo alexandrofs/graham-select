@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/open_finance_institution.dart';
 
 class OpenFinanceInstitutionDialog extends StatefulWidget {
@@ -17,6 +17,8 @@ class OpenFinanceInstitutionDialog extends StatefulWidget {
 }
 
 class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDialog> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   String _searchQuery = '';
 
   @override
@@ -29,7 +31,7 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
 
     return Dialog(
       key: const Key('open_finance_institution_dialog'),
-      backgroundColor: AppTheme.surfaceColor,
+      backgroundColor: kt.surfaceElevated,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 600),
@@ -46,12 +48,12 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
                       'Selecionar Instituição',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: kt.textPrimary,
                           ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white70),
+                    icon: Icon(Icons.close, color: kt.textSecondary),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -60,7 +62,7 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
               Text(
                 'Escolha sua corretora ou banco para autorizar a sincronização contínua de investimentos.',
                 style: TextStyle(
-                  color: AppTheme.textColor.withValues(alpha: 0.7),
+                  color: kt.textPrimary.withValues(alpha: 0.7),
                   fontSize: 13,
                 ),
               ),
@@ -68,16 +70,16 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
               TextField(
                 decoration: InputDecoration(
                   hintText: 'Buscar banco ou corretora...',
-                  prefixIcon: const Icon(Icons.search, color: Colors.white60),
+                  prefixIcon: Icon(Icons.search, color: kt.textMuted),
                   filled: true,
-                  fillColor: AppTheme.backgroundColor,
+                  fillColor: kt.surfaceBase,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: kt.textPrimary),
                 onChanged: (val) => setState(() => _searchQuery = val),
               ),
               const SizedBox(height: 16),
@@ -87,19 +89,19 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
                         child: Text(
                           'Nenhuma instituição encontrada.',
                           style: TextStyle(
-                            color: AppTheme.textColor.withValues(alpha: 0.5),
+                            color: kt.textPrimary.withValues(alpha: 0.5),
                           ),
                         ),
                       )
                     : ListView.separated(
                         itemCount: filtered.length,
-                        separatorBuilder: (_, _) => const Divider(color: Colors.white12, height: 1),
+                        separatorBuilder: (_, _) => Divider(color: kt.borderSubtle, height: 1),
                         itemBuilder: (context, index) {
                           final inst = filtered[index];
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                             leading: CircleAvatar(
-                              backgroundColor: AppTheme.backgroundColor,
+                              backgroundColor: kt.surfaceBase,
                               radius: 20,
                               child: inst.logoUrl.isNotEmpty
                                   ? ClipOval(
@@ -108,34 +110,34 @@ class _OpenFinanceInstitutionDialogState extends State<OpenFinanceInstitutionDia
                                         width: 40,
                                         height: 40,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => const Icon(
+                                        errorBuilder: (context, error, stackTrace) => Icon(
                                           Icons.account_balance,
-                                          color: AppTheme.accentColor,
+                                          color: kt.emerald,
                                           size: 20,
                                         ),
                                       ),
                                     )
-                                  : const Icon(
+                                  : Icon(
                                       Icons.account_balance,
-                                      color: AppTheme.accentColor,
+                                      color: kt.emerald,
                                       size: 20,
                                     ),
                             ),
                             title: Text(
                               inst.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: kt.textPrimary,
                               ),
                             ),
                             subtitle: Text(
                               inst.description,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.textColor.withValues(alpha: 0.6),
+                                color: kt.textPrimary.withValues(alpha: 0.6),
                               ),
                             ),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+                            trailing: Icon(Icons.chevron_right, color: kt.textMuted),
                             onTap: () {
                               Navigator.of(context).pop();
                               widget.onSelected(inst);

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/src/core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
-import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/notifications/domain/models/whatsapp_notification_models.dart';
 import 'package:frontend/src/features/notifications/presentation/providers/whatsapp_notifications_provider.dart';
 
@@ -14,6 +13,8 @@ class WhatsappNotificationsPage extends StatefulWidget {
 }
 
 class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   final _phoneController = TextEditingController();
   bool _optedIn = false;
   bool _notifyDividends = true;
@@ -86,9 +87,9 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Preferências de alertas WhatsApp salvas com sucesso!'),
-            backgroundColor: Colors.green,
+            backgroundColor: kt.emerald,
           ),
         );
     } else {
@@ -97,7 +98,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
         ..showSnackBar(
           SnackBar(
             content: Text(provider.errorMessage ?? 'Erro ao salvar preferências.'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: kt.crimson,
           ),
         );
     }
@@ -113,7 +114,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
         ..showSnackBar(
           SnackBar(
             content: Text('Teste enviado via ${result.provider}!'),
-            backgroundColor: Colors.green,
+            backgroundColor: kt.emerald,
           ),
         );
     } else {
@@ -123,7 +124,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
           SnackBar(
             content: Text(provider.errorMessage ??
                 'Não foi possível enviar o alerta de teste.'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: kt.crimson,
           ),
         );
     }
@@ -156,26 +157,26 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent.withValues(alpha: 0.15),
+                      color: kt.crimsonSurface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent),
+                      border: Border.all(color: kt.crimson),
                     ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             provider.errorMessage!,
-                            style: const TextStyle(color: Colors.redAccent),
+                            style: TextStyle(color: kt.crimson),
                           ),
                         ),
                         if (provider.preferences == null)
                           TextButton.icon(
                             key: const Key('whatsapp_retry_button'),
                             onPressed: _loadInitialData,
-                            icon: const Icon(Icons.refresh, color: Colors.redAccent),
-                            label: const Text(
+                            icon: Icon(Icons.refresh, color: kt.crimson),
+                            label: Text(
                               'Tentar novamente',
-                              style: TextStyle(color: Colors.redAccent),
+                              style: TextStyle(color: kt.crimson),
                             ),
                           ),
                       ],
@@ -274,9 +275,9 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                             const Text('Limiar de desvio de alocação'),
                             Text(
                               '${_driftThreshold.toStringAsFixed(0)}%',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
+                                color: kt.brandPrimary,
                               ),
                             ),
                           ],
@@ -360,7 +361,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                         child: ListTile(
                           leading: Icon(
                             isSent ? Icons.check_circle : Icons.error,
-                            color: isSent ? Colors.green : Colors.redAccent,
+                            color: isSent ? kt.emerald : kt.crimson,
                           ),
                           title: Text(item.eventType),
                           subtitle: Text(
@@ -372,7 +373,7 @@ class _WhatsappNotificationsPageState extends State<WhatsappNotificationsPage> {
                             item.status,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: isSent ? Colors.green : Colors.redAccent,
+                              color: isSent ? kt.emerald : kt.crimson,
                             ),
                           ),
                         ),

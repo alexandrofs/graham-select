@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../../profile/data/models/user_profile_model.dart';
 
 class CommercialPlanBadge extends StatelessWidget {
@@ -22,6 +23,7 @@ class CommercialPlanBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final plan = _resolvePlan();
     final Color backgroundColor;
     final Color textColor;
@@ -33,7 +35,7 @@ class CommercialPlanBadge extends StatelessWidget {
       case 'FOUNDER_LIFETIME':
         backgroundColor = const Color(0xFFFEF3C7);
         textColor = const Color(0xFF92400E);
-        borderColor = const Color(0xFFF59E0B);
+        borderColor = kt.founderGoldBorder;
         icon = Icons.workspace_premium;
         label = 'Founder';
         break;
@@ -42,7 +44,7 @@ class CommercialPlanBadge extends StatelessWidget {
         final unit = days == 1 ? 'dia restante' : 'dias restantes';
         backgroundColor = const Color(0xFFEEF2FF);
         textColor = const Color(0xFF3730A3);
-        borderColor = const Color(0xFF6366F1);
+        borderColor = kt.brandPrimary;
         icon = Icons.timer_outlined;
         label = 'Trial Pro: $days $unit';
         break;
