@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/financial_goal.dart';
 import '../../domain/entities/goal_projection.dart';
 import '../../domain/services/time_to_goal_calculator.dart';
@@ -31,11 +32,6 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
-
-  static const Color kNavyBlue = Color(0xFF1B2A4A);
-  static const Color kEmerald = Color(0xFF10B981);
-  static const Color kAmberGold = Color(0xFFF59E0B);
-  static const Color kCardDarkBg = Color(0xFF111827);
 
   bool get _isTestEnvironment =>
       MotivationalClockCard.isTesting ||
@@ -92,6 +88,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     if (widget.goal == null) {
       return _buildEmptyState(context);
     }
@@ -126,7 +123,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: kNavyBlue.withAlpha((0.12 * 255).round()),
+          color: t.textPrimary.withAlpha((0.12 * 255).round()),
           width: 1,
         ),
       ),
@@ -164,12 +161,13 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final t = KernoThemeData.of(context);
     return Card(
       elevation: 3,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: kAmberGold.withAlpha((0.35 * 255).round()),
+          color: t.amber.withAlpha((0.35 * 255).round()),
           width: 1.5,
         ),
       ),
@@ -181,12 +179,12 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: kAmberGold.withAlpha((0.12 * 255).round()),
+                color: t.amber.withAlpha((0.12 * 255).round()),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.timer_outlined,
-                color: kAmberGold,
+                color: t.amber,
                 size: 32,
               ),
             ),
@@ -195,7 +193,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
               'Tempo Restante para Independência',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: kNavyBlue,
+                    color: t.textPrimary,
                     fontWeight: FontWeight.bold,
                   ),
             ),
@@ -204,7 +202,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
               'Defina sua Meta Financeira para desbloquear o Relógio Time-to-Goal',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: kNavyBlue.withAlpha((0.75 * 255).round()),
+                    color: t.textPrimary.withAlpha((0.75 * 255).round()),
                   ),
             ),
             const SizedBox(height: 20),
@@ -219,7 +217,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
               icon: const Icon(Icons.flag_outlined),
               label: const Text('Configurar Minha Meta'),
               style: FilledButton.styleFrom(
-                backgroundColor: kEmerald,
+                backgroundColor: t.emerald,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -232,6 +230,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
   }
 
   Widget _buildHeader(BuildContext context, GoalProjection projection) {
+    final t = KernoThemeData.of(context);
     final bool isAchieved = projection.isAchieved;
     final bool isUnreachable = projection.isUnreachable;
 
@@ -239,13 +238,13 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
     Color badgeColor;
     if (isAchieved) {
       badgeLabel = 'Meta Atingida 🎉';
-      badgeColor = kEmerald;
+      badgeColor = t.emerald;
     } else if (isUnreachable) {
       badgeLabel = 'Ação Necessária';
-      badgeColor = kAmberGold;
+      badgeColor = t.amber;
     } else {
       badgeLabel = 'Em Progresso';
-      badgeColor = kAmberGold;
+      badgeColor = t.amber;
     }
 
     return Row(
@@ -254,7 +253,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
           animation: _pulseAnimation,
           builder: (context, child) {
             final glowAlpha = isAchieved ? 0.25 : (0.15 * _pulseAnimation.value);
-            final iconColor = isAchieved ? kEmerald : kAmberGold;
+            final iconColor = isAchieved ? t.emerald : t.amber;
             return Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -281,7 +280,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
           child: Text(
             'Tempo Restante para Independência',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: kNavyBlue,
+                  color: t.textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
           ),
@@ -308,6 +307,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
   }
 
   Widget _buildClockDisplay(BuildContext context, GoalProjection projection) {
+    final t = KernoThemeData.of(context);
     final bool isAchieved = projection.isAchieved;
     final bool isUnreachable = projection.isUnreachable;
 
@@ -315,19 +315,19 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
-        color: kCardDarkBg,
+        color: t.surfaceSubtle,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: (isAchieved ? kEmerald : kAmberGold).withAlpha((0.45 * 255).round()),
+          color: (isAchieved ? t.emerald : t.amber).withAlpha((0.45 * 255).round()),
           width: 1.5,
         ),
       ),
       child: Column(
         children: [
           if (isUnreachable) ...[
-            const Icon(
+            Icon(
               Icons.hourglass_bottom_rounded,
-              color: kAmberGold,
+              color: t.amber,
               size: 32,
             ),
             const SizedBox(height: 8),
@@ -335,7 +335,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
               'Defina um aporte mensal ou adicione ativos com rendimento para calcular a projeção.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: kAmberGold,
+                    color: t.amber,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -346,7 +346,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
               style: GoogleFonts.jetBrainsMono(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: isAchieved ? kEmerald : kAmberGold,
+                color: isAchieved ? t.emerald : t.amber,
               ),
             ),
             if (isAchieved) ...[
@@ -355,7 +355,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
                 '🎉 Parabéns! Você atingiu sua independência financeira!',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: kEmerald,
+                      color: t.emerald,
                       fontWeight: FontWeight.bold,
                     ),
               ),
@@ -374,6 +374,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
     required String fvFormatted,
     required bool isPrivacyMode,
   }) {
+    final t = KernoThemeData.of(context);
     final double clampedFraction = (projection.progressPercentage / 100.0).clamp(0.0, 1.0);
 
     return Column(
@@ -385,7 +386,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
             Text(
               '$progressFormatted% alcançado',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: kNavyBlue,
+                    color: t.textPrimary,
                     fontWeight: FontWeight.bold,
                   ),
             ),
@@ -401,7 +402,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
                   textAlign: TextAlign.end,
                   style: GoogleFonts.jetBrainsMono(
                     textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: kNavyBlue.withAlpha((0.8 * 255).round()),
+                          color: t.textPrimary.withAlpha((0.8 * 255).round()),
                           fontWeight: FontWeight.w600,
                         ),
                   ),
@@ -416,14 +417,14 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
           child: Container(
             height: 10,
             width: double.infinity,
-            color: kNavyBlue.withAlpha((0.1 * 255).round()),
+            color: t.textPrimary.withAlpha((0.1 * 255).round()),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: clampedFraction,
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [kEmerald, kAmberGold],
+                    colors: [t.emerald, t.amber],
                   ),
                 ),
               ),
@@ -441,6 +442,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
     required String yieldFormatted,
     required bool isPrivacyMode,
   }) {
+    final t = KernoThemeData.of(context);
     String forecastLabel;
     if (projection.isAchieved) {
       forecastLabel = 'Previsão: Meta Concluída';
@@ -466,13 +468,13 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
             Icon(
               Icons.calendar_month_outlined,
               size: 18,
-              color: kNavyBlue.withAlpha((0.7 * 255).round()),
+              color: t.textPrimary.withAlpha((0.7 * 255).round()),
             ),
             const SizedBox(width: 6),
             Text(
               forecastLabel,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: kNavyBlue,
+                    color: t.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -499,6 +501,7 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
     String text, {
     bool isMasked = false,
   }) {
+    final t = KernoThemeData.of(context);
     return Semantics(
       container: true,
       label: isMasked ? PrivacyProvider.maskedSemanticsLabel : text,
@@ -506,14 +509,14 @@ class _MotivationalClockCardState extends State<MotivationalClockCard>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: kNavyBlue.withAlpha((0.06 * 255).round()),
+          color: t.textPrimary.withAlpha((0.06 * 255).round()),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           text,
           style: GoogleFonts.jetBrainsMono(
             textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: kNavyBlue,
+                  color: t.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
           ),

@@ -267,23 +267,24 @@ class _DashboardPageState extends State<DashboardPage>
     PortfolioProvider provider,
     TagProvider? tagProvider,
   ) {
+    final tokens = KernoThemeData.of(context);
     if (provider.status == PortfolioStatus.error) {
       return Container(
         key: const ValueKey('error'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.redAccent.withValues(alpha: 0.1),
+          color: tokens.crimsonSurface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+          border: Border.all(color: tokens.crimsonBorder),
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent),
+            Icon(Icons.error_outline, color: tokens.crimson),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Erro ao carregar resumo: ${provider.errorMessage ?? "Erro desconhecido"}',
-                style: const TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: tokens.crimson),
               ),
             ),
             TextButton(
@@ -324,13 +325,13 @@ class _DashboardPageState extends State<DashboardPage>
           isPercentage: true,
           isCurrency: false,
           isLoading: isLoading,
-          valueColor: (summary?.grossYieldPercentage ?? 0) >= 0 ? const Color(0xFF10B981) : Colors.redAccent,
+          valueColor: (summary?.grossYieldPercentage ?? 0) >= 0 ? tokens.emerald : tokens.crimson,
         ),
         PortfolioKpiCard(
           title: 'Dividendos Acumulados',
           value: summary?.accumulatedDividends ?? 0,
           isLoading: isLoading,
-          valueColor: const Color(0xFFF59E0B),
+          valueColor: tokens.amber,
         ),
         PortfolioKpiCard(
           title: 'Projeção Mensal',
@@ -357,31 +358,30 @@ class _UntaggedAssetsBanner extends StatelessWidget {
         ? '1 ativo sem tag não está sendo exibido'
         : '$count ativos sem tag não estão sendo exibidos';
 
+    final tokens = KernoThemeData.of(context);
     return Container(
       key: const Key('untagged_assets_banner'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+        color: tokens.amberSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: tokens.amberBorder),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: Color(0xFFF59E0B),
+            color: tokens.amber,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
-                color: Colors.white,
+                color: tokens.textPrimary,
               ),
             ),
           ),
@@ -389,7 +389,7 @@ class _UntaggedAssetsBanner extends StatelessWidget {
             key: const Key('associate_untagged_assets_button'),
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 40),
-              foregroundColor: const Color(0xFFFBBF24),
+              foregroundColor: tokens.amber,
             ),
             onPressed: onAssociatePressed,
             child: const Text(
@@ -435,14 +435,13 @@ class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: 0.1),
+        color: tokens.emeraldSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF10B981).withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: tokens.emeraldBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -455,8 +454,8 @@ class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge> with SingleTickerPr
                 child: Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
+                  decoration: BoxDecoration(
+                    color: tokens.emerald,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -464,10 +463,10 @@ class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge> with SingleTickerPr
             },
           ),
           const SizedBox(width: 6),
-          const Text(
+          Text(
             'Ao vivo',
             style: TextStyle(
-              color: Color(0xFF10B981),
+              color: tokens.emerald,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -485,25 +484,26 @@ class _OfflineCacheBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = KernoThemeData.of(context);
     final formatted = DateFormat('dd/MM/yyyy HH:mm').format(lastSyncedAt.toLocal());
     return Container(
       key: const Key('offline_cache_banner'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.12),
+        color: tokens.amberSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
+        border: Border.all(color: tokens.amberBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 16, color: Colors.amber),
+          Icon(Icons.cloud_off_rounded, size: 16, color: tokens.amber),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               'Modo offline · Última sincronização em $formatted',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.amber.shade200,
+                    color: tokens.amber,
                     fontWeight: FontWeight.w500,
                   ),
             ),

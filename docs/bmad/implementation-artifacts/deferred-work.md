@@ -183,3 +183,7 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
   summary: [RESOLVIDO em 2026-12-01] CPFs desvinculados (`active=false`) antes da 5.5 mantêm trades e dados e não são alcançados pelo novo DELETE.
   evidence: Resolvido na Story 5.6 (commit `2d5b707`): backfill diário `AccountPurgeScheduler.purgeInactiveFamilyProfiles`. Histórico: `findActiveByIdAndMasterUserId` ignora inativos; exige migration/job de backfill para completar o direito ao esquecimento.
+
+- source_spec: `docs/bmad/implementation-artifacts/spec-kerno-tokens-dashboard.md`
+  summary: Cobrir com widget tests (claro/escuro) o card populado do relógio de metas, `dashboard_page` e `analytical_lens_tabs` contra `KernoThemeData`.
+  evidence: Revisão cega apontou que só o estado vazio do relógio é testado; mudança de cores sem asserção de tema nas demais telas.
