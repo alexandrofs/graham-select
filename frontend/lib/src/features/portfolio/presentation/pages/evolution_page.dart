@@ -662,14 +662,14 @@ class _ViewTabButton extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: isSelected ? t.textPrimary : t.textMuted),
+            Icon(icon, size: 16, color: isSelected ? t.textOnPrimary : t.textMuted),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? t.textPrimary : t.textMuted,
+                color: isSelected ? t.textOnPrimary : t.textMuted,
               ),
             ),
           ],
