@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/admin_dlq_message.dart';
 import '../providers/admin_dlq_provider.dart';
 
@@ -14,6 +14,8 @@ class AdminDlqPage extends StatefulWidget {
 }
 
 class _AdminDlqPageState extends State<AdminDlqPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -54,33 +56,34 @@ class _AdminDlqSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildBox(width: 320, height: 32),
+          _buildBox(kt: kt, width: 320, height: 32),
           const SizedBox(height: 12),
-          _buildBox(width: 480, height: 16),
+          _buildBox(kt: kt, width: 480, height: 16),
           const SizedBox(height: 24),
-          _buildBox(width: double.infinity, height: 48),
+          _buildBox(kt: kt, width: double.infinity, height: 48),
           const SizedBox(height: 16),
-          _buildBox(width: double.infinity, height: 80),
+          _buildBox(kt: kt, width: double.infinity, height: 80),
           const SizedBox(height: 12),
-          _buildBox(width: double.infinity, height: 80),
+          _buildBox(kt: kt, width: double.infinity, height: 80),
           const SizedBox(height: 12),
-          _buildBox(width: double.infinity, height: 80),
+          _buildBox(kt: kt, width: double.infinity, height: 80),
         ],
       ),
     );
   }
 
-  Widget _buildBox({required double width, required double height}) {
+  Widget _buildBox({required KernoThemeData kt, required double width, required double height}) {
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: kt.surfaceSubtle,
         borderRadius: BorderRadius.circular(8),
       ),
     );
@@ -92,13 +95,14 @@ class _AdminDlqAccessDeniedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Card(
-            color: AppTheme.surfaceColor,
+            color: kt.surfaceElevated,
             elevation: 4,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
@@ -109,13 +113,13 @@ class _AdminDlqAccessDeniedView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      color: kt.crimsonSurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lock_person_outlined,
                       size: 40,
-                      color: Color(0xFFEF4444),
+                      color: kt.crimson,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -130,7 +134,7 @@ class _AdminDlqAccessDeniedView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white.withValues(alpha: 0.75),
+                      color: kt.textMuted,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -161,13 +165,14 @@ class _AdminDlqErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: Color(0xFFEF4444), size: 48),
+            Icon(Icons.error_outline, color: kt.crimson, size: 48),
             const SizedBox(height: 12),
             Text(
               message,
@@ -193,6 +198,7 @@ class _AdminDlqEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -202,13 +208,13 @@ class _AdminDlqEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                color: kt.emeraldSurface,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_circle_outline,
                 size: 56,
-                color: Color(0xFF10B981),
+                color: kt.emerald,
               ),
             ),
             const SizedBox(height: 20),
@@ -221,7 +227,7 @@ class _AdminDlqEmptyState extends StatelessWidget {
               'Tudo limpo! Nenhuma falha de ingestão pendente na DLQ.',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.70),
+                color: kt.textMuted,
               ),
             ),
           ],
@@ -238,6 +244,7 @@ class _AdminDlqContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final failures = provider.failures;
 
     return SingleChildScrollView(
@@ -284,7 +291,7 @@ class _AdminDlqContent extends StatelessWidget {
           // Action Bar & Selection
           if (failures.isNotEmpty)
             Card(
-              color: AppTheme.surfaceColor,
+              color: kt.surfaceElevated,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -309,8 +316,8 @@ class _AdminDlqContent extends StatelessWidget {
                     ElevatedButton.icon(
                       key: const Key('admin_dlq_reprocess_batch_button'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: kt.brandPrimary,
+                        foregroundColor: kt.textPrimary,
                         minimumSize: const Size(0, 40),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
@@ -325,7 +332,7 @@ class _AdminDlqContent extends StatelessWidget {
                                           ? 'Itens selecionados reprocessados com sucesso!'
                                           : (provider.errorMessage ?? 'Falha ao reprocessar lote.'),
                                     ),
-                                    backgroundColor: success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                    backgroundColor: success ? kt.emerald : kt.crimson,
                                   ),
                                 );
                               }
@@ -376,7 +383,7 @@ class _AdminDlqContent extends StatelessWidget {
                                 ? 'Item reprocessado com sucesso!'
                                 : (provider.errorMessage ?? 'Falha ao reprocessar item.'),
                           ),
-                          backgroundColor: success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                          backgroundColor: success ? kt.emerald : kt.crimson,
                         ),
                       );
                     }
@@ -407,17 +414,18 @@ class _DlqFailureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm:ss');
     final formattedDate = dateFormat.format(item.timestamp.toLocal());
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: isSelected
-              ? AppTheme.primaryColor.withValues(alpha: 0.6)
-              : Colors.white.withValues(alpha: 0.08),
+              ? kt.brandPrimary.withValues(alpha: 0.6)
+              : kt.surfaceSubtle,
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -435,12 +443,12 @@ class _DlqFailureCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                color: kt.crimsonSurface,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.table_chart_outlined,
-                color: Color(0xFFEF4444),
+                color: kt.crimson,
                 size: 24,
               ),
             ),
@@ -463,7 +471,7 @@ class _DlqFailureCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: kt.surfaceSubtle,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -482,10 +490,10 @@ class _DlqFailureCard extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                      color: kt.crimsonSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.25),
+                        color: kt.crimsonSurface,
                       ),
                     ),
                     child: Text(
@@ -506,21 +514,21 @@ class _DlqFailureCard extends StatelessWidget {
                         'Linha: #${item.lineNumber ?? "-"}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.65),
+                          color: kt.textMuted,
                         ),
                       ),
                       Text(
                         'Horário (Local): $formattedDate',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.65),
+                          color: kt.textMuted,
                         ),
                       ),
                       Text(
                         'Correlação: ${item.correlationId}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.45),
+                          color: kt.textMuted,
                         ),
                       ),
                     ],
@@ -540,8 +548,8 @@ class _DlqFailureCard extends StatelessWidget {
                 : OutlinedButton.icon(
                     key: Key('admin_dlq_reprocess_button_${item.id}'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.primaryColor,
-                      side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.6)),
+                      foregroundColor: kt.brandPrimary,
+                      side: BorderSide(color: kt.brandPrimary.withValues(alpha: 0.6)),
                     ),
                     onPressed: onReprocess,
                     icon: const Icon(Icons.replay, size: 16),

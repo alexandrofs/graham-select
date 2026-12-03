@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/admin_observability.dart';
 
 class AdminActiveUsersCard extends StatelessWidget {
@@ -12,6 +12,7 @@ class AdminActiveUsersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final total = metrics.totalUsers > 0 ? metrics.totalUsers : 1;
     return Card(
       key: const Key('admin_active_users_card'),
@@ -25,12 +26,12 @@ class AdminActiveUsersCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                    color: kt.brandPrimary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.people_alt_outlined,
-                    color: AppTheme.primaryColor,
+                    color: kt.brandPrimary,
                     size: 22,
                   ),
                 ),
@@ -52,10 +53,10 @@ class AdminActiveUsersCard extends StatelessWidget {
               children: [
                 Text(
                   '${metrics.activeUsers24h}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: kt.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -65,7 +66,7 @@ class AdminActiveUsersCard extends StatelessWidget {
                     'de ${metrics.totalUsers} cadastrados',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: kt.textMuted,
                     ),
                   ),
                 ),
@@ -76,7 +77,7 @@ class AdminActiveUsersCard extends StatelessWidget {
               label: 'PREMIUM',
               count: metrics.premiumUsers,
               fraction: (metrics.premiumUsers / total).clamp(0.0, 1.0),
-              color: const Color(0xFF10B981),
+              color: kt.emerald,
             ),
             const SizedBox(height: 10),
             _TierBarRow(
@@ -90,7 +91,7 @@ class AdminActiveUsersCard extends StatelessWidget {
               label: 'FREE',
               count: metrics.freeUsers,
               fraction: (metrics.freeUsers / total).clamp(0.0, 1.0),
-              color: const Color(0xFF6366F1),
+              color: kt.brandPrimary,
             ),
           ],
         ),
@@ -114,6 +115,7 @@ class _TierBarRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -125,14 +127,14 @@ class _TierBarRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Colors.white.withValues(alpha: 0.85),
+                color: kt.textMuted,
               ),
             ),
             Text(
               '$count',
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.white.withValues(alpha: 0.75),
+                color: kt.textMuted,
               ),
             ),
           ],
@@ -143,7 +145,7 @@ class _TierBarRow extends StatelessWidget {
           child: Container(
             height: 8,
             width: double.infinity,
-            color: Colors.white.withValues(alpha: 0.08),
+            color: kt.surfaceSubtle,
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(
               widthFactor: fraction > 0 ? fraction.clamp(0.05, 1.0) : 0.0,
@@ -169,6 +171,7 @@ class AdminUploadMetricsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final total = metrics.totalUploads > 0 ? metrics.totalUploads : 1;
     final errorRateText =
         '${metrics.errorRatePercentage.toStringAsFixed(2)}% falha';
@@ -209,8 +212,8 @@ class AdminUploadMetricsCard extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: (metrics.errorRatePercentage > 10
-                            ? const Color(0xFFEF4444)
-                            : const Color(0xFF10B981))
+                            ? kt.crimson
+                            : kt.emerald)
                         .withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(999),
                   ),
@@ -220,8 +223,8 @@ class AdminUploadMetricsCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: metrics.errorRatePercentage > 10
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF10B981),
+                          ? kt.crimson
+                          : kt.emerald,
                     ),
                   ),
                 ),
@@ -233,10 +236,10 @@ class AdminUploadMetricsCard extends StatelessWidget {
               children: [
                 Text(
                   '${metrics.totalUploads}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: kt.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -246,7 +249,7 @@ class AdminUploadMetricsCard extends StatelessWidget {
                     'importações B3 deduplicadas',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: kt.textMuted,
                     ),
                   ),
                 ),
@@ -262,17 +265,17 @@ class AdminUploadMetricsCard extends StatelessWidget {
                     if (metrics.successCount > 0)
                       Expanded(
                         flex: metrics.successCount,
-                        child: Container(color: const Color(0xFF10B981)),
+                        child: Container(color: kt.emerald),
                       ),
                     if (metrics.partialCount > 0)
                       Expanded(
                         flex: metrics.partialCount,
-                        child: Container(color: const Color(0xFFF59E0B)),
+                        child: Container(color: kt.amber),
                       ),
                     if (metrics.errorCount > 0)
                       Expanded(
                         flex: metrics.errorCount,
-                        child: Container(color: const Color(0xFFEF4444)),
+                        child: Container(color: kt.crimson),
                       ),
                     if (metrics.processingCount > 0)
                       Expanded(
@@ -282,7 +285,7 @@ class AdminUploadMetricsCard extends StatelessWidget {
                     if (metrics.totalUploads == 0)
                       Expanded(
                         child: Container(
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: kt.surfaceSubtle,
                         ),
                       ),
                   ],
@@ -298,19 +301,19 @@ class AdminUploadMetricsCard extends StatelessWidget {
                   label: 'Sucesso',
                   count: metrics.successCount,
                   percentage: (metrics.successCount * 100 / total),
-                  color: const Color(0xFF10B981),
+                  color: kt.emerald,
                 ),
                 _UploadLegendItem(
                   label: 'Parcial',
                   count: metrics.partialCount,
                   percentage: (metrics.partialCount * 100 / total),
-                  color: const Color(0xFFF59E0B),
+                  color: kt.amber,
                 ),
                 _UploadLegendItem(
                   label: 'Erro',
                   count: metrics.errorCount,
                   percentage: (metrics.errorCount * 100 / total),
-                  color: const Color(0xFFEF4444),
+                  color: kt.crimson,
                 ),
                 _UploadLegendItem(
                   label: 'Processando',
@@ -342,6 +345,7 @@ class _UploadLegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -358,7 +362,7 @@ class _UploadLegendItem extends StatelessWidget {
           '$label: $count (${percentage.toStringAsFixed(0)}%)',
           style: TextStyle(
             fontSize: 12,
-            color: Colors.white.withValues(alpha: 0.8),
+            color: kt.textMuted,
           ),
         ),
       ],
@@ -376,11 +380,12 @@ class AdminGrahamLatencyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final slaBadgeText = metrics.withinSla
         ? 'SLA OK (< ${metrics.slaTargetMs}ms)'
         : 'Acima do SLA';
     final slaColor =
-        metrics.withinSla ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+        metrics.withinSla ? kt.emerald : kt.crimson;
 
     final maxPoint = metrics.latencyHistory.isEmpty
         ? metrics.slaTargetMs.toDouble()
@@ -403,12 +408,12 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.secondaryColor.withValues(alpha: 0.15),
+                    color: kt.brandPrimary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.speed_outlined,
-                    color: AppTheme.secondaryColor,
+                    color: kt.brandPrimary,
                     size: 22,
                   ),
                 ),
@@ -449,17 +454,17 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                     children: [
                       Text(
                         '${metrics.averageLatencyMs.toStringAsFixed(0)} ms',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: kt.textPrimary,
                         ),
                       ),
                       Text(
                         'Média atual',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: kt.textMuted,
                         ),
                       ),
                     ],
@@ -481,7 +486,7 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                         'P95 (Meta < ${metrics.slaTargetMs} ms)',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: kt.textMuted,
                         ),
                       ),
                     ],
@@ -498,7 +503,7 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                         'Sem histórico recente de latência',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.6),
+                          color: kt.textMuted,
                         ),
                       ),
                     )
@@ -518,7 +523,7 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                             '${point.latencyMs.toStringAsFixed(0)}ms',
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.white.withValues(alpha: 0.65),
+                              color: kt.textMuted,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -531,7 +536,7 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: isAboveSla
-                                        ? const Color(0xFFEF4444)
+                                        ? kt.crimson
                                         : const Color(0xFF0D9488),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
@@ -544,7 +549,7 @@ class AdminGrahamLatencyCard extends StatelessWidget {
                             point.label,
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: kt.textMuted,
                             ),
                           ),
                         ],

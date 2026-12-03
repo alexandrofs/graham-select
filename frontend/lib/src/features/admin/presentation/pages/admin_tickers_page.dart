@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/admin_ticker.dart';
 import '../providers/admin_ticker_provider.dart';
 import '../widgets/admin_ticker_form_dialog.dart';
@@ -14,6 +14,8 @@ class AdminTickersPage extends StatefulWidget {
 }
 
 class _AdminTickersPageState extends State<AdminTickersPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   final TextEditingController _searchController = TextEditingController();
 
   static const List<String> _classFilters = [
@@ -69,9 +71,9 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Ticker cadastrado com sucesso!'),
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: kt.emerald,
           ),
         );
     }
@@ -109,7 +111,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
         ..showSnackBar(
           SnackBar(
             content: Text('Ticker ${item.ticker} atualizado com sucesso!'),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: kt.emerald,
           ),
         );
     }
@@ -128,7 +130,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                 ? 'Cache de Market Data limpo com sucesso!'
                 : (provider.errorMessage ?? 'Falha ao limpar cache de Market Data.'),
           ),
-          backgroundColor: success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+          backgroundColor: success ? kt.emerald : kt.crimson,
         ),
       );
   }
@@ -150,7 +152,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                 ? 'Cache do ativo $ticker invalidado com sucesso!'
                 : (provider.errorMessage ?? 'Falha ao invalidar cache de $ticker.'),
           ),
-          backgroundColor: success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+          backgroundColor: success ? kt.emerald : kt.crimson,
         ),
       );
   }
@@ -176,7 +178,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
           ),
           ElevatedButton(
             key: const Key('admin_ticker_delete_confirm_button'),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            style: ElevatedButton.styleFrom(backgroundColor: kt.crimson),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Remover'),
           ),
@@ -198,7 +200,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                 ? 'Ticker ${item.ticker} removido com sucesso!'
                 : (provider.errorMessage ?? 'Falha ao remover ticker ${item.ticker}.'),
           ),
-          backgroundColor: success ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+          backgroundColor: success ? kt.emerald : kt.crimson,
         ),
       );
   }
@@ -244,7 +246,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                         onPressed: () => context.go('/admin/dashboard'),
                       ),
                       const SizedBox(width: 8),
-                      const Flexible(
+                      Flexible(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -260,7 +262,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                               'Cadastre novos papéis (IPOs), gerencie classes de ativos e invalide o cache de cotações.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.white70,
+                                color: kt.textSecondary,
                               ),
                             ),
                           ],
@@ -276,8 +278,8 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                       OutlinedButton.icon(
                         key: const Key('admin_tickers_clear_cache_button'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.amberAccent,
-                          side: BorderSide(color: Colors.amberAccent.withValues(alpha: 0.5)),
+                          foregroundColor: kt.amber,
+                          side: BorderSide(color: kt.amber.withValues(alpha: 0.5)),
                           minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
@@ -290,8 +292,8 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                       ElevatedButton.icon(
                         key: const Key('admin_tickers_create_button'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor,
-                          foregroundColor: Colors.white,
+                          backgroundColor: kt.brandPrimary,
+                          foregroundColor: kt.textPrimary,
                           minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
@@ -315,7 +317,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
 
               // Filtros e Busca
               Card(
-                color: AppTheme.surfaceColor,
+                color: kt.surfaceElevated,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -374,7 +376,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
               else
                 Card(
                   key: const Key('admin_tickers_table'),
-                  color: AppTheme.surfaceColor,
+                  color: kt.surfaceElevated,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -384,14 +386,14 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           child: Row(
-                            children: const [
+                            children: [
                               SizedBox(
                                 width: 110,
                                 child: Text(
                                   'Ticker',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white70,
+                                    color: kt.textSecondary,
                                   ),
                                 ),
                               ),
@@ -401,7 +403,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                   'Nome',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white70,
+                                    color: kt.textSecondary,
                                   ),
                                 ),
                               ),
@@ -411,7 +413,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                   'Classe de Ativo',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white70,
+                                    color: kt.textSecondary,
                                   ),
                                 ),
                               ),
@@ -421,7 +423,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                   'Setor',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white70,
+                                    color: kt.textSecondary,
                                   ),
                                 ),
                               ),
@@ -432,7 +434,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                   textAlign: TextAlign.right,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white70,
+                                    color: kt.textSecondary,
                                   ),
                                 ),
                               ),
@@ -446,7 +448,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                           itemCount: items.length,
                           separatorBuilder: (_, _) => Divider(
                             height: 1,
-                            color: Colors.white.withValues(alpha: 0.06),
+                            color: kt.surfaceSubtle,
                           ),
                           itemBuilder: (context, index) {
                             final item = items[index];
@@ -484,7 +486,7 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                     child: Text(
                                       item.sector ?? '-',
                                       style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.7),
+                                        color: kt.textMuted,
                                         fontSize: 13,
                                       ),
                                       overflow: TextOverflow.ellipsis,
@@ -505,10 +507,10 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                         ),
                                         IconButton(
                                           key: Key('admin_ticker_evict_cache_button_${item.id}'),
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.cached_outlined,
                                             size: 20,
-                                            color: Colors.amberAccent,
+                                            color: kt.amber,
                                           ),
                                           tooltip: 'Invalidar Cache de Cotação',
                                           onPressed: provider.isActionLoading
@@ -517,10 +519,10 @@ class _AdminTickersPageState extends State<AdminTickersPage> {
                                         ),
                                         IconButton(
                                           key: Key('admin_ticker_delete_button_${item.id}'),
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.delete_outline,
                                             size: 20,
-                                            color: Color(0xFFEF4444),
+                                            color: kt.crimson,
                                           ),
                                           tooltip: 'Remover Ticker',
                                           onPressed: provider.isActionLoading
@@ -554,17 +556,18 @@ class _AssetClassBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     Color color;
     switch (assetClass.toLowerCase()) {
       case 'ações':
       case 'acoes':
         color = const Color(0xFF3B82F6);
       case 'fiis':
-        color = const Color(0xFF10B981);
+        color = kt.emerald;
       case 'bdrs':
-        color = const Color(0xFF8B5CF6);
+        color = kt.brandPrimary;
       case 'etfs':
-        color = const Color(0xFFF59E0B);
+        color = kt.amber;
       case 'renda fixa':
         color = const Color(0xFF06B6D4);
       default:
@@ -595,33 +598,34 @@ class _AdminTickersSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildBox(width: 340, height: 32),
+          _buildBox(kt: kt, width: 340, height: 32),
           const SizedBox(height: 12),
-          _buildBox(width: 480, height: 16),
+          _buildBox(kt: kt, width: 480, height: 16),
           const SizedBox(height: 24),
-          _buildBox(width: double.infinity, height: 96),
+          _buildBox(kt: kt, width: double.infinity, height: 96),
           const SizedBox(height: 16),
-          _buildBox(width: double.infinity, height: 64),
+          _buildBox(kt: kt, width: double.infinity, height: 64),
           const SizedBox(height: 12),
-          _buildBox(width: double.infinity, height: 64),
+          _buildBox(kt: kt, width: double.infinity, height: 64),
           const SizedBox(height: 12),
-          _buildBox(width: double.infinity, height: 64),
+          _buildBox(kt: kt, width: double.infinity, height: 64),
         ],
       ),
     );
   }
 
-  Widget _buildBox({required double width, required double height}) {
+  Widget _buildBox({required KernoThemeData kt, required double width, required double height}) {
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: kt.surfaceSubtle,
         borderRadius: BorderRadius.circular(8),
       ),
     );
@@ -634,13 +638,14 @@ class _AdminTickersAccessDeniedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Card(
-            color: AppTheme.surfaceColor,
+            color: kt.surfaceElevated,
             elevation: 4,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
@@ -651,13 +656,13 @@ class _AdminTickersAccessDeniedView extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      color: kt.crimsonSurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lock_person_outlined,
                       size: 40,
-                      color: Color(0xFFEF4444),
+                      color: kt.crimson,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -672,7 +677,7 @@ class _AdminTickersAccessDeniedView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white.withValues(alpha: 0.75),
+                      color: kt.textMuted,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -697,6 +702,7 @@ class _AdminTickersEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -706,13 +712,13 @@ class _AdminTickersEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                color: kt.brandPrimary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.candlestick_chart_outlined,
                 size: 52,
-                color: AppTheme.primaryColor,
+                color: kt.brandPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -726,7 +732,7 @@ class _AdminTickersEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.70),
+                color: kt.textMuted,
               ),
             ),
           ],
@@ -747,23 +753,24 @@ class _AdminTickersErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Card(
-            color: AppTheme.surfaceColor,
+            color: kt.surfaceElevated,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(32),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline,
                     size: 48,
-                    color: Color(0xFFEF4444),
+                    color: kt.crimson,
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -776,7 +783,7 @@ class _AdminTickersErrorState extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.white.withValues(alpha: 0.75),
+                      color: kt.textMuted,
                     ),
                   ),
                   const SizedBox(height: 24),
