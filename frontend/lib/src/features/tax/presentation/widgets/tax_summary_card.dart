@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../domain/entities/tax_declaration_report.dart';
 import '../../../../core/security/privacy_provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 
 class TaxSummaryCard extends StatelessWidget {
   final TaxDeclarationReport report;
@@ -12,12 +12,13 @@ class TaxSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     final isMasked = Provider.of<PrivacyProvider?>(context)?.isPrivacyMode ?? false;
     final currencyFormatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     String formatMoney(double value) =>
         isMasked ? PrivacyProvider.maskedCurrencyValue : currencyFormatter.format(value);
     final isPositive = report.netVariation >= 0;
-    final variationColor = isPositive ? AppTheme.accentColor : Colors.redAccent;
+    final variationColor = isPositive ? t.emerald : t.crimson;
     final variationText = isMasked
         ? PrivacyProvider.maskedCurrencyValue
         : '${isPositive ? '+' : ''}${currencyFormatter.format(report.netVariation)} (${report.percentageVariation.toStringAsFixed(2)}%)';
@@ -30,7 +31,7 @@ class TaxSummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.account_balance_outlined, color: AppTheme.primaryColor, size: 24),
+                Icon(Icons.account_balance_outlined, color: t.brandPrimary, size: 24),
                 const SizedBox(width: 8),
                 Text(
                   'Posição Patrimonial Consolidada',
@@ -51,14 +52,14 @@ class TaxSummaryCard extends StatelessWidget {
                         context,
                         'Situação em 31/12/${report.previousYear}',
                         formatMoney(report.previousYearTotal),
-                        Colors.white70,
+                        t.textSecondary,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Situação em 31/12/${report.year}',
                         formatMoney(report.currentYearTotal),
-                        AppTheme.textColor,
+                        t.textPrimary,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
@@ -79,26 +80,26 @@ class TaxSummaryCard extends StatelessWidget {
                         context,
                         'Situação em 31/12/${report.previousYear}',
                         formatMoney(report.previousYearTotal),
-                        Colors.white70,
+                        t.textSecondary,
                       ),
                     ),
                     Container(
                       width: 1,
                       height: 48,
-                      color: Colors.white.withValues(alpha: 0.1),
+                      color: t.surfaceSubtle,
                     ),
                     Expanded(
                       child: _buildMetric(
                         context,
                         'Situação em 31/12/${report.year}',
                         formatMoney(report.currentYearTotal),
-                        AppTheme.textColor,
+                        t.textPrimary,
                       ),
                     ),
                     Container(
                       width: 1,
                       height: 48,
-                      color: Colors.white.withValues(alpha: 0.1),
+                      color: t.surfaceSubtle,
                     ),
                     Expanded(
                       child: _buildMetric(
@@ -119,6 +120,7 @@ class TaxSummaryCard extends StatelessWidget {
   }
 
   Widget _buildMetric(BuildContext context, String label, String value, Color valueColor) {
+    final t = KernoThemeData.of(context);
     final isMasked = value == PrivacyProvider.maskedCurrencyValue;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
@@ -128,7 +130,7 @@ class TaxSummaryCard extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white60,
+                  color: t.textMuted,
                 ),
           ),
           const SizedBox(height: 4),

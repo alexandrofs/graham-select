@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/monthly_tax_calculation.dart';
 
 class MonthlyTaxCard extends StatefulWidget {
@@ -14,6 +14,8 @@ class MonthlyTaxCard extends StatefulWidget {
 }
 
 class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   bool _isExpanded = false;
 
   static const double _twentyThousand = 20000.0;
@@ -34,7 +36,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
     final netResultMonth = widget.month.operations.fold<double>(0.0, (acc, op) => acc + op.netProfitOrLoss);
     final progress = (totalEquitySales / _twentyThousand).clamp(0.0, 1.0);
     final isExempt = widget.month.isEquityExempt;
-    final progressColor = isExempt ? AppTheme.accentColor : Colors.amberAccent;
+    final progressColor = isExempt ? t.emerald : t.amber;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -51,7 +53,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
                   children: [
                     Icon(
                       hasOperations ? Icons.calendar_month : Icons.calendar_today_outlined,
-                      color: hasOperations ? AppTheme.primaryColor : Colors.white38,
+                      color: hasOperations ? t.brandPrimary : t.textMuted,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -84,7 +86,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
                   Expanded(
                     child: Text(
                       'Alienação de Ações: ${currencyFormatter.format(totalEquitySales)} / R\$ 20.000,00',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.textSecondary),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -104,7 +106,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 6,
-                  backgroundColor: Colors.white.withValues(alpha: 0.1),
+                  backgroundColor: t.surfaceSubtle,
                   valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                 ),
               ),
@@ -132,7 +134,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
                       Icon(
                         _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                         size: 20,
-                        color: AppTheme.primaryColor,
+                        color: t.brandPrimary,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -140,7 +142,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
                             ? 'Ocultar alienações do mês (${widget.month.operations.length})'
                             : 'Ver alienações do mês (${widget.month.operations.length})',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.primaryColor,
+                              color: t.brandPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                       ),
@@ -155,7 +157,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
             ] else ...[
               Text(
                 'Sem operações de alienação registradas neste mês.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white38),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.textMuted),
               ),
             ],
           ],
@@ -168,8 +170,8 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
     final isProfit = netResult > 0;
     final isLoss = netResult < 0;
     final color = isProfit
-        ? AppTheme.accentColor
-        : (isLoss ? Colors.redAccent : Colors.white60);
+        ? t.emerald
+        : (isLoss ? t.crimson : t.textMuted);
     final prefix = isProfit ? '+' : '';
 
     return Container(
@@ -195,24 +197,24 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
     Color fg;
     switch (status) {
       case DarfStatus.due:
-        bg = Colors.red.withValues(alpha: 0.2);
-        fg = Colors.redAccent;
+        bg = t.crimsonSurface;
+        fg = t.crimson;
         break;
       case DarfStatus.accumulatedBelowMinimum:
-        bg = Colors.amber.withValues(alpha: 0.2);
-        fg = Colors.amberAccent;
+        bg = t.amberSurface;
+        fg = t.amber;
         break;
       case DarfStatus.exempt:
-        bg = AppTheme.accentColor.withValues(alpha: 0.2);
-        fg = AppTheme.accentColor;
+        bg = t.emerald.withValues(alpha: 0.2);
+        fg = t.emerald;
         break;
       case DarfStatus.loss:
-        bg = Colors.blueGrey.withValues(alpha: 0.2);
-        fg = Colors.lightBlueAccent;
+        bg = t.brandAccentSoft;
+        fg = t.brandPrimary;
         break;
       case DarfStatus.noTaxDue:
-        bg = Colors.white.withValues(alpha: 0.08);
-        fg = Colors.white60;
+        bg = t.surfaceSubtle;
+        fg = t.textMuted;
         break;
     }
 
@@ -242,9 +244,9 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.redAccent.withValues(alpha: 0.08),
+        color: t.crimsonSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+        border: Border.all(color: t.crimsonBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,14 +257,14 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.payment_outlined, color: Colors.redAccent, size: 20),
+                    Icon(Icons.payment_outlined, color: t.crimson, size: 20),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         'Guia DARF - Código 6015',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: Colors.redAccent,
+                              color: t.crimson,
                             ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -287,12 +289,12 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
             children: [
               Text(
                 'Valor: ${currencyFormatter.format(widget.month.darfAmount)}',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                style: TextStyle(fontWeight: FontWeight.bold, color: t.textPrimary),
               ),
               const SizedBox(width: 24),
               Text(
                 'Vencimento: $dueDateStr',
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: t.textSecondary),
               ),
             ],
           ),
@@ -305,18 +307,18 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.08),
+        color: t.amberSurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.2)),
+        border: Border.all(color: t.amberBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, color: Colors.amberAccent, size: 18),
+          Icon(Icons.info_outline, color: t.amber, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Imposto gerado (${currencyFormatter.format(widget.month.accumulatedTaxUnder10)}) é inferior ao limite de R\$ 10,00 e foi acumulado para os meses seguintes.',
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
+              style: TextStyle(fontSize: 12, color: t.textSecondary),
             ),
           ),
         ],
@@ -347,7 +349,7 @@ class _MonthlyTaxCardState extends State<MonthlyTaxCard> {
         ],
         rows: widget.month.operations.map((op) {
           final isProfit = op.netProfitOrLoss >= 0;
-          final resultColor = isProfit ? AppTheme.accentColor : Colors.redAccent;
+          final resultColor = isProfit ? t.emerald : t.crimson;
 
           return DataRow(cells: [
             DataCell(Text(dateFormat.format(op.tradeDate), style: const TextStyle(fontSize: 12))),
@@ -390,9 +392,9 @@ Observação: Recolhimento de IRPF sobre Ganhos Líquidos em Operações em Bols
 
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text('Dados da Guia DARF copiados para a área de transferência!'),
-        backgroundColor: AppTheme.accentColor,
+        backgroundColor: t.emerald,
       ),
     );
   }

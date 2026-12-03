@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/annual_tax_summary.dart';
 
 class MonthlySummaryCard extends StatelessWidget {
@@ -12,6 +12,7 @@ class MonthlySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     final isMasked = Provider.of<PrivacyProvider?>(context)?.isPrivacyMode ?? false;
     final currencyFormatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     String formatMoney(double value) =>
@@ -25,7 +26,7 @@ class MonthlySummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.receipt_long_outlined, color: AppTheme.primaryColor, size: 24),
+                Icon(Icons.receipt_long_outlined, color: t.brandPrimary, size: 24),
                 const SizedBox(width: 8),
                 Text(
                   'Resumo Anual de Apuração Fiscal (${summary.year})',
@@ -46,42 +47,42 @@ class MonthlySummaryCard extends StatelessWidget {
                         context,
                         'Total Imposto Devido',
                         formatMoney(summary.totalTaxDueYear),
-                        summary.totalTaxDueYear > 0 ? Colors.amberAccent : AppTheme.accentColor,
+                        summary.totalTaxDueYear > 0 ? t.amber : t.emerald,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Volume Total Alienado',
                         formatMoney(summary.totalSalesYear),
-                        AppTheme.textColor,
+                        t.textPrimary,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Lucro Isento de Ações',
                         formatMoney(summary.totalExemptProfitYear),
-                        AppTheme.accentColor,
+                        t.emerald,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Lucro Tributável Consolidado',
                         formatMoney(summary.totalTaxableProfitYear),
-                        summary.totalTaxableProfitYear > 0 ? Colors.orangeAccent : AppTheme.textColor,
+                        summary.totalTaxableProfitYear > 0 ? t.amber : t.textPrimary,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Prejuízo a Compensar (Comum)',
                         formatMoney(summary.finalCommonLossCarryforward),
-                        summary.finalCommonLossCarryforward > 0 ? Colors.redAccent : Colors.white70,
+                        summary.finalCommonLossCarryforward > 0 ? t.crimson : t.textSecondary,
                       ),
                       const SizedBox(height: 12),
                       _buildMetric(
                         context,
                         'Prejuízo a Compensar (FII/Fiagro)',
                         formatMoney(summary.finalFiiLossCarryforward),
-                        summary.finalFiiLossCarryforward > 0 ? Colors.redAccent : Colors.white70,
+                        summary.finalFiiLossCarryforward > 0 ? t.crimson : t.textSecondary,
                       ),
                     ],
                   );
@@ -96,31 +97,31 @@ class MonthlySummaryCard extends StatelessWidget {
                             context,
                             'Total Imposto Devido',
                             formatMoney(summary.totalTaxDueYear),
-                            summary.totalTaxDueYear > 0 ? Colors.amberAccent : AppTheme.accentColor,
+                            summary.totalTaxDueYear > 0 ? t.amber : t.emerald,
                           ),
                         ),
-                        Container(width: 1, height: 48, color: Colors.white.withValues(alpha: 0.1)),
+                        Container(width: 1, height: 48, color: t.surfaceSubtle),
                         Expanded(
                           child: _buildMetric(
                             context,
                             'Volume Total Alienado',
                             formatMoney(summary.totalSalesYear),
-                            AppTheme.textColor,
+                            t.textPrimary,
                           ),
                         ),
-                        Container(width: 1, height: 48, color: Colors.white.withValues(alpha: 0.1)),
+                        Container(width: 1, height: 48, color: t.surfaceSubtle),
                         Expanded(
                           child: _buildMetric(
                             context,
                             'Lucro Isento de Ações',
                             formatMoney(summary.totalExemptProfitYear),
-                            AppTheme.accentColor,
+                            t.emerald,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Divider(color: Colors.white.withValues(alpha: 0.08)),
+                    Divider(color: t.surfaceSubtle),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -129,25 +130,25 @@ class MonthlySummaryCard extends StatelessWidget {
                             context,
                             'Lucro Tributável Consolidado',
                             formatMoney(summary.totalTaxableProfitYear),
-                            summary.totalTaxableProfitYear > 0 ? Colors.orangeAccent : AppTheme.textColor,
+                            summary.totalTaxableProfitYear > 0 ? t.amber : t.textPrimary,
                           ),
                         ),
-                        Container(width: 1, height: 48, color: Colors.white.withValues(alpha: 0.1)),
+                        Container(width: 1, height: 48, color: t.surfaceSubtle),
                         Expanded(
                           child: _buildMetric(
                             context,
                             'Prejuízo a Compensar (Comum)',
                             formatMoney(summary.finalCommonLossCarryforward),
-                            summary.finalCommonLossCarryforward > 0 ? Colors.redAccent : Colors.white70,
+                            summary.finalCommonLossCarryforward > 0 ? t.crimson : t.textSecondary,
                           ),
                         ),
-                        Container(width: 1, height: 48, color: Colors.white.withValues(alpha: 0.1)),
+                        Container(width: 1, height: 48, color: t.surfaceSubtle),
                         Expanded(
                           child: _buildMetric(
                             context,
                             'Prejuízo a Compensar (FII/Fiagro)',
                             formatMoney(summary.finalFiiLossCarryforward),
-                            summary.finalFiiLossCarryforward > 0 ? Colors.redAccent : Colors.white70,
+                            summary.finalFiiLossCarryforward > 0 ? t.crimson : t.textSecondary,
                           ),
                         ),
                       ],
@@ -163,6 +164,7 @@ class MonthlySummaryCard extends StatelessWidget {
   }
 
   Widget _buildMetric(BuildContext context, String label, String value, Color valueColor) {
+    final t = KernoThemeData.of(context);
     final isMasked = value == PrivacyProvider.maskedCurrencyValue;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
@@ -172,7 +174,7 @@ class MonthlySummaryCard extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white60,
+                  color: t.textMuted,
                 ),
           ),
           const SizedBox(height: 4),
