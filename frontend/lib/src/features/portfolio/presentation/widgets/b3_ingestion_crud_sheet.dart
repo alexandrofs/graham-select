@@ -89,6 +89,8 @@ class B3IngestionCrudSheet extends StatefulWidget {
 
 class _B3IngestionCrudSheetState extends State<B3IngestionCrudSheet>
     with SingleTickerProviderStateMixin {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   late final TabController _tabController;
   final _formKey = GlobalKey<FormState>();
 
@@ -681,12 +683,12 @@ class _B3IngestionCrudSheetState extends State<B3IngestionCrudSheet>
                         ),
                         onPressed: isSaving ? null : _submitManualTrade,
                         child: isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: kt.textPrimary,
                                 ),
                               )
                             : Text(

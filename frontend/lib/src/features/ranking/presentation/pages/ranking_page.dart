@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import '../providers/ranking_provider.dart';
 import '../../domain/entities/ranked_company.dart';
@@ -11,6 +12,8 @@ class RankingPage extends StatefulWidget {
 }
 
 class _RankingPageState extends State<RankingPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +70,7 @@ class _RankingPageState extends State<RankingPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 60, color: Colors.red),
+                Icon(Icons.error_outline, size: 60, color: kt.crimson),
                 const SizedBox(height: 16),
                 Text(
                   'Erro ao carregar ranking:',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import '../providers/ingestion_history_provider.dart';
 import '../widgets/ingestion_history_table.dart';
@@ -11,6 +12,8 @@ class IngestionHistoryPage extends StatefulWidget {
 }
 
 class _IngestionHistoryPageState extends State<IngestionHistoryPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -36,7 +39,7 @@ class _IngestionHistoryPageState extends State<IngestionHistoryPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  Icon(Icons.error_outline, size: 48, color: kt.crimson),
                   const SizedBox(height: 16),
                   Text(provider.errorMessage ?? 'Erro ao carregar histórico'),
                   const SizedBox(height: 16),
