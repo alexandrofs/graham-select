@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../domain/entities/tax_declaration_item.dart';
 import '../../../../core/security/privacy_provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 
 class TaxItemCard extends StatelessWidget {
   final TaxDeclarationItem item;
@@ -20,6 +20,7 @@ class TaxItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = KernoThemeData.of(context);
     final isMasked = Provider.of<PrivacyProvider?>(context)?.isPrivacyMode ?? false;
     final currencyFormatter = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final quantityFormatter = NumberFormat('#,##0.####', 'pt_BR');
@@ -45,16 +46,16 @@ class TaxItemCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                          color: t.brandPrimary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
+                          border: Border.all(color: t.brandPrimary.withValues(alpha: 0.3)),
                         ),
                         child: Text(
                           'Grupo ${item.groupCode} • Código ${item.itemCode}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryColor,
+                            color: t.brandPrimary,
                           ),
                         ),
                       ),
@@ -68,16 +69,16 @@ class TaxItemCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.2),
+                            color: t.amberSurface,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+                            border: Border.all(color: t.amberBorder),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Alienado no ano',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Colors.orange,
+                              color: t.amber,
                             ),
                           ),
                         ),
@@ -91,7 +92,7 @@ class TaxItemCard extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Discriminação de ${item.ticker} copiada com sucesso!'),
-                        backgroundColor: AppTheme.accentColor,
+                        backgroundColor: t.emerald,
                         duration: const Duration(seconds: 2),
                       ),
                     );
@@ -99,7 +100,7 @@ class TaxItemCard extends StatelessWidget {
                   icon: const Icon(Icons.copy_rounded, size: 16),
                   label: const Text('Copiar'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.accentColor,
+                    foregroundColor: t.emerald,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
@@ -109,14 +110,14 @@ class TaxItemCard extends StatelessWidget {
             Text(
               item.companyName,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white70,
+                    color: t.textSecondary,
                   ),
             ),
             const SizedBox(height: 4),
             Text(
               'CNPJ: ${item.cnpj}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white54,
+                    color: t.textMuted,
                   ),
             ),
             const Divider(height: 24),
@@ -128,7 +129,7 @@ class TaxItemCard extends StatelessWidget {
                     children: [
                       Text(
                         'Situação em 31/12/$previousYear',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.textMuted),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -144,7 +145,7 @@ class TaxItemCard extends StatelessWidget {
                     children: [
                       Text(
                         'Situação em 31/12/$reportYear',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.textMuted),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -152,7 +153,7 @@ class TaxItemCard extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
-                          color: item.liquidated ? Colors.white60 : Colors.white,
+                          color: item.liquidated ? t.textMuted : t.textPrimary,
                         ),
                       ),
                     ],
@@ -165,12 +166,12 @@ class TaxItemCard extends StatelessWidget {
                       children: [
                         Text(
                           'Quantidade / PM',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: t.textMuted),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${quantityFormatter.format(item.quantity)} • ${formatMoney(item.averagePrice)}',
-                          style: const TextStyle(fontSize: 13, color: Colors.white70),
+                          style: TextStyle(fontSize: 13, color: t.textSecondary),
                         ),
                       ],
                     ),
@@ -183,16 +184,16 @@ class TaxItemCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: t.surfaceSubtle,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                border: Border.all(color: t.borderSubtle),
               ),
               child: SelectableText(
                 item.discrimination,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   height: 1.4,
-                  color: Colors.white70,
+                  color: t.textSecondary,
                 ),
               ),
             ),

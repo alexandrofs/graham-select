@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../../family_holding/presentation/providers/family_profile_provider.dart';
 import '../providers/tax_provider.dart';
 import '../widgets/monthly_summary_card.dart';
@@ -18,6 +18,8 @@ class TaxDeclarationPage extends StatefulWidget {
 }
 
 class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTickerProviderStateMixin {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   late TabController _tabController;
 
   @override
@@ -81,7 +83,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                             isBensTab ? 'Informe de Bens e Direitos' : 'Apuração Mensal & DARF',
                             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: t.textPrimary,
                                 ),
                           ),
                           const SizedBox(height: 6),
@@ -90,7 +92,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                 ? 'Declaração de Ajuste Anual do IRPF • Custo de Aquisição em 31/12 (IN RFB 1.585/2015)'
                                 : 'Ganhos de Capital, Limite de R\$ 20k em Ações, Compensação de Prejuízos e Código 6015',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: Colors.white60,
+                                  color: t.textMuted,
                                 ),
                           ),
                         ],
@@ -113,31 +115,33 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                     SnackBar(
                                       content: Text(isBensTab
                                           ? 'Arquivo CSV de Bens e Direitos exportado com sucesso!'
-                                          : 'Arquivo CSV de Apuração Mensal exportado com sucesso!'),
-                                      backgroundColor: AppTheme.accentColor,
+                                          : 'Arquivo CSV de Apuração Mensal exportado com sucesso!',
+                                        style: TextStyle(color: t.emerald)),
+                                      backgroundColor: t.emeraldSurface,
                                     ),
                                   );
                                 } else {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Falha ao exportar CSV. Tente novamente.'),
-                                      backgroundColor: Colors.redAccent,
+                                    SnackBar(
+                                      content: Text('Falha ao exportar CSV. Tente novamente.',
+                                          style: TextStyle(color: t.crimson)),
+                                      backgroundColor: t.crimsonSurface,
                                     ),
                                   );
                                 }
                               }
                             },
                       icon: provider.isExporting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: t.textPrimary),
                             )
                           : const Icon(Icons.download_rounded, size: 20),
                       label: Text(isBensTab ? 'Exportar CSV' : 'Exportar Apuração (CSV)'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
+                        backgroundColor: t.brandPrimary,
+                        foregroundColor: t.textPrimary,
                         minimumSize: const Size(160, 48),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -151,14 +155,14 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                 // Tab Bar
                 Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.surfaceColor,
+                    color: t.surfaceElevated,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: TabBar(
                     controller: _tabController,
-                    indicatorColor: AppTheme.primaryColor,
-                    labelColor: AppTheme.primaryColor,
-                    unselectedLabelColor: Colors.white60,
+                    indicatorColor: t.brandPrimary,
+                    labelColor: t.brandPrimary,
+                    unselectedLabelColor: t.textMuted,
                     tabs: const [
                       Tab(key: Key('tab_bens_e_direitos'), text: 'Bens e Direitos (Informe Anual)'),
                       Tab(key: Key('tab_apuracao_mensal'), text: 'Apuração Mensal & DARF'),
@@ -191,7 +195,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             ),
-                            dropdownColor: AppTheme.surfaceColor,
+                            dropdownColor: t.surfaceElevated,
                             items: (provider.availableYears.isNotEmpty
                                     ? provider.availableYears
                                     : [DateTime.now().year - 1])
@@ -222,7 +226,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                 border: OutlineInputBorder(),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
-                              dropdownColor: AppTheme.surfaceColor,
+                              dropdownColor: t.surfaceElevated,
                               items: [
                                 const DropdownMenuItem<String?>(
                                   value: null,
@@ -254,21 +258,21 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                   const Center(child: CircularProgressIndicator()),
                 ] else if (provider.errorMessage != null) ...[
                   Card(
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: t.crimsonSurface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Colors.red.withValues(alpha: 0.3)),
+                      side: BorderSide(color: t.crimsonBorder),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Column(
                         children: [
-                          const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
+                          Icon(Icons.error_outline, color: t.crimson, size: 40),
                           const SizedBox(height: 12),
                           Text(
                             provider.errorMessage!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white70),
+                            style: TextStyle(color: t.textSecondary),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
@@ -278,7 +282,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                             icon: const Icon(Icons.refresh),
                             label: const Text('Tentar novamente'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.primaryColor,
+                              backgroundColor: t.brandPrimary,
                               minimumSize: const Size(160, 44),
                             ),
                           ),
@@ -297,12 +301,12 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.inventory_2_outlined,
-                                size: 56, color: Colors.white.withValues(alpha: 0.3)),
+                                size: 56, color: t.textMuted),
                             const SizedBox(height: 16),
                             Text(
                               'Nenhum bem ou direito registrado para o ano ${provider.selectedYear ?? DateTime.now().year - 1}',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Colors.white70,
+                                    color: t.textSecondary,
                                     fontWeight: FontWeight.bold,
                                   ),
                               textAlign: TextAlign.center,
@@ -311,7 +315,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                             Text(
                               'Faça a importação de extratos ou notas de negociação para apurar as posições.',
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.white54,
+                                    color: t.textMuted,
                                   ),
                               textAlign: TextAlign.center,
                             ),
@@ -334,7 +338,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                         Text(
                           '• Ordenados por Grupo e Ticker',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.white54,
+                                color: t.textMuted,
                               ),
                         ),
                       ],
@@ -361,9 +365,9 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.surfaceColor,
+                                  color: t.surfaceElevated,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white12),
+                                  border: Border.all(color: t.borderSubtle),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -373,7 +377,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                         'Grupo ${item.groupCode} • ${item.groupDescription}',
                                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                               fontWeight: FontWeight.bold,
-                                              color: AppTheme.primaryColor,
+                                              color: t.brandPrimary,
                                             ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -394,7 +398,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                                             subtotalText,
                                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                                   fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
+                                                  color: t.textPrimary,
                                                 ),
                                           ),
                                         );
@@ -426,12 +430,12 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.assessment_outlined,
-                                size: 56, color: Colors.white.withValues(alpha: 0.3)),
+                                size: 56, color: t.textMuted),
                             const SizedBox(height: 16),
                             Text(
                               'Nenhuma apuração mensal disponível para o ano ${provider.selectedYear ?? DateTime.now().year}',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Colors.white70,
+                                    color: t.textSecondary,
                                     fontWeight: FontWeight.bold,
                                   ),
                               textAlign: TextAlign.center,
@@ -455,7 +459,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> with SingleTick
                         Text(
                           '• 12 meses',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.white54,
+                                color: t.textMuted,
                               ),
                         ),
                       ],
