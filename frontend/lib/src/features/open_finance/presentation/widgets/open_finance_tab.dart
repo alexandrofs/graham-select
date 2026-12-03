@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../../family_holding/presentation/providers/family_profile_provider.dart';
 import '../../domain/entities/open_finance_institution.dart';
 import '../providers/open_finance_provider.dart';
@@ -16,6 +16,8 @@ class OpenFinanceTab extends StatefulWidget {
 }
 
 class _OpenFinanceTabState extends State<OpenFinanceTab> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -53,9 +55,9 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
               final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
               if (!launched && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text('Falha ao abrir navegador para autorização Open Finance.'),
-                    backgroundColor: Colors.redAccent,
+                    backgroundColor: kt.crimson,
                   ),
                 );
               }
@@ -63,7 +65,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(ofProvider.errorMessage!),
-                  backgroundColor: Colors.redAccent,
+                  backgroundColor: kt.crimson,
                 ),
               );
             }
@@ -87,14 +89,14 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
           content: Text(
             'Sincronização concluída: ${result.tradesCreated} trades novos, ${result.tradesDuplicated} duplicados.',
           ),
-          backgroundColor: AppTheme.accentColor,
+          backgroundColor: kt.emerald,
         ),
       );
     } else if (ofProvider.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(ofProvider.errorMessage!),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -108,11 +110,11 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.surfaceColor,
-        title: const Text('Desconectar Instituição', style: TextStyle(color: Colors.white)),
-        content: const Text(
+        backgroundColor: kt.surfaceElevated,
+        title: Text('Desconectar Instituição', style: TextStyle(color: kt.textPrimary)),
+        content: Text(
           'Deseja revogar o consentimento desta conta bancária/corretora? As credenciais cifradas serão excluídas.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: kt.textSecondary),
         ),
         actions: [
           TextButton(
@@ -120,7 +122,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: kt.crimson),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Desconectar'),
           ),
@@ -133,9 +135,9 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
       if (!context.mounted) return;
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Conexão revogada com sucesso.'),
-            backgroundColor: AppTheme.accentColor,
+            backgroundColor: kt.emerald,
           ),
         );
       }
@@ -162,21 +164,21 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.surfaceColor,
+                color: kt.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.accentColor.withValues(alpha: 0.3)),
+                border: Border.all(color: kt.emerald.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withValues(alpha: 0.15),
+                      color: kt.emerald.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.shield_outlined,
-                      color: AppTheme.accentColor,
+                      color: kt.emerald,
                       size: 24,
                     ),
                   ),
@@ -185,11 +187,11 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Sincronização Contínua via Open Finance',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: kt.textPrimary,
                             fontSize: 15,
                           ),
                         ),
@@ -197,7 +199,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
                         Text(
                           'Conecte suas contas com segurança bancária (padrão Bacen OpenID FAPI) e criptografia AES-256 de ponta a ponta.',
                           style: TextStyle(
-                            color: AppTheme.textColor.withValues(alpha: 0.7),
+                            color: kt.textPrimary.withValues(alpha: 0.7),
                             fontSize: 13,
                           ),
                         ),
@@ -218,7 +220,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
                   labelText: 'Vincular a Perfil Familiar (Opcional - Premium)',
                   border: OutlineInputBorder(),
                 ),
-                dropdownColor: AppTheme.surfaceColor,
+                dropdownColor: kt.surfaceElevated,
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
@@ -244,7 +246,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
               label: const Text('Conectar Nova Instituição'),
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 50),
-                backgroundColor: AppTheme.accentColor,
+                backgroundColor: kt.emerald,
                 foregroundColor: Colors.black,
               ),
             ),
@@ -255,7 +257,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
               'Instituições Conectadas',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: kt.textPrimary,
                   ),
             ),
             const SizedBox(height: 12),
@@ -272,23 +274,23 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
                 key: const Key('open_finance_empty_state'),
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceColor,
+                  color: kt.surfaceElevated,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white12),
+                  border: Border.all(color: kt.borderSubtle),
                 ),
                 child: Column(
                   children: [
                     Icon(
                       Icons.account_balance_outlined,
                       size: 48,
-                      color: AppTheme.textColor.withValues(alpha: 0.3),
+                      color: kt.textPrimary.withValues(alpha: 0.3),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Nenhuma instituição conectada ainda.',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: Colors.white70,
+                        color: kt.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -297,7 +299,7 @@ class _OpenFinanceTabState extends State<OpenFinanceTab> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textColor.withValues(alpha: 0.6),
+                        color: kt.textPrimary.withValues(alpha: 0.6),
                       ),
                     ),
                   ],

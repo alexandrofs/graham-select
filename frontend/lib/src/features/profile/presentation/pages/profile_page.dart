@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/kerno_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/auth/data/auth_repository.dart';
 import 'package:frontend/src/features/portfolio/presentation/providers/portfolio_provider.dart';
 import 'package:frontend/src/features/profile/presentation/providers/profile_provider.dart';
@@ -19,6 +18,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +90,7 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 60, color: Colors.red),
+            Icon(Icons.error_outline, size: 60, color: kt.crimson),
             const SizedBox(height: 16),
             Text(
               'Ocorreu um erro ao carregar seu perfil',
@@ -130,7 +131,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               CircleAvatar(
                 radius: 40,
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
+                backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
                 child: Text(
                   profile.fullName.isNotEmpty ? profile.fullName[0].toUpperCase() : 'U',
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: tokens.textPrimary),
@@ -235,8 +236,8 @@ class _ProfilePageState extends State<ProfilePage> {
               key: const Key('profile_family_holding_button'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               leading: CircleAvatar(
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                child: const Icon(Icons.family_restroom, color: AppTheme.primaryColor),
+                backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                child: Icon(Icons.family_restroom, color: kt.brandPrimary),
               ),
               title: const Text(
                 'Holding Familiar (Multi-CPF)',
@@ -263,8 +264,8 @@ class _ProfilePageState extends State<ProfilePage> {
               key: const Key('profile_tags_management_button'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               leading: CircleAvatar(
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                child: const Icon(Icons.label_outline, color: AppTheme.primaryColor),
+                backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                child: Icon(Icons.label_outline, color: kt.brandPrimary),
               ),
               title: const Text(
                 'Tags da Carteira',
@@ -291,8 +292,8 @@ class _ProfilePageState extends State<ProfilePage> {
               key: const Key('profile_whatsapp_notifications_button'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               leading: CircleAvatar(
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                child: const Icon(Icons.notifications_active_outlined, color: AppTheme.primaryColor),
+                backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                child: Icon(Icons.notifications_active_outlined, color: kt.brandPrimary),
               ),
               title: const Text(
                 'Alertas via WhatsApp',
@@ -321,8 +322,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 key: const Key('profile_web_push_notifications_button'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 leading: CircleAvatar(
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                  child: const Icon(Icons.mark_chat_unread_outlined, color: AppTheme.primaryColor),
+                  backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                  child: Icon(Icons.mark_chat_unread_outlined, color: kt.brandPrimary),
                 ),
                 title: const Text(
                   'Alertas Web Push (Graham)',
@@ -358,10 +359,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 if (!context.mounted) return;
                 context.go('/login');
               },
-              icon: const Icon(Icons.logout, color: Colors.redAccent),
-              label: const Text('Sair da Conta', style: TextStyle(color: Colors.redAccent)),
+              icon: Icon(Icons.logout, color: kt.crimson),
+              label: Text('Sair da Conta', style: TextStyle(color: kt.crimson)),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.redAccent),
+                side: BorderSide(color: kt.crimson),
               ),
             ),
           ),

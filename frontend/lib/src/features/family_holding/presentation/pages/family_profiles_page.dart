@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../providers/family_profile_provider.dart';
 
 class FamilyProfilesPage extends StatefulWidget {
@@ -13,6 +13,8 @@ class FamilyProfilesPage extends StatefulWidget {
 }
 
 class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -45,14 +47,14 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                             'Holding Familiar (Multi-CPF)',
                             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: kt.textPrimary,
                                 ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Vincule os CPFs dos seus dependentes para importar extratos B3 e consolidar a carteira da família.',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppTheme.textColor.withValues(alpha: 0.7),
+                                  color: kt.textPrimary.withValues(alpha: 0.7),
                                 ),
                           ),
                         ],
@@ -140,7 +142,7 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
               Text(
                 provider.errorMessage ??
                     'A gestão de Holding Familiar (Multi-CPF) é exclusiva para assinantes Premium.',
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: kt.textSecondary),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
@@ -157,15 +159,15 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
         return Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.redAccent.withValues(alpha: 0.1),
+            color: kt.crimsonSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+            border: Border.all(color: kt.crimsonBorder),
           ),
           child: Column(
             children: [
               Text(
                 provider.errorMessage ?? 'Erro ao carregar perfis familiares.',
-                style: const TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: kt.crimson),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -182,16 +184,16 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
             key: const Key('family_profiles_empty_state'),
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppTheme.surfaceColor,
+              color: kt.surfaceElevated,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+              border: Border.all(color: kt.borderSubtle),
             ),
             child: Column(
               children: [
                 Icon(
                   Icons.family_restroom,
                   size: 48,
-                  color: AppTheme.primaryColor.withValues(alpha: 0.8),
+                  color: kt.brandPrimary.withValues(alpha: 0.8),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -199,9 +201,9 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Clique em "Vincular Novo CPF" para cadastrar os perfis da sua família.',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: kt.textSecondary),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -212,21 +214,21 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
         return Column(
           children: provider.profiles.map((profile) {
             return Card(
-              color: AppTheme.surfaceColor,
+              color: kt.surfaceElevated,
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                side: BorderSide(color: kt.borderSubtle),
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 leading: CircleAvatar(
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-                  child: const Icon(Icons.person_outline, color: AppTheme.primaryColor),
+                  backgroundColor: kt.brandPrimary.withValues(alpha: 0.2),
+                  child: Icon(Icons.person_outline, color: kt.brandPrimary),
                 ),
                 title: Text(
                   profile.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: kt.textPrimary),
                 ),
                 subtitle: Text(
                   [
@@ -235,11 +237,11 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
                       profile.relationship!,
                     if (profile.isMinor) 'Menor (LGPD Art. 14)',
                   ].join(' • '),
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: kt.textSecondary),
                 ),
                 trailing: IconButton(
                   key: Key('family_profile_delete_button_${profile.id}'),
-                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                  icon: Icon(Icons.delete_outline, color: kt.crimson),
                   tooltip: 'Excluir perfil e dados',
                   onPressed: provider.isSubmitting
                       ? null
@@ -275,7 +277,7 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const Key('family_profile_unlink_confirm_dialog'),
-        backgroundColor: AppTheme.surfaceColor,
+        backgroundColor: kt.surfaceElevated,
         title: const Text('Excluir CPF definitivamente?'),
         content: Text(
           'Ao remover "$name", o vínculo e todas as posições, negociações e '
@@ -290,7 +292,7 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
           ),
           ElevatedButton(
             key: const Key('family_profile_unlink_confirm_button'),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: kt.crimson),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Excluir definitivamente'),
           ),
@@ -309,7 +311,7 @@ class _FamilyProfilesPageState extends State<FamilyProfilesPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(provider.errorMessage ?? 'Erro ao desvincular perfil.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -330,6 +332,8 @@ class _AddProfileDialog extends StatefulWidget {
 }
 
 class _AddProfileDialogState extends State<_AddProfileDialog> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _cpfController = TextEditingController();
@@ -383,7 +387,7 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(widget.provider.errorMessage ?? 'Erro ao vincular CPF.'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: kt.crimson,
           ),
         );
       }
@@ -397,7 +401,7 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.surfaceColor,
+      backgroundColor: kt.surfaceElevated,
       title: const Text('Vincular Novo CPF'),
       content: Form(
         key: _formKey,
@@ -505,7 +509,7 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       _consentError!,
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                      style: TextStyle(color: kt.crimson, fontSize: 12),
                     ),
                   ),
               ],

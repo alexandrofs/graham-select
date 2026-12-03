@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/open_finance_connection.dart';
 
 class OpenFinanceConnectionCard extends StatelessWidget {
@@ -19,6 +19,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kt = KernoThemeData.of(context);
     final dateFormat = DateFormat('dd/MM/yyyy HH:mm');
     final lastSyncText = connection.lastSyncAt != null
         ? dateFormat.format(connection.lastSyncAt!.toLocal())
@@ -29,15 +30,15 @@ class OpenFinanceConnectionCard extends StatelessWidget {
 
     switch (connection.status.toUpperCase()) {
       case 'ACTIVE':
-        statusColor = AppTheme.accentColor;
+        statusColor = kt.emerald;
         statusLabel = 'Ativo';
         break;
       case 'SYNCING':
-        statusColor = Colors.blueAccent;
+        statusColor = kt.brandPrimary;
         statusLabel = 'Sincronizando';
         break;
       case 'EXPIRED':
-        statusColor = Colors.orangeAccent;
+        statusColor = kt.amber;
         statusLabel = 'Expirado';
         break;
       case 'REVOKED':
@@ -45,21 +46,21 @@ class OpenFinanceConnectionCard extends StatelessWidget {
         statusLabel = 'Revogado';
         break;
       case 'FAILED':
-        statusColor = Colors.redAccent;
+        statusColor = kt.crimson;
         statusLabel = 'Falha';
         break;
       default:
-        statusColor = Colors.amber;
+        statusColor = kt.amber;
         statusLabel = 'Pendente';
     }
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: AppTheme.textColor.withValues(alpha: 0.1),
+          color: kt.textPrimary.withValues(alpha: 0.1),
         ),
       ),
       child: Padding(
@@ -70,7 +71,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: AppTheme.backgroundColor,
+                  backgroundColor: kt.surfaceBase,
                   radius: 20,
                   child: (connection.institutionLogoUrl != null && connection.institutionLogoUrl!.isNotEmpty)
                       ? ClipOval(
@@ -79,16 +80,16 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                             width: 40,
                             height: 40,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => const Icon(
+                            errorBuilder: (context, error, stackTrace) => Icon(
                               Icons.account_balance,
-                              color: AppTheme.accentColor,
+                              color: kt.emerald,
                               size: 20,
                             ),
                           ),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.account_balance,
-                          color: AppTheme.accentColor,
+                          color: kt.emerald,
                           size: 20,
                         ),
                 ),
@@ -99,10 +100,10 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                     children: [
                       Text(
                         connection.institutionName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
-                          color: Colors.white,
+                          color: kt.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -112,7 +113,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                             : 'Conta Titular',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textColor.withValues(alpha: 0.7),
+                          color: kt.textPrimary.withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -151,7 +152,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            const Divider(color: Colors.white12),
+            Divider(color: kt.borderSubtle),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -161,14 +162,14 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                     Icon(
                       Icons.sync,
                       size: 14,
-                      color: AppTheme.textColor.withValues(alpha: 0.6),
+                      color: kt.textPrimary.withValues(alpha: 0.6),
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'Último sync: $lastSyncText',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textColor.withValues(alpha: 0.6),
+                        color: kt.textPrimary.withValues(alpha: 0.6),
                       ),
                     ),
                   ],
@@ -190,7 +191,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 12),
                       ),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.accentColor,
+                        foregroundColor: kt.emerald,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                     ),
@@ -199,7 +200,7 @@ class OpenFinanceConnectionCard extends StatelessWidget {
                       key: Key('open_finance_disconnect_button_${connection.id}'),
                       onPressed: onDisconnect,
                       icon: const Icon(Icons.link_off, size: 18),
-                      color: Colors.redAccent.withValues(alpha: 0.8),
+                      color: kt.crimsonSurface,
                       tooltip: 'Desconectar',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),

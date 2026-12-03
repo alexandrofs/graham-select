@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
-import 'package:frontend/src/core/theme/app_theme.dart';
 import 'package:frontend/src/features/notifications/domain/models/web_push_notification_models.dart';
 import 'package:frontend/src/features/notifications/presentation/providers/web_push_notifications_provider.dart';
 import 'package:intl/intl.dart';
@@ -14,6 +14,8 @@ class WebPushNotificationsPage extends StatefulWidget {
 }
 
 class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   bool _optedIn = false;
   double _minMarginOfSafety = 20.0;
   bool _onlyCustodyTickers = true;
@@ -68,9 +70,9 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
       }
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Preferências de Web Push salvas com sucesso!'),
-          backgroundColor: Colors.green,
+          backgroundColor: kt.emerald,
         ),
       );
     } else {
@@ -78,7 +80,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(provider.errorMessage ?? 'Erro ao salvar preferências.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -92,9 +94,9 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Navegador registrado com sucesso para receber alertas!'),
-          backgroundColor: Colors.green,
+          backgroundColor: kt.emerald,
         ),
       );
     } else {
@@ -102,7 +104,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
         SnackBar(
           content: Text(provider.errorMessage ??
               'Não foi possível registrar as notificações neste navegador.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -119,14 +121,14 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
         SnackBar(
           content: Text(
               'Alerta de teste enviado! (Enviados: ${result.sentCount}, Falhas: ${result.failedCount})'),
-          backgroundColor: Colors.green,
+          backgroundColor: kt.emerald,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(provider.errorMessage ?? 'Falha ao enviar alerta de teste.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -140,16 +142,16 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Assinatura removida com sucesso.'),
-          backgroundColor: Colors.green,
+          backgroundColor: kt.emerald,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(provider.errorMessage ?? 'Erro ao remover assinatura.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: kt.crimson,
         ),
       );
     }
@@ -160,7 +162,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     final provider = context.watch<WebPushNotificationsProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: kt.surfaceBase,
       appBar: AppBar(
         title: const Text('Alertas Web Push (Graham)'),
         backgroundColor: Colors.transparent,
@@ -181,7 +183,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 60, color: Colors.redAccent),
+            Icon(Icons.error_outline, size: 60, color: kt.crimson),
             const SizedBox(height: 16),
             Text(
               'Erro ao carregar configurações de Web Push',
@@ -191,7 +193,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
             Text(
               provider.errorMessage ?? 'Erro desconhecido',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: kt.textSecondary),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -239,17 +241,17 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
 
     switch (perm) {
       case 'granted':
-        badgeColor = Colors.green;
+        badgeColor = kt.emerald;
         badgeLabel = 'Permissão Concedida';
         badgeIcon = Icons.check_circle_outline;
         break;
       case 'denied':
-        badgeColor = Colors.redAccent;
+        badgeColor = kt.crimson;
         badgeLabel = 'Bloqueado no Navegador';
         badgeIcon = Icons.block;
         break;
       case 'default':
-        badgeColor = Colors.amber;
+        badgeColor = kt.amber;
         badgeLabel = 'Pendente de Permissão';
         badgeIcon = Icons.help_outline;
         break;
@@ -263,10 +265,10 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     final hasActiveSubscriptions = provider.subscriptions.any((s) => s.active);
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        side: BorderSide(color: kt.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -292,9 +294,9 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Para receber alertas instantâneos de Zona de Compra de Graham quando os preços atingirem a margem desejada, registre este dispositivo.',
-              style: TextStyle(color: Colors.white70, fontSize: 14),
+              style: TextStyle(color: kt.textSecondary, fontSize: 14),
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -317,8 +319,8 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                         ? 'Atualizar Assinatura deste Navegador'
                         : 'Ativar Notificações neste Navegador'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: kt.brandPrimary,
+                  foregroundColor: kt.textPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
@@ -331,10 +333,10 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
 
   Widget _buildPreferencesCard(WebPushNotificationsProvider provider) {
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        side: BorderSide(color: kt.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -350,12 +352,12 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
               key: const Key('switch_web_push_opt_in'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Receber Alertas Web Push'),
-              subtitle: const Text(
+              subtitle: Text(
                 'Consentimento explícito (LGPD) para disparar notificações proativas.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: kt.textSecondary, fontSize: 13),
               ),
               value: _optedIn,
-              activeColor: AppTheme.primaryColor,
+              activeColor: kt.brandPrimary,
               onChanged: (val) {
                 setState(() {
                   _optedIn = val;
@@ -363,7 +365,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                 });
               },
             ),
-            const Divider(color: Colors.white12, height: 24),
+            Divider(color: kt.borderSubtle, height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -373,18 +375,18 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                 ),
                 Text(
                   '${_minMarginOfSafety.toStringAsFixed(0)}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
+                    color: kt.brandPrimary,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Apenas ativos com desconto igual ou superior a esta margem acionarão alertas.',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: kt.textSecondary, fontSize: 13),
             ),
             Slider(
               key: const Key('slider_min_margin_of_safety'),
@@ -393,7 +395,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
               max: 90.0,
               divisions: 18,
               label: '${_minMarginOfSafety.toStringAsFixed(0)}%',
-              activeColor: AppTheme.primaryColor,
+              activeColor: kt.brandPrimary,
               onChanged: _optedIn
                   ? (val) {
                       setState(() {
@@ -403,17 +405,17 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                     }
                   : null,
             ),
-            const Divider(color: Colors.white12, height: 24),
+            Divider(color: kt.borderSubtle, height: 24),
             SwitchListTile.adaptive(
               key: const Key('switch_only_custody_tickers'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Apenas ativos em custódia'),
-              subtitle: const Text(
+              subtitle: Text(
                 'Filtra notificações apenas para empresas que você já possui na carteira.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: kt.textSecondary, fontSize: 13),
               ),
               value: _onlyCustodyTickers,
-              activeColor: AppTheme.primaryColor,
+              activeColor: kt.brandPrimary,
               onChanged: _optedIn
                   ? (val) {
                       setState(() {
@@ -444,8 +446,8 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                         ? 'Salvar Alterações'
                         : 'Preferências Salvas'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: kt.brandPrimary,
+                  foregroundColor: kt.textPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
@@ -460,10 +462,10 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     final subs = provider.subscriptions;
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        side: BorderSide(color: kt.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -479,17 +481,17 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                 ),
                 Text(
                   '${subs.length}',
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: kt.textSecondary),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             if (subs.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16.0),
                 child: Text(
                   'Nenhum navegador registrado no momento. Clique no botão de ativação acima para conectar este dispositivo.',
-                  style: TextStyle(color: Colors.white54, fontSize: 13),
+                  style: TextStyle(color: kt.textMuted, fontSize: 13),
                 ),
               )
             else
@@ -498,7 +500,7 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: subs.length,
                 separatorBuilder: (context, index) =>
-                    const Divider(color: Colors.white12),
+                    Divider(color: kt.borderSubtle),
                 itemBuilder: (context, index) {
                   final s = subs[index];
                   final isDeleting = provider.deletingSubscriptionId == s.id;
@@ -507,9 +509,9 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(
                       backgroundColor:
-                          AppTheme.primaryColor.withValues(alpha: 0.2),
-                      child: const Icon(Icons.devices,
-                          color: AppTheme.primaryColor, size: 20),
+                          kt.brandPrimary.withValues(alpha: 0.2),
+                      child: Icon(Icons.devices,
+                          color: kt.brandPrimary, size: 20),
                     ),
                     title: Text(
                       s.endpointPreview,
@@ -524,13 +526,13 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                             s.userAgent!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.white54),
+                            style: TextStyle(
+                                fontSize: 12, color: kt.textMuted),
                           ),
                         Text(
                           'Registrado em: ${_formatDate(s.createdAt)}',
-                          style: const TextStyle(
-                              fontSize: 11, color: Colors.white38),
+                          style: TextStyle(
+                              fontSize: 11, color: kt.textMuted),
                         ),
                       ],
                     ),
@@ -541,8 +543,8 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : IconButton(
-                            icon: const Icon(Icons.delete_outline,
-                                color: Colors.redAccent),
+                            icon: Icon(Icons.delete_outline,
+                                color: kt.crimson),
                             tooltip: 'Remover assinatura',
                             onPressed: () => _onDeleteSubscription(s.id),
                           ),
@@ -563,10 +565,10 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
         provider.subscriptions.any((s) => s.active);
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        side: BorderSide(color: kt.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -578,9 +580,9 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Envie uma notificação de validação para os seus navegadores ativos cadastrados.',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: kt.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -600,23 +602,23 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                     ? 'Enviando...'
                     : 'Enviar Notificação de Teste'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryColor,
-                  side: const BorderSide(color: AppTheme.primaryColor),
+                  foregroundColor: kt.brandPrimary,
+                  side: BorderSide(color: kt.brandPrimary),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
             ),
             if (_hasUnsavedChanges) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Nota: Salve as alterações acima antes de disparar o teste.',
-                style: TextStyle(color: Colors.amberAccent, fontSize: 12),
+                style: TextStyle(color: kt.amber, fontSize: 12),
               ),
             ] else if (!canTest) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Nota: É necessário habilitar o consentimento e possuir pelo menos um navegador ativo para disparar o teste.',
-                style: TextStyle(color: Colors.white38, fontSize: 12),
+                style: TextStyle(color: kt.textMuted, fontSize: 12),
               ),
             ],
           ],
@@ -629,10 +631,10 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
     final history = provider.history;
 
     return Card(
-      color: AppTheme.surfaceColor,
+      color: kt.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        side: BorderSide(color: kt.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -645,11 +647,11 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
             ),
             const SizedBox(height: 16),
             if (history.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16.0),
                 child: Text(
                   'Nenhuma notificação registrada até o momento.',
-                  style: TextStyle(color: Colors.white54, fontSize: 13),
+                  style: TextStyle(color: kt.textMuted, fontSize: 13),
                 ),
               )
             else
@@ -658,15 +660,15 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: history.length,
                 separatorBuilder: (context, index) =>
-                    const Divider(color: Colors.white12),
+                    Divider(color: kt.borderSubtle),
                 itemBuilder: (context, index) {
                   final log = history[index];
                   final isSuccess = log.status == 'SENT';
                   final statusColor = isSuccess
-                      ? Colors.green
+                      ? kt.emerald
                       : (log.status == 'EXPIRED'
-                          ? Colors.amber
-                          : Colors.redAccent);
+                          ? kt.amber
+                          : kt.crimson);
 
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -709,14 +711,14 @@ class _WebPushNotificationsPageState extends State<WebPushNotificationsPage> {
                         const SizedBox(height: 4),
                         Text(
                           log.messagePreview,
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 13),
+                          style: TextStyle(
+                              color: kt.textSecondary, fontSize: 13),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${_formatDate(log.sentAt)} • Status: ${log.status} • Provedor: ${log.provider}',
-                          style: const TextStyle(
-                              color: Colors.white38, fontSize: 11),
+                          style: TextStyle(
+                              color: kt.textMuted, fontSize: 11),
                         ),
                       ],
                     ),
