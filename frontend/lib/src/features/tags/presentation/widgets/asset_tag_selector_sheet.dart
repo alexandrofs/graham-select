@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/portfolio_tag.dart';
 import '../providers/tag_provider.dart';
 
@@ -17,6 +17,8 @@ class AssetTagSelectorSheet extends StatefulWidget {
 }
 
 class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   late final TextEditingController _newTagController;
   late Set<String> _selectedTagIds;
   late bool _didSyncInitialSelection;
@@ -176,7 +178,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxSheetHeight),
           child: Material(
-            color: AppTheme.surfaceColor,
+            color: t.surfaceElevated,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Container(
               key: const Key('asset_tag_selector_sheet'),
@@ -191,7 +193,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: t.borderSubtle,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -199,9 +201,9 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.label_outline,
-                        color: AppTheme.primaryColor,
+                        color: t.brandPrimary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -210,12 +212,12 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.textColor,
+                                color: t.textPrimary,
                               ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white70),
+                        icon: Icon(Icons.close, color: t.textSecondary),
                         tooltip: 'Fechar seletor de tags',
                         onPressed:
                             isBusy ? null : () => Navigator.of(context).pop(),
@@ -261,7 +263,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                   ],
                   const SizedBox(height: 12),
                   if (isLoadingInitialTags)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -274,7 +276,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                           SizedBox(width: 10),
                           Text(
                             'Carregando tags...',
-                            style: TextStyle(color: Colors.white70, fontSize: 13),
+                            style: TextStyle(color: t.textSecondary, fontSize: 13),
                           ),
                         ],
                       ),
@@ -283,7 +285,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor.withValues(alpha: 0.6),
+                        color: t.surfaceBase.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: Theme.of(
@@ -297,8 +299,8 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                             child: Text(
                               tagProvider.errorMessage ??
                                   'Não foi possível carregar suas tags.',
-                              style: const TextStyle(
-                                color: Colors.white70,
+                              style: TextStyle(
+                                color: t.textSecondary,
                                 fontSize: 13,
                               ),
                             ),
@@ -316,15 +318,15 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor.withValues(alpha: 0.6),
+                        color: t.surfaceBase.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: t.surfaceSubtle,
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Você ainda não possui tags. Crie uma abaixo para organizar sua carteira.',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                        style: TextStyle(color: t.textSecondary, fontSize: 13),
                       ),
                     )
                   else
@@ -340,12 +342,12 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                       ),
                     ),
                   const SizedBox(height: 16),
-                  const Divider(color: Colors.white12),
+                  Divider(color: t.borderSubtle),
                   const SizedBox(height: 12),
                   Text(
                     'Nova tag rápida',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white70,
+                      color: t.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -421,19 +423,19 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                                   shape: BoxShape.circle,
                                   border: isSelected
                                       ? Border.all(
-                                          color: Colors.white,
+                                          color: t.textPrimary,
                                           width: 2.5,
                                         )
                                       : Border.all(
-                                          color: Colors.white24,
+                                          color: t.borderSubtle,
                                           width: 1,
                                         ),
                                 ),
                                 child: isSelected
-                                    ? const Icon(
+                                    ? Icon(
                                         Icons.check,
                                         size: 16,
-                                        color: Colors.white,
+                                        color: t.textPrimary,
                                       )
                                     : null,
                               ),
@@ -451,12 +453,12 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
                     ),
                     onPressed: isSaveDisabled ? null : _handleSaveTags,
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: t.textPrimary,
                             ),
                           )
                         : const Text('Salvar Tags'),
@@ -507,8 +509,8 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
             child: Text(
               tag.name,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppTheme.textColor,
+              style: TextStyle(
+                color: t.textPrimary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -519,7 +521,7 @@ class _AssetTagSelectorSheetState extends State<AssetTagSelectorSheet> {
         padding: const EdgeInsets.only(left: 22),
         child: Text(
           '${tag.assetCount} ativo(s)',
-          style: const TextStyle(color: Colors.white54, fontSize: 12),
+          style: TextStyle(color: t.textMuted, fontSize: 12),
         ),
       ),
     );

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frontend/src/core/theme/app_theme.dart';
+import 'package:frontend/src/core/theme/kerno_tokens.dart';
 import 'package:frontend/src/features/tags/domain/entities/portfolio_tag.dart';
 import 'package:frontend/src/features/tags/domain/repositories/tag_repository.dart';
 import 'package:frontend/src/features/tags/presentation/providers/tag_provider.dart';
@@ -112,7 +112,7 @@ void main() {
       expect(provider.state, TagState.loaded);
       expect(provider.tags.map((t) => t.name), ['Aposentadoria', 'Zebra']);
       expect(TagProvider.parseColor('#10B981'), const Color(0xFF10B981));
-      expect(TagProvider.parseColor('invalid'), AppTheme.primaryColor);
+      expect(TagProvider.parseColor('invalid'), KernoColors.brandPrimary);
     });
 
     test('createTag e erro de duplicidade expõem errorMessage corretamente', () async {

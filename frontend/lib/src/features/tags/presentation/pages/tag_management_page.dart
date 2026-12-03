@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../domain/entities/portfolio_tag.dart';
 import '../providers/tag_provider.dart';
 
@@ -15,6 +15,8 @@ class TagManagementPage extends StatefulWidget {
 }
 
 class _TagManagementPageState extends State<TagManagementPage> {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +68,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
       builder: (dialogContext) {
         final errorColor = Theme.of(dialogContext).colorScheme.error;
         return AlertDialog(
-          backgroundColor: AppTheme.surfaceColor,
+          backgroundColor: t.surfaceElevated,
           title: Text('Excluir tag "${tag.name}"?'),
           content: const Text(
             'Os ativos vinculados serão apenas desvinculados desta tag. Suas operações e o histórico da carteira permanecerão intactos.',
@@ -123,7 +125,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gerenciar Tags'),
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: t.surfaceBase,
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -133,10 +135,10 @@ class _TagManagementPageState extends State<TagManagementPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Crie e organize tags para agrupar e filtrar seus ativos sem impactar seus lançamentos.',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                    style: TextStyle(color: t.textSecondary, fontSize: 14),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -172,7 +174,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
     if (provider.state == TagState.error && provider.tags.isEmpty) {
       return Center(
         child: Card(
-          color: AppTheme.surfaceColor,
+          color: t.surfaceElevated,
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -187,7 +189,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
                 Text(
                   provider.errorMessage ?? 'Erro ao carregar tags.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTheme.textColor),
+                  style: TextStyle(color: t.textPrimary),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -206,12 +208,12 @@ class _TagManagementPageState extends State<TagManagementPage> {
       return Center(
         child: Card(
           key: const Key('tags_empty_state'),
-          color: AppTheme.surfaceColor,
+          color: t.surfaceElevated,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            side: BorderSide(color: t.borderSubtle),
           ),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -219,7 +221,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
                 Icon(
                   Icons.label_off_outlined,
                   size: 48,
-                  color: AppTheme.primaryColor,
+                  color: t.brandPrimary,
                 ),
                 SizedBox(height: 12),
                 Text(
@@ -227,14 +229,14 @@ class _TagManagementPageState extends State<TagManagementPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textColor,
+                    color: t.textPrimary,
                   ),
                 ),
                 SizedBox(height: 8),
                 Text(
                   'Use o botão "Nova Tag" acima para começar a categorizar os ativos da sua carteira.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                  style: TextStyle(color: t.textSecondary, fontSize: 13),
                 ),
               ],
             ),
@@ -263,10 +265,10 @@ class _TagManagementPageState extends State<TagManagementPage> {
 
     return Card(
       key: Key('tag_card_${tag.id}'),
-      color: AppTheme.surfaceColor,
+      color: t.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        side: BorderSide(color: t.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -288,8 +290,8 @@ class _TagManagementPageState extends State<TagManagementPage> {
                 children: [
                   Text(
                     tag.name,
-                    style: const TextStyle(
-                      color: AppTheme.textColor,
+                    style: TextStyle(
+                      color: t.textPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
                     ),
@@ -297,8 +299,8 @@ class _TagManagementPageState extends State<TagManagementPage> {
                   const SizedBox(height: 4),
                   Text(
                     '${tag.assetCount} ativo(s) vinculado(s)',
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: t.textSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -311,7 +313,7 @@ class _TagManagementPageState extends State<TagManagementPage> {
               child: IconButton(
                 key: Key('rename_tag_button_${tag.id}'),
                 tooltip: 'Renomear tag',
-                icon: const Icon(Icons.edit_outlined, color: Colors.white70),
+                icon: Icon(Icons.edit_outlined, color: t.textSecondary),
                 onPressed: provider.isSubmitting
                     ? null
                     : () => _openRenameDialog(context, provider, tag),
@@ -353,6 +355,8 @@ class _TagFormDialog extends StatefulWidget {
 }
 
 class _TagFormDialogState extends State<_TagFormDialog> {
+  KernoThemeData get t => KernoThemeData.of(context);
+
   late final TextEditingController _nameController;
   late String _selectedColor;
   bool _isSubmitting = false;
@@ -422,7 +426,7 @@ class _TagFormDialogState extends State<_TagFormDialog> {
     return PopScope(
       canPop: !_isSubmitting,
       child: AlertDialog(
-        backgroundColor: AppTheme.surfaceColor,
+        backgroundColor: t.surfaceElevated,
         title: Text(_isEditing ? 'Renomear Tag' : 'Nova Tag'),
         content: SingleChildScrollView(
           child: Column(
@@ -443,9 +447,9 @@ class _TagFormDialogState extends State<_TagFormDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Cor da tag',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(color: t.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -479,14 +483,14 @@ class _TagFormDialogState extends State<_TagFormDialog> {
                               color: color,
                               shape: BoxShape.circle,
                               border: isSelected
-                                  ? Border.all(color: Colors.white, width: 2.5)
-                                  : Border.all(color: Colors.white24, width: 1),
+                                  ? Border.all(color: t.textPrimary, width: 2.5)
+                                  : Border.all(color: t.borderSubtle, width: 1),
                             ),
                             child: isSelected
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check,
                                     size: 16,
-                                    color: Colors.white,
+                                    color: t.textPrimary,
                                   )
                                 : null,
                           ),
@@ -520,12 +524,12 @@ class _TagFormDialogState extends State<_TagFormDialog> {
             key: const Key('tag_dialog_save_button'),
             onPressed: _isSubmitting ? null : _submit,
             child: _isSubmitting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: t.textPrimary,
                     ),
                   )
                 : Text(_isEditing ? 'Salvar' : 'Criar Tag'),
