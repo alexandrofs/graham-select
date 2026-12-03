@@ -3,7 +3,6 @@ import '../../../../core/theme/kerno_tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../providers/tag_provider.dart';
 import 'asset_tag_selector_sheet.dart';
 
@@ -123,10 +122,10 @@ class AnalyticalLensTabs extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.layers_outlined,
                 size: 18,
-                color: AppTheme.primaryColor,
+                color: tokens.brandPrimary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -199,10 +198,10 @@ class AnalyticalLensTabs extends StatelessWidget {
                       selected: selectedId == null,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       onSelected: (_) => _selectTag(tagProvider, null),
-                      selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
+                      selectedColor: tokens.brandPrimary.withValues(alpha: 0.25),
                       side: BorderSide(
                         color: selectedId == null
-                            ? AppTheme.primaryColor
+                            ? tokens.brandPrimary
                             : tokens.borderSubtle,
                       ),
                     ),
@@ -515,9 +514,9 @@ class _UntaggedAssetsQuickSheetState extends State<UntaggedAssetsQuickSheet> {
                     return ListTile(
                       key: Key('untagged_asset_item_$ticker'),
                       minVerticalPadding: 12,
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.sell_outlined,
-                        color: AppTheme.primaryColor,
+                        color: tokens.brandPrimary,
                       ),
                       title: Text(
                         ticker,
