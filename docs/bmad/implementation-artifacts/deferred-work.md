@@ -172,7 +172,7 @@ Este arquivo registra itens de dívida técnica ou melhorias adiadas durante as 
 ## Deferred from: code review of spec-4-6-ui-quarentena-evento-corporativo-retomar-cotacao.md (2026-11-30)
 
 - Qualquer titular, mesmo com posição mínima, encerra a quarentena global de um ticker para todos os usuários [backend/common/src/main/java/afsdigital/grahamselect/valuation/application/usecase/OverrideMarketQuarantineUseCase.java] — risco residual aceito na Decisão 1 da spec 4.6; avaliar piso de posição, trilha de auditoria ou papel administrativo.
-- [PARCIAL em 2026-12-01: `test-uploads-dedup/` já está no `.gitignore:35`; o IT ainda apaga `dedup-test.xlsx` a cada execução, pendente usar diretório temporário] `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
+- [RESOLVIDO em 2026-12-02: IT passou a gravar em `./target/test-uploads-dedup` (limpo por `mvn clean`, fora do versionamento)] `TradeDeduplicationIT` grava em `./test-uploads-dedup`, caminho versionado, e apaga `dedup-test.xlsx` a cada execução [backend/api/src/test/java/afsdigital/grahamselect/api/upload/infrastructure/messaging/TradeDeduplicationIT.java:37] — pré-existente; usar diretório temporário ou `.gitignore`.
 
 - source_spec: `docs/bmad/implementation-artifacts/spec-5-5-expurgo-em-cascata-lgpd-e-accountdeletionit.md`
   summary: [RESOLVIDO em 2026-12-01] Janela não atômica entre a checagem do tombstone e a gravação nos consumers Kafka pode recriar dados de usuário/CPF expurgado.
