@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import '../../../family_holding/presentation/providers/family_profile_provider.dart';
 import '../../../open_finance/presentation/widgets/open_finance_tab.dart';
 import '../providers/upload_provider.dart';
@@ -15,6 +15,8 @@ class UploadPage extends StatefulWidget {
 }
 
 class _UploadPageState extends State<UploadPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   int _selectedTab = 0;
 
   @override
@@ -57,14 +59,14 @@ class _UploadPageState extends State<UploadPage> {
                   'Importar Planilha da B3 e Notas de Corretagem',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: kt.textPrimary,
                       ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Faça o upload do seu relatório de negociação B3 (.xlsx) ou da sua Nota de Corretagem SINACOR (.pdf).',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textColor.withValues(alpha: 0.7),
+                        color: kt.textPrimary.withValues(alpha: 0.7),
                       ),
                 ),
                 const SizedBox(height: 12),
@@ -74,12 +76,12 @@ class _UploadPageState extends State<UploadPage> {
                     Chip(
                       avatar: const Icon(Icons.table_chart_outlined, size: 16),
                       label: const Text('.xlsx (Planilha B3)'),
-                      backgroundColor: AppTheme.surfaceColor,
+                      backgroundColor: kt.surfaceElevated,
                     ),
                     Chip(
                       avatar: const Icon(Icons.picture_as_pdf_outlined, size: 16),
                       label: const Text('.pdf (Nota SINACOR)'),
-                      backgroundColor: AppTheme.surfaceColor,
+                      backgroundColor: kt.surfaceElevated,
                     ),
                   ],
                 ),
@@ -135,7 +137,7 @@ class _UploadPageState extends State<UploadPage> {
                           labelText: 'Perfil / CPF de Destino',
                           border: OutlineInputBorder(),
                         ),
-                        dropdownColor: AppTheme.surfaceColor,
+                        dropdownColor: kt.surfaceElevated,
                         items: [
                           const DropdownMenuItem<String?>(
                             value: null,
@@ -201,17 +203,17 @@ class _UploadPageState extends State<UploadPage> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentColor.withValues(alpha: 0.1),
+                      color: kt.emerald.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.accentColor.withValues(alpha: 0.3),
+                        color: kt.emerald.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.check_circle,
-                          color: AppTheme.accentColor,
+                          color: kt.emerald,
                           size: 24,
                         ),
                         const SizedBox(width: 12),
@@ -220,7 +222,7 @@ class _UploadPageState extends State<UploadPage> {
                             provider.successMessage ??
                                 'Upload realizado com sucesso!',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppTheme.accentColor,
+                                  color: kt.emerald,
                                 ),
                           ),
                         ),
@@ -235,7 +237,7 @@ class _UploadPageState extends State<UploadPage> {
                       'Duplicadas: ${provider.processingStatus!.duplicatedRows} | '
                       'Falhas: ${provider.processingStatus!.failedRows}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textColor.withValues(alpha: 0.75),
+                            color: kt.textPrimary.withValues(alpha: 0.75),
                           ),
                     ),
                   ],
@@ -245,7 +247,7 @@ class _UploadPageState extends State<UploadPage> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 56),
                       side: BorderSide(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.5),
+                        color: kt.brandPrimary.withValues(alpha: 0.5),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -261,17 +263,17 @@ class _UploadPageState extends State<UploadPage> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
+                      color: kt.crimsonSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.3),
+                        color: kt.crimsonSurface,
                       ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error,
-                          color: Colors.red,
+                          color: kt.crimson,
                           size: 24,
                         ),
                         const SizedBox(width: 12),
@@ -279,7 +281,7 @@ class _UploadPageState extends State<UploadPage> {
                           child: Text(
                             provider.errorMessage ?? 'Erro ao fazer upload',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: Colors.red,
+                                  color: kt.crimson,
                                 ),
                           ),
                         ),
@@ -292,7 +294,7 @@ class _UploadPageState extends State<UploadPage> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 56),
                       side: BorderSide(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.5),
+                        color: kt.brandPrimary.withValues(alpha: 0.5),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

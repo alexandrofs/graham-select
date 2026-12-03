@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../tags/presentation/providers/tag_provider.dart';
@@ -16,6 +17,8 @@ class GrahamRecommendationsPage extends StatefulWidget {
 
 class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
     with SingleTickerProviderStateMixin, TagLensSyncMixin<GrahamRecommendationsPage> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   late final AnimationController _shimmerController;
   late final Animation<double> _shimmerAnimation;
 
@@ -53,7 +56,7 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
           height: height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            color: Colors.white.withOpacity(opacity),
+            color: kt.textPrimary.withOpacity(opacity),
           ),
         );
       },
@@ -182,7 +185,7 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            Icon(Icons.error_outline, size: 64, color: kt.crimson),
             const SizedBox(height: 16),
             Text(
               'Falha ao carregar recomendações:',
@@ -259,14 +262,14 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isPositive ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                    color: isPositive ? kt.emerald.withOpacity(0.1) : kt.crimson.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     '${isPositive ? '+' : ''}${margin.toStringAsFixed(1)}% Margem',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isPositive ? Colors.green : Colors.red,
+                      color: isPositive ? kt.emerald : kt.crimson,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -327,7 +330,7 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
               value: allocationProgress,
               backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
               valueColor: AlwaysStoppedAnimation<Color>(
-                allocationProgress >= 1.0 ? Colors.green : Theme.of(context).colorScheme.primary,
+                allocationProgress >= 1.0 ? kt.emerald : Theme.of(context).colorScheme.primary,
               ),
             ),
             const SizedBox(height: 8),
@@ -424,18 +427,18 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
       margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.amber.withOpacity(0.1),
+        color: kt.amber.withOpacity(0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.amber.withOpacity(0.3)),
+        border: Border.all(color: kt.amber.withOpacity(0.3)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, color: Colors.amber, size: 20),
+          Icon(Icons.info_outline, color: kt.amber, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               '${provider.excludedTickers.length} ativos foram ocultados devido a dados obsoletos ou preços inconsistentes.',
-              style: const TextStyle(fontSize: 12, color: Colors.amber),
+              style: TextStyle(fontSize: 12, color: kt.amber),
             ),
           ),
           TextButton(
@@ -477,7 +480,7 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
                     final item = excluded[index];
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.warning_amber_rounded, color: Colors.amber),
+                      leading: Icon(Icons.warning_amber_rounded, color: kt.amber),
                       title: Text(item['ticker'] ?? 'Unknown'),
                       subtitle: Text('${item['reason']}: ${item['detail']}'),
                     );
@@ -629,12 +632,12 @@ class _GrahamRecommendationsPageState extends State<GrahamRecommendationsPage>
                 minimumSize: const Size(double.infinity, 56),
               ),
               child: provider.isTriggering
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 24,
                       height: 24,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(kt.textPrimary),
                       ),
                     )
                   : const Text('Atualizar Recomendações (Filtro de Graham)'),

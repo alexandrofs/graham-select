@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/kerno_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/portfolio_provider.dart';
@@ -11,6 +12,8 @@ class ManualOperationEntry extends StatefulWidget {
 }
 
 class _ManualOperationEntryState extends State<ManualOperationEntry> {
+  KernoThemeData get kt => KernoThemeData.of(context);
+
   final _formKey = GlobalKey<FormState>();
   final _tickerController = TextEditingController();
   final _tickerFocusNode = FocusNode();
@@ -64,7 +67,7 @@ class _ManualOperationEntryState extends State<ManualOperationEntry> {
         if (provider.tradeStatus == TradeStatus.success) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Operação salva com sucesso!'), backgroundColor: Colors.green),
+              SnackBar(content: Text('Operação salva com sucesso!'), backgroundColor: kt.emerald),
             );
             provider.resetTradeStatus();
             Navigator.of(context).pop();
@@ -74,7 +77,7 @@ class _ManualOperationEntryState extends State<ManualOperationEntry> {
         if (provider.tradeStatus == TradeStatus.error) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(provider.tradeError ?? 'Erro ao salvar'), backgroundColor: Colors.red),
+              SnackBar(content: Text(provider.tradeError ?? 'Erro ao salvar'), backgroundColor: kt.crimson),
             );
             provider.resetTradeStatus();
           });
@@ -210,10 +213,10 @@ class _ManualOperationEntryState extends State<ManualOperationEntry> {
                   ElevatedButton(
                     onPressed: provider.tradeStatus == TradeStatus.loading ? null : _submit,
                     child: provider.tradeStatus == TradeStatus.loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: kt.textPrimary),
                           )
                         : const Text('Salvar Operação'),
                   ),
