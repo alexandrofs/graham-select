@@ -34,7 +34,7 @@ import static org.awaitility.Awaitility.await;
     "spring.datasource.url=jdbc:h2:mem:testdb_dedup;DB_CLOSE_DELAY=-1;MODE=MySQL",
     "spring.jpa.hibernate.ddl-auto=none",
     "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
-    "app.upload.storage-path=./test-uploads-dedup"
+    "app.upload.storage-path=./target/test-uploads-dedup"
 })
 @ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
