@@ -40,11 +40,11 @@ dependencies:
   firebase_core: ^3.11.0
   firebase_auth: ^5.4.4
   google_sign_in: ^6.2.2
-  dio: ^5.8.0
+  dio: ^5.11.1
   flutter_secure_storage: ^9.2.2
   local_auth: ^2.3.0
-  desktop_drop: ^0.7.1
-  intl: ^0.20.2
+  desktop_drop: ^0.8.4
+  intl: ^0.20.3
   url_launcher: ^6.3.1
 
 dev_dependencies:
@@ -58,7 +58,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   mockito: ^5.4.4
-  build_runner: ^2.4.14
+  build_runner: ^2.16.2
   integration_test:
     sdk: flutter
 
