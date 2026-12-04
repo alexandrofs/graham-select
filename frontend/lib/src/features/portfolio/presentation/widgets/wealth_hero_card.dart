@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/security/privacy_provider.dart';
 import '../../../../core/theme/kerno_accessibility.dart';
 import '../../../../core/theme/kerno_tokens.dart';
-import '../../../founders/presentation/widgets/commercial_plan_badge.dart';
-import '../../../profile/data/models/user_profile_model.dart';
 import '../../domain/entities/portfolio_summary.dart';
 
 /// Card hero do Dashboard Patrimonial com saldo consolidado em destaque (`32px`),
@@ -17,7 +15,6 @@ class WealthHeroCard extends StatelessWidget {
   final DateTime? priceUpdatedAt;
   final bool hasCachePrice;
   final bool isOfflineCache;
-  final UserProfile? profile;
   final String? activeTagName;
 
   const WealthHeroCard({
@@ -27,7 +24,6 @@ class WealthHeroCard extends StatelessWidget {
     this.priceUpdatedAt,
     this.hasCachePrice = false,
     this.isOfflineCache = false,
-    this.profile,
     this.activeTagName,
   });
 
@@ -86,10 +82,14 @@ class WealthHeroCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final currencyFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    final currencyFormat = NumberFormat.currency(
+      locale: 'pt_BR',
+      symbol: 'R\$',
+    );
     final percentFormat = NumberFormat('+##0.00;-##0.00', 'pt_BR');
-    final safeTotalEquity =
-        currentSummary.totalEquity.isFinite ? currentSummary.totalEquity : 0.0;
+    final safeTotalEquity = currentSummary.totalEquity.isFinite
+        ? currentSummary.totalEquity
+        : 0.0;
     final formattedEquity = isPrivacyMode
         ? PrivacyProvider.maskedCurrencyValue
         : currencyFormat.format(safeTotalEquity);
@@ -130,10 +130,10 @@ class WealthHeroCard extends StatelessWidget {
                   activeTagName != null
                       ? 'Patrimônio · $activeTagName'
                       : 'Patrimônio Consolidado',
-                  style: KernoTypography.bodySm(color: tokens.textSecondary)
-                      .copyWith(fontWeight: FontWeight.w600),
+                  style: KernoTypography.bodySm(
+                    color: tokens.textSecondary,
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
-                if (profile != null) CommercialPlanBadge(profile: profile!),
               ],
             ),
           ),
@@ -201,7 +201,10 @@ class WealthHeroCard extends StatelessWidget {
       return 'Cotações em cache / fechamento D-1 B3';
     }
     if (priceUpdatedAt != null) {
-      final timeStr = DateFormat('HH:mm', 'pt_BR').format(priceUpdatedAt!.toLocal());
+      final timeStr = DateFormat(
+        'HH:mm',
+        'pt_BR',
+      ).format(priceUpdatedAt!.toLocal());
       return 'Delay de até 15 min B3 · Atualizado às $timeStr';
     }
     return 'Cotações com delay de até 15 min B3 / fechamento D-1';
