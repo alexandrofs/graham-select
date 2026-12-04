@@ -15,6 +15,7 @@ import '../../../portfolio/presentation/widgets/financial_data_table.dart';
 import '../../../portfolio/presentation/widgets/asset_allocation_donut_chart.dart';
 import '../../../portfolio/presentation/widgets/wealth_hero_card.dart';
 import '../../../portfolio/presentation/widgets/macro_class_distribution_card.dart';
+import '../../../portfolio/presentation/widgets/portfolio_onboarding_card.dart';
 import '../../../market_quarantine/presentation/widgets/quarantine_alerts_section.dart';
 import '../../../tags/presentation/providers/tag_provider.dart';
 import '../../../tags/presentation/widgets/analytical_lens_tabs.dart';
@@ -29,7 +30,18 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage>
     with TagLensSyncMixin<DashboardPage> {
+  /// Largura máxima do conteúdo no Dashboard Patrimonial Web (DESIGN.md → Layout).
+  static const double _maxContentWidth = 1200;
+
   bool _initialAccountLoaded = false;
+
+  /// Zero-Blank-Screen: carteira carregada, sem posições e sem filtro de tag.
+  static bool _shouldShowOnboarding(PortfolioProvider provider, bool hasTag) {
+    return !hasTag &&
+        provider.status == PortfolioStatus.success &&
+        provider.custodyStatus == PortfolioStatus.success &&
+        provider.rawCustodyPositions.isEmpty;
+  }
 
   @override
   Future<void> onLensChanged(String? tagId) async {
@@ -50,7 +62,8 @@ class _DashboardPageState extends State<DashboardPage>
       if (isInitialLoad && goalsProvider != null) goalsProvider.loadGoal(),
     ]);
     if (!mounted) return;
-    final goalSummary = portfolioProvider.globalSummary ?? portfolioProvider.summary;
+    final goalSummary =
+        portfolioProvider.globalSummary ?? portfolioProvider.summary;
     if (isInitialLoad &&
         goalsProvider != null &&
         goalsProvider.currentGoal != null &&
@@ -69,194 +82,218 @@ class _DashboardPageState extends State<DashboardPage>
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Consumer<PortfolioProvider>(
-          builder: (context, provider, child) {
-            final currentGoal = goalsProvider?.currentGoal;
-            final goalSummary = provider.globalSummary ?? provider.summary;
-            GoalProjection? effectiveProjection = goalsProvider?.projection;
-            if (currentGoal != null && effectiveProjection == null) {
-              effectiveProjection = TimeToGoalCalculator.calculate(
-                goalType: currentGoal.goalType,
-                targetValue: currentGoal.targetValue,
-                currentEquity: goalSummary?.totalEquity ?? 0.0,
-                monthlyContribution: currentGoal.monthlyContribution,
-                annualYieldPercentage: goalSummary?.grossYieldPercentage ?? 0.0,
-              );
-            }
+        padding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.sizeOf(context).width < 600
+              ? KernoSpacing.screenMarginMobile
+              : KernoSpacing.screenMarginDesktop,
+          vertical: KernoSpacing.s6,
+        ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+            child: Consumer<PortfolioProvider>(
+              builder: (context, provider, child) {
+                final currentGoal = goalsProvider?.currentGoal;
+                final goalSummary = provider.globalSummary ?? provider.summary;
+                GoalProjection? effectiveProjection = goalsProvider?.projection;
+                if (currentGoal != null && effectiveProjection == null) {
+                  effectiveProjection = TimeToGoalCalculator.calculate(
+                    goalType: currentGoal.goalType,
+                    targetValue: currentGoal.targetValue,
+                    currentEquity: goalSummary?.totalEquity ?? 0.0,
+                    monthlyContribution: currentGoal.monthlyContribution,
+                    annualYieldPercentage:
+                        goalSummary?.grossYieldPercentage ?? 0.0,
+                  );
+                }
 
-            final activeTag = tagProvider?.selectedFilterTag;
-            final effectiveUntaggedTickers = tagProvider == null
-                ? provider.untaggedTickers
-                : provider.untaggedTickers
-                    .where((t) => tagProvider.tagsForTicker(t).isEmpty)
-                    .toList();
-            final untaggedCount = provider.untaggedTickers.isNotEmpty
-                ? effectiveUntaggedTickers.length
-                : provider.untaggedAssetsCount;
+                final activeTag = tagProvider?.selectedFilterTag;
+                final effectiveUntaggedTickers = tagProvider == null
+                    ? provider.untaggedTickers
+                    : provider.untaggedTickers
+                          .where((t) => tagProvider.tagsForTicker(t).isEmpty)
+                          .toList();
+                final untaggedCount = provider.untaggedTickers.isNotEmpty
+                    ? effectiveUntaggedTickers.length
+                    : provider.untaggedAssetsCount;
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Em telas estreitas (mobile) o botão não cabe ao lado do título:
-                    // empilha para evitar overflow e texto quebrado letra a letra.
-                    final isNarrow = constraints.maxWidth < 600;
-                    final titleBlock = Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bem-vindo ao seu Dashboard',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Acompanhe seu patrimônio e veja recomendações de aporte.',
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: KernoThemeData.of(context).textSecondary,
-                              ),
-                        ),
-                      ],
-                    );
-                    final updateButton = FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      onPressed: () => B3IngestionCrudSheet.show(context),
-                      icon: const Icon(Icons.add_chart),
-                      label: const Text('Atualizar Carteira / + Ativo'),
-                    );
-                    if (isNarrow) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          titleBlock,
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Em telas estreitas (mobile) o botão não cabe ao lado do título:
+                        // empilha para evitar overflow e texto quebrado letra a letra.
+                        final isNarrow = constraints.maxWidth < 600;
+                        final titleBlock = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bem-vindo ao seu Dashboard',
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Acompanhe seu patrimônio e a prioridade matemática de aporte do seu Diagrama.',
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    color: KernoThemeData.of(
+                                      context,
+                                    ).textSecondary,
+                                  ),
+                            ),
+                          ],
+                        );
+                        final updateButton = FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          onPressed: () => B3IngestionCrudSheet.show(context),
+                          icon: const Icon(Icons.add_chart),
+                          label: const Text('Atualizar Carteira / + Ativo'),
+                        );
+                        if (isNarrow) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (provider.isReceivingLiveUpdates) const LiveUpdatesBadge(),
-                              updateButton,
+                              titleBlock,
+                              const SizedBox(height: 16),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (provider.isReceivingLiveUpdates)
+                                    const LiveUpdatesBadge(),
+                                  updateButton,
+                                ],
+                              ),
                             ],
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: titleBlock),
-                        if (provider.isReceivingLiveUpdates)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 16.0),
-                            child: LiveUpdatesBadge(),
-                          ),
-                        const SizedBox(width: 12),
-                        updateButton,
-                      ],
-                    );
-                  },
-                ),
-                if (provider.isOfflineCache && provider.lastSyncedAt != null) ...[
-                  const SizedBox(height: 12),
-                  _OfflineCacheBanner(lastSyncedAt: provider.lastSyncedAt!),
-                ],
-                if (tagProvider != null) ...[
-                  const SizedBox(height: 20),
-                  const DashboardTagFilterBar(),
-                  if (activeTag != null) ...[
-                    const SizedBox(height: 12),
-                    const ActiveTagLensBadge(),
-                  ],
-                  if (activeTag != null && untaggedCount > 0) ...[
-                    const SizedBox(height: 12),
-                    _UntaggedAssetsBanner(
-                      count: untaggedCount,
-                      onAssociatePressed: () {
-                        if (effectiveUntaggedTickers.isEmpty) return;
-                        UntaggedAssetsQuickSheet.show(
-                          context,
-                          untaggedTickers: effectiveUntaggedTickers,
-                          tagProvider: tagProvider,
-                          onTagsUpdated: () async {
-                            final activeTagId = tagProvider.selectedFilterTagId;
-                            await provider.refreshGlobalSummary();
-                            await Future.wait([
-                              provider.loadSummary(tagId: activeTagId),
-                              provider.loadCustodyPositions(tagId: activeTagId),
-                            ]);
-                          },
+                          );
+                        }
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(child: titleBlock),
+                            if (provider.isReceivingLiveUpdates)
+                              const Padding(
+                                padding: EdgeInsets.only(left: 16.0),
+                                child: LiveUpdatesBadge(),
+                              ),
+                            const SizedBox(width: 12),
+                            updateButton,
+                          ],
                         );
                       },
                     ),
-                  ],
-                ],
-                const SizedBox(height: 24),
-                const QuarantineAlertsSection(),
-                if (provider.status != PortfolioStatus.error) ...[
-                  WealthHeroCard(
-                    summary: provider.summary,
-                    isLoading: provider.status == PortfolioStatus.loading,
-                    priceUpdatedAt: provider.custodyMetaPriceUpdatedAt,
-                    hasCachePrice: provider.rawCustodyPositions
-                        .any((pos) => pos.priceSource == 'CACHE'),
-                    isOfflineCache: provider.isOfflineCache,
-                    profile: Provider.of<ProfileProvider?>(context)?.profile,
-                    activeTagName: activeTag?.name,
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: _buildKpiSection(context, provider, tagProvider),
-                ),
-                if (provider.rawCustodyPositions.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  MacroClassDistributionCard(
-                    positions: provider.rawCustodyPositions,
-                  ),
-                ],
-                if (goalsProvider != null) ...[
-                  const SizedBox(height: 32),
-                  MotivationalClockCard(
-                    goal: currentGoal,
-                    projection: effectiveProjection,
-                  ),
-                  if (currentGoal != null) ...[
+                    if (provider.isOfflineCache &&
+                        provider.lastSyncedAt != null) ...[
+                      const SizedBox(height: 12),
+                      _OfflineCacheBanner(lastSyncedAt: provider.lastSyncedAt!),
+                    ],
+                    if (tagProvider != null) ...[
+                      const SizedBox(height: 20),
+                      const DashboardTagFilterBar(),
+                      if (activeTag != null) ...[
+                        const SizedBox(height: 12),
+                        const ActiveTagLensBadge(),
+                      ],
+                      if (activeTag != null && untaggedCount > 0) ...[
+                        const SizedBox(height: 12),
+                        _UntaggedAssetsBanner(
+                          count: untaggedCount,
+                          onAssociatePressed: () {
+                            if (effectiveUntaggedTickers.isEmpty) return;
+                            UntaggedAssetsQuickSheet.show(
+                              context,
+                              untaggedTickers: effectiveUntaggedTickers,
+                              tagProvider: tagProvider,
+                              onTagsUpdated: () async {
+                                final activeTagId =
+                                    tagProvider.selectedFilterTagId;
+                                await provider.refreshGlobalSummary();
+                                await Future.wait([
+                                  provider.loadSummary(tagId: activeTagId),
+                                  provider.loadCustodyPositions(
+                                    tagId: activeTagId,
+                                  ),
+                                ]);
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ],
                     const SizedBox(height: 24),
-                    GoalHealthChecklistCard(
-                      goal: currentGoal,
-                      currentEquity: goalSummary?.totalEquity ?? 0.0,
-                      annualYieldPercentage: goalSummary?.grossYieldPercentage ?? 0.0,
+                    const QuarantineAlertsSection(),
+                    if (provider.status != PortfolioStatus.error) ...[
+                      WealthHeroCard(
+                        summary: provider.summary,
+                        isLoading: provider.status == PortfolioStatus.loading,
+                        priceUpdatedAt: provider.custodyMetaPriceUpdatedAt,
+                        hasCachePrice: provider.rawCustodyPositions.any(
+                          (pos) => pos.priceSource == 'CACHE',
+                        ),
+                        isOfflineCache: provider.isOfflineCache,
+                        activeTagName: activeTag?.name,
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    if (_shouldShowOnboarding(provider, activeTag != null)) ...[
+                      const PortfolioOnboardingCard(),
+                      const SizedBox(height: 20),
+                    ],
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: _buildKpiSection(context, provider, tagProvider),
+                    ),
+                    if (provider.rawCustodyPositions.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      MacroClassDistributionCard(
+                        positions: provider.rawCustodyPositions,
+                      ),
+                    ],
+                    if (goalsProvider != null) ...[
+                      const SizedBox(height: 32),
+                      MotivationalClockCard(
+                        goal: currentGoal,
+                        projection: effectiveProjection,
+                      ),
+                      if (currentGoal != null) ...[
+                        const SizedBox(height: 24),
+                        GoalHealthChecklistCard(
+                          goal: currentGoal,
+                          currentEquity: goalSummary?.totalEquity ?? 0.0,
+                          annualYieldPercentage:
+                              goalSummary?.grossYieldPercentage ?? 0.0,
+                        ),
+                      ],
+                    ],
+                    const SizedBox(height: 32),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: AssetAllocationDonutChart(
+                        key: ValueKey(
+                          'donut_${provider.activeTagId}_${provider.custodyStatus}_${provider.rawCustodyPositions.length}_${provider.rawCustodyPositions.fold<double>(0, (sum, p) => sum + p.marketValue)}',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: FinancialDataTable(
+                        key: ValueKey(
+                          'table_${provider.activeTagId}_${provider.custodyStatus}_${provider.rawCustodyPositions.length}',
+                        ),
+                      ),
                     ),
                   ],
-                ],
-                const SizedBox(height: 32),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: AssetAllocationDonutChart(
-                    key: ValueKey(
-                      'donut_${provider.activeTagId}_${provider.custodyStatus}_${provider.rawCustodyPositions.length}_${provider.rawCustodyPositions.fold<double>(0, (sum, p) => sum + p.marketValue)}',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: FinancialDataTable(
-                    key: ValueKey(
-                      'table_${provider.activeTagId}_${provider.custodyStatus}_${provider.rawCustodyPositions.length}',
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -288,9 +325,8 @@ class _DashboardPageState extends State<DashboardPage>
               ),
             ),
             TextButton(
-              onPressed: () => provider.loadSummary(
-                tagId: tagProvider?.selectedFilterTagId,
-              ),
+              onPressed: () =>
+                  provider.loadSummary(tagId: tagProvider?.selectedFilterTagId),
               child: const Text('Tentar novamente'),
             ),
           ],
@@ -307,12 +343,16 @@ class _DashboardPageState extends State<DashboardPage>
             ? 'kpi_${provider.activeTagId}_${summary.totalEquity}_${summary.grossYieldPercentage}_${summary.accumulatedDividends}'
             : 'loading_${provider.activeTagId}',
       ),
-      crossAxisCount: MediaQuery.of(context).size.width > 1200 ? 4 : (MediaQuery.of(context).size.width > 800 ? 2 : 1),
+      crossAxisCount: MediaQuery.of(context).size.width > 1200
+          ? 4
+          : (MediaQuery.of(context).size.width > 800 ? 2 : 1),
       crossAxisSpacing: 16,
       mainAxisSpacing: 16,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 2.5,
+      // Altura fixa escalada pelo textScaler (sem truncar valores em R$).
+      mainAxisExtent:
+          136 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
       children: [
         PortfolioKpiCard(
           title: 'Patrimônio Total',
@@ -325,13 +365,11 @@ class _DashboardPageState extends State<DashboardPage>
           isPercentage: true,
           isCurrency: false,
           isLoading: isLoading,
-          valueColor: (summary?.grossYieldPercentage ?? 0) >= 0 ? tokens.emerald : tokens.crimson,
         ),
         PortfolioKpiCard(
           title: 'Dividendos Acumulados',
           value: summary?.accumulatedDividends ?? 0,
           isLoading: isLoading,
-          valueColor: tokens.amber,
         ),
         PortfolioKpiCard(
           title: 'Projeção Mensal',
@@ -369,11 +407,7 @@ class _UntaggedAssetsBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 18,
-            color: tokens.amber,
-          ),
+          Icon(Icons.info_outline_rounded, size: 18, color: tokens.amber),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -410,7 +444,8 @@ class LiveUpdatesBadge extends StatefulWidget {
   State<LiveUpdatesBadge> createState() => _LiveUpdatesBadgeState();
 }
 
-class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge> with SingleTickerProviderStateMixin {
+class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
 
@@ -421,10 +456,11 @@ class _LiveUpdatesBadgeState extends State<LiveUpdatesBadge> with SingleTickerPr
       vsync: this,
       duration: const Duration(seconds: 1),
     )..repeat(reverse: true);
-    
-    _animation = Tween<double>(begin: 0.3, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+
+    _animation = Tween<double>(
+      begin: 0.3,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -485,7 +521,9 @@ class _OfflineCacheBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KernoThemeData.of(context);
-    final formatted = DateFormat('dd/MM/yyyy HH:mm').format(lastSyncedAt.toLocal());
+    final formatted = DateFormat(
+      'dd/MM/yyyy HH:mm',
+    ).format(lastSyncedAt.toLocal());
     return Container(
       key: const Key('offline_cache_banner'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -503,9 +541,9 @@ class _OfflineCacheBanner extends StatelessWidget {
             child: Text(
               'Modo offline · Última sincronização em $formatted',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: tokens.amber,
-                    fontWeight: FontWeight.w500,
-                  ),
+                color: tokens.amber,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
