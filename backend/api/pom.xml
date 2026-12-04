@@ -127,7 +127,7 @@
                     <plugin>
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
-                        <version>0.11.4</version>
+                        <version>1.1.20</version>
                         <configuration>
                             <mainClass>afsdigital.grahamselect.api.ApiServiceApplication</mainClass>
                             <buildArgs>
@@ -199,7 +199,7 @@
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-spring</artifactId>
-            <version>5.13.0</version>
+            <version>7.12.0</version>
         </dependency>
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
@@ -226,7 +226,7 @@
         <dependency>
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
-            <version>1.23.2</version>
+            <version>1.24.1</version>
         </dependency>
         <dependency>
             <groupId>afsdigital.grahamselect</groupId>
