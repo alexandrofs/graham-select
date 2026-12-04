@@ -1,7 +1,7 @@
 # ==============================================================================
 # Kerno Frontend - Flutter Web Production Container (NGINX SPA)
 # ==============================================================================
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 
 # Remove default nginx configurations
 RUN rm -rf /etc/nginx/conf.d/*
