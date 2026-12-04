@@ -7,11 +7,11 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import afsdigital.grahamselect.common.upload.application.repository.B3FileStoragePort;
 import afsdigital.grahamselect.common.upload.application.repository.B3UploadEventPort;
 import afsdigital.grahamselect.common.upload.application.repository.B3ImportStatusPort;
@@ -35,19 +35,19 @@ public class ValuationConsumerServiceContextTest {
     @Autowired
     private ApplicationContext applicationContext;
 
-    @MockBean
+    @MockitoBean
     private B3FileStoragePort b3FileStoragePort;
 
-    @MockBean
+    @MockitoBean
     private B3UploadEventPort b3UploadEventPort;
 
-    @MockBean
+    @MockitoBean
     private B3ImportStatusPort b3ImportStatusPort;
 
-    @MockBean
+    @MockitoBean
     private afsdigital.grahamselect.common.ingestion.infrastructure.persistence.jpa.repositories.IngestionAuditRepository ingestionAuditRepository;
 
-    @MockBean
+    @MockitoBean
     private afsdigital.grahamselect.common.user.infrastructure.persistence.UserRepository userRepository;
 
     @Test

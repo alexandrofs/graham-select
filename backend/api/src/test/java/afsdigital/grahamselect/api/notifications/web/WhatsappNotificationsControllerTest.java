@@ -11,8 +11,8 @@ import afsdigital.grahamselect.common.notifications.application.usecase.SendTest
 import afsdigital.grahamselect.common.notifications.application.usecase.UpdateWhatsappPreferencesUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -38,16 +38,16 @@ class WhatsappNotificationsControllerTest extends BaseRepositoryIT {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private GetWhatsappPreferencesUseCase getPreferencesUseCase;
 
-    @MockBean
+    @MockitoBean
     private UpdateWhatsappPreferencesUseCase updatePreferencesUseCase;
 
-    @MockBean
+    @MockitoBean
     private SendTestWhatsappAlertUseCase sendTestAlertUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetWhatsappNotificationHistoryUseCase getHistoryUseCase;
 
     @Test

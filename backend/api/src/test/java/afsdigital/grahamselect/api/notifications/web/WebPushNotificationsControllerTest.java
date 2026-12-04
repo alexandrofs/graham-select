@@ -18,8 +18,8 @@ import afsdigital.grahamselect.common.notifications.application.usecase.SendTest
 import afsdigital.grahamselect.common.notifications.application.usecase.UpdateWebPushPreferencesUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -47,28 +47,28 @@ class WebPushNotificationsControllerTest extends BaseRepositoryIT {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private WebPushGatewayPort gatewayPort;
 
-    @MockBean
+    @MockitoBean
     private GetWebPushPreferencesUseCase getPreferencesUseCase;
 
-    @MockBean
+    @MockitoBean
     private UpdateWebPushPreferencesUseCase updatePreferencesUseCase;
 
-    @MockBean
+    @MockitoBean
     private RegisterWebPushSubscriptionUseCase registerSubscriptionUseCase;
 
-    @MockBean
+    @MockitoBean
     private ListWebPushSubscriptionsUseCase listSubscriptionsUseCase;
 
-    @MockBean
+    @MockitoBean
     private DeleteWebPushSubscriptionUseCase deleteSubscriptionUseCase;
 
-    @MockBean
+    @MockitoBean
     private SendTestWebPushAlertUseCase sendTestAlertUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetWebPushNotificationHistoryUseCase getHistoryUseCase;
 
     @Test
