@@ -26,7 +26,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <openapi-generator-maven-plugin.version>7.28.0</openapi-generator-maven-plugin.version>
-        <swagger-models.version>2.2.22</swagger-models.version>
+        <swagger-models.version>3.0.0</swagger-models.version>
         <jackson-databind-nullable.version>0.2.13</jackson-databind-nullable.version>
         <opencsv.version>5.12.0</opencsv.version>
         <mysql-connector-java.version>8.2.0</mysql-connector-java.version>
