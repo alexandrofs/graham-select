@@ -16,8 +16,8 @@ import afsdigital.grahamselect.goals.application.usecase.SimulateGoalProjectionU
 import afsdigital.grahamselect.goals.application.usecase.UpdateFinancialGoalUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -44,22 +44,22 @@ class FinancialGoalsControllerTest extends BaseRepositoryIT {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private CreateFinancialGoalUseCase createUseCase;
 
-    @MockBean
+    @MockitoBean
     private UpdateFinancialGoalUseCase updateUseCase;
 
-    @MockBean
+    @MockitoBean
     private GetFinancialGoalUseCase getUseCase;
 
-    @MockBean
+    @MockitoBean
     private CalculateGoalProjectionUseCase calculateGoalProjectionUseCase;
 
-    @MockBean
+    @MockitoBean
     private SimulateGoalProjectionUseCase simulateGoalProjectionUseCase;
 
-    @MockBean
+    @MockitoBean
     private EvaluateGoalHealthUseCase evaluateGoalHealthUseCase;
 
     @Test

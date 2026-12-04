@@ -3,7 +3,7 @@
 
 ## graham-select
 
-Plataforma de gestão de carteiras e valuation (em transição de marca pública para Kerno). Backend multi-módulo em Java 21 / Spring Boot 3.4 (`backend/common`, `backend/api`, `backend/valuation-service`) com MySQL, Liquibase e Kafka; frontend Flutter/Dart (`frontend/`); produção em Kubernetes OKE via Helm (`helm/`). Planejamento ativo (Kerno 2.0) fica em `docs/bmad/planning-artifacts/` (subpastas `*-2026-11-21`), acompanhamento em `docs/bmad/implementation-artifacts/sprint-status.yaml` e diagrama C4 em `docs/workspace.dsl`.
+Plataforma de gestão de carteiras e valuation (em transição de marca pública para Kerno). Backend multi-módulo em Java 25 / Spring Boot 4.2 (`backend/common`, `backend/api`, `backend/valuation-service`) com MySQL, Liquibase e Kafka; frontend Flutter/Dart (`frontend/`); produção em Kubernetes OKE via Helm (`helm/`). Planejamento ativo (Kerno 2.0) fica em `docs/bmad/planning-artifacts/` (subpastas `*-2026-11-21`), acompanhamento em `docs/bmad/implementation-artifacts/sprint-status.yaml` e diagrama C4 em `docs/workspace.dsl`.
 
 ## Política
 
@@ -36,7 +36,7 @@ Plataforma de gestão de carteiras e valuation (em transição de marca pública
 
 ## Como rodar e verificar
 
-- Runtime exigido pelos manifestos e CI: Java 21 (`backend/pom.xml`), Dart `^3.11.0` (`frontend/pubspec.yaml`), Flutter `3.41.1` (`.github/workflows/deploy.yml`).
+- Runtime exigido pelos manifestos e CI: Java 25 (`backend/pom.xml`), Dart `^3.11.0` (`frontend/pubspec.yaml`), Flutter `3.41.1` (`.github/workflows/deploy.yml`).
 - Não existe `./mvnw`; rode `mvn` a partir de `backend/`.
 - Após implementar ou corrigir review, rode obrigatoriamente a suíte completa e análise estática com zero erros/warnings: `mvn clean test` em `backend/`, e `flutter analyze` + `flutter test` em `frontend/` (novas regras de negócio e widgets exigem testes unitários/widget cobrindo casos de borda).
 - `mvn clean test` pula os `*IT.java`; no módulo `api` o `maven-failsafe-plugin` os executa em `mvn verify` (`valuation-service` e `common` ainda não têm failsafe). Execute-os explicitamente quando tocar persistência, API ou LGPD: `mvn test -pl api -Dtest=*IT` (H2, sem Docker; ex.: `-Dtest=AccountDeletionIT`) e `mvn test -pl valuation-service -Dtest=*IT` (exige Docker/Testcontainers).

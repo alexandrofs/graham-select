@@ -20,7 +20,7 @@ O projeto utiliza uma arquitetura de microserviços assíncronos para garantir e
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **Linguagens**: Dart (Flutter), Java 21
+- **Linguagens**: Dart (Flutter), Java 25
 - **Frameworks**: Spring Boot 3, Flutter
 - **Mensageria**: Apache Kafka
 - **Banco de Dados**: MySQL
@@ -34,7 +34,7 @@ A forma mais simples de rodar todo o ecossistema (Infra + Backend + Frontend) é
 
 ### Pré-requisitos
 - **Docker Desktop** instalado e rodando.
-- **Java 21** e **Flutter SDK** instalados.
+- **Java 25** e **Flutter SDK** instalados.
 
 ### Passo a Passo
 1. **Clone o Repositório**
