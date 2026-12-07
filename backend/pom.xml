@@ -27,7 +27,7 @@
         <swagger-models.version>3.0.0</swagger-models.version>
         <jackson-databind-nullable.version>0.2.13</jackson-databind-nullable.version>
         <opencsv.version>5.12.0</opencsv.version>
-        <mysql-connector-java.version>8.2.0</mysql-connector-java.version>
+        <mysql-connector-java.version>26.10.0</mysql-connector-java.version>
         <google-auth-library.version>1.58.0</google-auth-library.version>
     </properties>
     <build>
