@@ -29,7 +29,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -39,11 +40,11 @@ void main() {
       final captured = verify(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: captureAnyNamed('options'),
+          biometricOnly: captureAnyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).captured;
-      final options = captured.single as AuthenticationOptions;
-      expect(options.biometricOnly, isFalse);
+      expect(captured.single, isFalse);
     });
 
     test('authenticate deve retornar false quando dispositivo não suporta autenticação', () async {
@@ -56,7 +57,8 @@ void main() {
       verifyNever(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       );
     });
@@ -67,7 +69,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenThrow(PlatformException(code: 'NotAvailable'));
 
