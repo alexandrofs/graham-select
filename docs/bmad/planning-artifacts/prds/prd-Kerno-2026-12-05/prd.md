@@ -2,7 +2,7 @@
 title: "PRD — Kerno: Gestão Operacional de Carteiras"
 status: final
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-07
 inputs:
   - ../../briefs/brief-Kerno-2026-12-05/brief.md
   - ../../briefs/brief-Kerno-2026-12-05/addendum.md
@@ -49,11 +49,12 @@ O diferencial é de execução e integração, não tecnológico: o Kinvo pode c
 - **Rendimentos:** o tipo de provento de FIIs, ETFs, fundos, poupança e conta corrente (FR-4.2).
 - **Evento corporativo:** desdobramento, bonificação ou grupamento, que mudam a quantidade.
 - **Data-com:** último dia em que ter o ativo dá direito ao provento ou ao evento.
-- **Agenda de mercado:** as fontes externas (CVM e Brapi) de proventos e eventos anunciados pelas empresas (FR-4.14).
+- **Agenda de mercado:** as fontes externas de proventos e eventos anunciados pelas empresas (FR-4.14): a CVM como fonte-alvo e a Brapi como fonte secundária de proventos até a fonte CVM ser validada.
 - **Origem:** de onde veio o lançamento — manual, importado ou automático. Um lançamento editado pelo usuário recebe ainda a marca **editado pelo usuário** (trava).
 - **Combinação:** carteira + CPF + ativo; é a unidade de posição, preço médio e ganho de capital.
-- **Chave de evento:** ativo + tipo + data-com + carteira + CPF; identifica um provento ou evento para duplicata, substituição e recálculo.
-- **Corte da migração:** por CPF, a data da primeira importação que trouxe o histórico daquele CPF (FR-4.5).
+- **Posição na corretora:** CPF + corretora + ativo; todos os lançamentos dela ficam numa única carteira (FR-2.4).
+- **Chave de evento:** anúncio + CPF + corretora; identifica um provento ou evento automático para duplicata, substituição e recálculo (FR-4.9).
+- **Corte da migração:** por CPF, o primeiro dia útil depois da última data coberta pela primeira importação que trouxe o histórico de proventos e eventos daquele CPF (FR-4.5).
 - **Importação limpa:** importação de quem ainda não tem carteira, ou tem uma única carteira e um único CPF.
 - **Carteira padrão (principal):** "Minha carteira", criada para todo usuário; não pode ser excluída.
 - **Macroclasse / subtipo:** as cinco classes do Kerno (Ações BR, FIIs, Renda Fixa, Internacional, Cripto) e o tipo de ativo dentro delas.
@@ -127,7 +128,7 @@ O mesmo ativo pode estar nas duas carteiras, com quantidades diferentes. A divis
 Roberto tem HGLG11 nas duas carteiras, em CPFs diferentes. O fundo anuncia um desdobramento.
 
 1. Todo dia útil, de madrugada, o Kerno consulta na agenda de mercado os eventos dos ativos.
-2. Ao encontrar o desdobramento, recalcula a quantidade de cada CPF + corretora que tinha o ativo na data-com, distribui entre as carteiras e reconsolida cada uma.
+2. Ao encontrar o desdobramento, gera um lançamento em cada carteira + CPF + corretora que tinha o ativo na data-com, recalcula a quantidade de cada uma e reconsolida as carteiras.
 3. Roberto recebe um push avisando que houve o desdobramento e que as posições já estão ajustadas. Ao abrir o Kerno, vê as quantidades novas, com o preço médio ajustado e o patrimônio inalterado.
 4. **Vitória:** a posição continua certa sem que Roberto precise lançar nada nem chamar o suporte.
 
@@ -138,12 +139,12 @@ Roberto tem HGLG11 nas duas carteiras, em CPFs diferentes. O fundo anuncia um de
 - **FR-1.1** O usuário envia o "Extrato Carteira" do Kinvo (xlsx). O Kerno lê o arquivo mesmo com acentos corrompidos no cabeçalho.
 - **FR-1.2** O Kerno mostra uma prévia agrupada por ativo, com quantidade de movimentações, período coberto e posição resultante de cada um.
 - **FR-1.3** O usuário escolhe, ativo a ativo, o que importar.
-- **FR-1.4** O usuário atribui CPF titular e carteira em três níveis, com herança: a sessão inteira (padrão), cada corretora e cada ativo. Na importação limpa, CPF e carteira vêm pré-preenchidos. Ajustes por linha são feitos depois, na tela de lançamentos.
+- **FR-1.4** O usuário atribui CPF titular e carteira em três níveis, com herança: a sessão inteira (padrão), cada corretora e cada ativo. Na importação limpa, CPF e carteira vêm pré-preenchidos. Se a posição na corretora já estiver em outra carteira (FR-2.4), as linhas entram nessa carteira, e a prévia mostra isso. Ajustes de CPF e corretora são feitos depois, na tela de lançamentos; a mudança de carteira segue a FR-6.3.
 - **FR-1.5** O Kerno sugere o ticker de cada produto de renda variável, e o usuário confirma ou corrige. Para produto de renda variável sem ticker reconhecido, o Kerno pede que o usuário informe o ativo ou clique em **ignorar**; produto ignorado não é importado, e o patrimônio deixa de bater com o Kinvo. Produtos de renda fixa (Tesouro, CDB, poupança, fundos, previdência, conta corrente) entram como ativos identificados pelo nome, sem ticker.
 - **FR-1.6** Cada tipo do Kinvo entra numa das cinco macroclasses, com subtipo: Ação (inclusive ETF) → Ações BR; Fundo Imobiliário → FIIs; BDR → Internacional; Tesouro Direto, Renda Fixa Pós-Fixada (inclusive CDB), Fundo, Previdência, Poupança e Conta Corrente → Renda Fixa. Fundo vai para Renda Fixa por decisão consciente deste ciclo. Tipo fora dessa lista vai para o relatório de linhas não importadas (FR-1.13).
 - **FR-1.7** O Kerno deduz a direção de cada movimento da descrição (Aplicação, Resgate, Dividendos, JCP, Rendimentos, Aniversário, Bonificação, Desdobramento, Grupamento) e lê a proporção dos eventos do próprio texto.
 - **FR-1.8** O Kerno normaliza grafias diferentes da mesma instituição (ex.: "Clear Corretora" e "Clear CTVM S/A") e usa a instituição normalizada como corretora do lançamento.
-- **FR-1.9** Proventos e eventos do histórico entram com origem **importado**. A primeira importação de cada CPF define o corte da migração daquele CPF (FR-4.5).
+- **FR-1.9** Proventos e eventos do histórico entram com origem **importado**. A primeira importação de cada CPF que traz proventos e eventos define o corte da migração daquele CPF (FR-4.5).
 - **FR-1.10** Após a confirmação, a carteira aparece consolidada em até 30 segundos para um extrato de até cerca de 2,2 mil linhas (NFR-1).
 - **FR-1.11** O usuário desfaz uma sessão de importação inteira. O Kerno remove todos os lançamentos da sessão — inclusive os que o usuário editou depois, listados num aviso antes da confirmação —, regenera os automáticos afetados, recalcula o corte da migração e reavalia as importações posteriores que deixaram de importar linhas por duplicata com ela. Carteiras e CPFs criados na sessão continuam existindo.
 - **FR-1.12** Depois da importação, o Kerno mostra o patrimônio total consolidado e a diferença por macroclasse, com um aviso de que diferenças em relação ao Kinvo podem vir da cotação do dólar, da data de atualização das cotações ou da renda fixa sem cálculo de juros.
@@ -157,16 +158,16 @@ Roberto tem HGLG11 nas duas carteiras, em CPFs diferentes. O fundo anuncia um de
 - **FR-2.1** O usuário cria, renomeia e exclui carteiras. Cada carteira tem um nome e, opcionalmente, um objetivo.
 - **FR-2.2** Todo lançamento pertence a exatamente uma carteira, a um CPF titular e a uma corretora (instituição de custódia), escolhidos no lançamento manual ou na importação e alteráveis depois pela edição do lançamento.
 - **FR-2.3** Uma carteira pode reunir lançamentos de vários CPFs, e o mesmo ativo pode estar em várias carteiras, com quantidades diferentes.
-- **FR-2.4** Cada combinação carteira + CPF + ativo é uma posição própria, com quantidade, custo total e preço médio. Vendas, proventos, eventos e ganho de capital são calculados nessa combinação; a carteira é a soma das suas combinações, e a soma de todas as carteiras é o patrimônio do usuário.
+- **FR-2.4** Cada combinação carteira + CPF + ativo é uma posição própria, com quantidade, custo total e preço médio. Vendas, proventos, eventos e ganho de capital são calculados nessa combinação; a carteira é a soma das suas combinações, e a soma de todas as carteiras é o patrimônio do usuário. Todos os lançamentos de uma posição na corretora (mesmo CPF, mesma corretora, mesmo ativo) ficam numa única carteira; outro ativo da mesma corretora pode ficar em outra carteira, e uma carteira pode reunir vários CPFs e corretoras.
 - **FR-2.5** O usuário pode cadastrar CPFs de terceiros (cônjuge, filhos) sem aceite do titular do CPF. Ao cadastrar o CPF de outro adulto, declara que administra os investimentos daquela pessoa e tem autorização dela. CPF de menor segue o fluxo de consentimento de menores que já existe.
 - **FR-2.6** As tags continuam existindo apenas como filtro e agrupamento transversal entre carteiras e CPFs; deixam de carregar metas.
 - **FR-2.7** Todo usuário começa com uma carteira padrão ("Minha carteira"), usada como destino pré-preenchido na importação limpa. A carteira padrão não pode ser excluída.
-- **FR-2.8** Uma carteira com lançamentos só pode ser excluída depois que o usuário move ou exclui os lançamentos dela.
+- **FR-2.8** Uma carteira com lançamentos só pode ser excluída depois que o usuário move ou exclui os lançamentos dela. Proventos e eventos automáticos e lançamentos excluídos pelo usuário não impedem a exclusão: passam para a carteira padrão.
 - **FR-2.9** No plano gratuito, o usuário tem uma única carteira e um único CPF. No plano pago, carteiras e CPFs são ilimitados.
 - **FR-2.10** Quando o usuário gratuito escolhe uma segunda carteira ou um segundo CPF — ao criar, ao lançar ou em qualquer nível da atribuição na importação —, o Kerno mostra o convite para o plano pago.
-- **FR-2.11** Se o usuário pago volta para o plano gratuito, todas as carteiras continuam visíveis, e só a carteira padrão pode ser editada, apenas com o CPF do titular da conta. Nas carteiras somente leitura, o usuário ainda pode excluir lançamentos, resolver avisos de duplicata e desfazer importações, mas não pode mover lançamentos para a carteira padrão. Proventos e eventos automáticos continuam sendo aplicados a todas as carteiras.
+- **FR-2.11** Se o usuário pago volta para o plano gratuito, todas as carteiras continuam visíveis, e só a carteira padrão pode ser editada, apenas com o CPF do titular da conta. Nas carteiras somente leitura, o usuário ainda pode excluir lançamentos, resolver avisos de duplicata e desfazer importações, mas não pode mover lançamentos para a carteira padrão. Uma posição na corretora que está numa carteira somente leitura não aceita lançamento novo (compra, provento ou evento manual) até o usuário reassinar ou excluir os lançamentos dela; vendas, manuais ou importadas, continuam sendo aceitas nessa carteira, para registrar o que aconteceu de fato. Na importação, as demais linhas ficam de fora e aparecem no relatório da FR-1.13. Proventos e eventos automáticos continuam sendo aplicados a todas as carteiras.
 - **FR-2.12** O Kerno bloqueia uma venda maior que a posição da combinação carteira + CPF + ativo e mostra quanto o usuário tem do ativo em cada carteira, para que corrija o lançamento. Na importação, uma venda nessa condição vai para o relatório de linhas não importadas (FR-1.13).
-- **FR-2.13** O preço médio fiscal por CPF (somando as carteiras) não é exibido neste ciclo; entra com o IR por CPF, no backlog.
+- **FR-2.13** O preço médio fiscal por CPF (somando as carteiras) não é exibido nas telas de carteira neste ciclo. Os relatórios de IR existentes (ganho de capital mensal, Bens e Direitos) continuam calculados por CPF + ativo, somando carteiras e corretoras.
 - **FR-2.14** O titular de um CPF cadastrado por outra pessoa pode pedir, pelo canal de privacidade do Kerno, a lista dos dados guardados sobre ele ou a exclusão deles; a exclusão expurga os lançamentos daquele CPF em todas as contas.
 - **FR-2.15** O mesmo CPF pode estar cadastrado em mais de uma conta; cada conta mantém os próprios registros, independentes.
 
@@ -181,13 +182,14 @@ Roberto tem HGLG11 nas duas carteiras, em CPFs diferentes. O fundo anuncia um de
 - **FR-3.7** A sugestão de aporte distribui o valor entre vários ativos, levando a carteira o mais perto possível da meta:
   - o desbalanceamento é medido em reais — quanto falta para cada classe e cada ativo atingir a meta, já contando o valor do aporte;
   - a classe mais desbalanceada recebe primeiro; dentro dela, cada ativo recebe até atingir a meta dele, e o que sobra passa ao próximo ativo e depois à próxima classe;
+  - o valor que um ativo não pode receber (bloqueado por nota baixa, mal avaliado ou com cotação em quarentena) vai primeiro aos outros ativos da mesma classe, até o teto de risco de cada um, e só depois à próxima classe; o que não couber em lugar nenhum aparece na sugestão como valor sem destino;
   - em ações, um ativo **mal avaliado** pelo critério Graham existente (preço acima do valor intrínseco, ou valor intrínseco indisponível por LPA ou VPA ≤ 0) não é sugerido; em FIIs, ETFs e renda fixa não há filtro, e vale só a meta.
 
 ### F4 — Proventos
 
 Todo provento é um lançamento ligado a ativo, carteira, CPF e corretora, com origem **manual**, **importado** ou **automático**.
 
-- **FR-4.1** O usuário registra manualmente um provento informando ativo, carteira, CPF, corretora, tipo, data de pagamento e valor. Proventos de renda fixa (poupança, CDB, cupons) só entram assim neste ciclo.
+- **FR-4.1** O usuário registra manualmente um provento informando ativo, CPF, corretora, tipo, data de pagamento e valor; a carteira é a da posição na corretora (FR-2.4) ou, se ela ainda não existir, a escolhida pelo usuário. Proventos de renda fixa (poupança, CDB, cupons) só entram assim neste ciclo.
 - **FR-4.2** Os tipos de provento disponíveis dependem da classe do ativo:
 
   | Macroclasse / subtipo | Tipos de provento |
@@ -203,40 +205,40 @@ Todo provento é um lançamento ligado a ativo, carteira, CPF e corretora, com o
   | Renda Fixa — Previdência | — |
   | Cripto | — |
 
-- **FR-4.3** Uma rotina diária gera os proventos automáticos de ações (inclusive ETFs) e FIIs a partir da agenda de mercado. Tem direito quem tinha posição no fim da data-com. O Kerno lança o provento na data de pagamento, rateado pela quantidade de cada combinação carteira + CPF + ativo.
+- **FR-4.3** Uma rotina diária gera os proventos automáticos de ações (inclusive ETFs) e FIIs a partir da agenda de mercado. Cada anúncio pertence ao ativo (um anúncio da PETR4 vale para todos que a tinham). Tem direito quem tinha posição no fim da data-com. O Kerno lança o provento na data de pagamento, com um lançamento para cada posição na corretora (CPF + corretora) que tinha o ativo, na carteira dela, calculado sobre a quantidade de cada uma.
 - **FR-4.4** Os proventos automáticos entram sem confirmação e aparecem na carteira certa até D+1 útil após o pagamento.
-- **FR-4.5** O corte da migração é por CPF: a data da primeira importação que trouxe o histórico daquele CPF. A rotina gera os proventos com **data de pagamento** a partir do corte; antes dele vale o histórico importado. Se o extrato já trouxe o mesmo provento, a chave de evento (FR-4.9) descarta o automático. O corte prevalece sobre o recálculo: editar um lançamento anterior ao corte não gera automáticos antes dele.
+- **FR-4.5** O corte da migração é por CPF: o primeiro dia útil depois da última data coberta pela primeira importação que trouxe o histórico de proventos e eventos daquele CPF (a planilha da B3, que só traz negociações, não define corte). A prévia da importação mostra o corte calculado. A rotina gera os proventos com **data de pagamento** a partir do corte; antes dele vale o histórico importado. Se o extrato já trouxe o mesmo provento, a chave de evento (FR-4.9) descarta o automático. O corte prevalece sobre o recálculo: editar um lançamento anterior ao corte não gera automáticos antes dele.
 - **FR-4.6** Quando um lançamento do passado é criado, editado ou excluído, o Kerno apaga e recria os proventos automáticos afetados a partir da data alterada e reconsolida a carteira.
 - **FR-4.7** O recálculo substitui um provento importado só quando a agenda de mercado tem o evento correspondente para recriá-lo. Sem evento na agenda (BDRs, FIIs antigos, poupança, renda fixa), o importado é preservado.
 - **FR-4.8** Qualquer lançamento editado pelo usuário — importado ou automático — fica marcado como **editado pelo usuário**, sem perder a indicação de origem. O recálculo nunca altera um lançamento travado e nunca cria um automático para uma chave de evento que já tem um lançamento travado.
-- **FR-4.9** Todo provento e evento corporativo tem uma **chave de evento** estável: ativo + tipo + data-com + carteira + CPF. O Kerno nunca mantém dois lançamentos automáticos ou importados com a mesma chave; duplicata, substituição e recálculo usam essa chave. Para proventos importados, que não trazem data-com, a correspondência usa ativo + tipo + carteira + CPF + data de pagamento.
+- **FR-4.9** Todo provento e evento corporativo automático tem uma **chave de evento** estável: o anúncio que o originou + CPF + corretora (a carteira é a da posição na corretora, FR-2.4). Dois anúncios distintos do mesmo ativo, tipo e data (por exemplo, dois JCP com a mesma data-com) geram lançamentos distintos. Quando a agenda corrige um anúncio (valor ou data), o lançamento continua o mesmo e é ajustado, sem duplicar. O Kerno nunca mantém dois automáticos com a mesma chave; duplicata, substituição e recálculo usam essa chave. Proventos importados ou manuais, que não trazem data-com, correspondem a um anúncio por ativo + tipo + data de pagamento + CPF + corretora. Se houver mais de um candidato, a correspondência é feita um a um, pelo valor mais próximo, e o que sobrar gera automático com aviso de possível duplicata (FR-4.12).
 - **FR-4.10** Todo provento é registrado pelo valor **líquido**, o que efetivamente caiu na conta: JCP e rendimentos de ETF após o IR retido, BDRs após câmbio e impostos no exterior.
 - **FR-4.11** Amortização e restituição de capital devolvem capital: reduzem o preço médio do ativo e não contam como renda recebida (nem no total de renda, nem no push semanal).
 - **FR-4.12** Quando a rotina encontra um evento para o qual já existe um provento manual compatível (mesmo ativo, carteira, CPF e data de pagamento), não gera o automático e avisa o usuário da possível duplicata, para que ele decida.
 - **FR-4.13** Dividendos de BDR ficam fora da rotina automática neste ciclo, porque a agenda não traz o valor líquido em reais: o usuário os lança à mão (FR-4.1).
-- **FR-4.14** A rotina é reconciliadora: quando a agenda corrige ou cancela um provento já lançado (valor, data-com, cancelamento), o Kerno ajusta ou remove os automáticos não travados e avisa o usuário. Entre fontes, a CVM prevalece sobre a Brapi; divergência entre elas gera alerta ao time.
+- **FR-4.14** A rotina é reconciliadora: quando a agenda corrige ou cancela um provento já lançado (valor, data-com, cancelamento), o Kerno ajusta ou remove os automáticos não travados e avisa o usuário. A CVM é a fonte-alvo da agenda; a Brapi segue como fonte secundária de proventos até um spike validar uma fonte CVM estruturada (proporção, custo atribuído, grupamento), e só então sai da agenda. Falha de uma fonte gera alerta ao time e nunca cancela um anúncio.
 
 ### F5 — Eventos corporativos
 
 - **FR-5.1** Todo dia útil, de madrugada, o Kerno consulta a agenda de mercado e identifica desdobramentos, bonificações e grupamentos dos ativos que algum usuário possui.
-- **FR-5.2** Para cada evento, o Kerno calcula a nova quantidade sobre o total de cada **CPF + corretora** que tinha o ativo no fim da data-com (somando as carteiras), como a corretora faz, e distribui o resultado entre as carteiras na proporção que cada uma tinha. A unidade que sobra do arredondamento vai para a carteira com a maior parte fracionária. Depois reconsolida cada carteira afetada.
+- **FR-5.2** Para cada evento, o Kerno gera um lançamento para cada **carteira + CPF + corretora** que tinha o ativo no fim da data-com e calcula a nova quantidade sobre a posição desse CPF na corretora; uma carteira com o ativo em dois CPFs recebe dois lançamentos. Como o mesmo CPF + corretora + ativo fica numa única carteira (FR-2.4), o cálculo é o mesmo da corretora. Depois reconsolida cada carteira afetada.
 - **FR-5.3** Desdobramento e grupamento não alteram o custo total da posição: o preço médio é ajustado na proporção inversa da quantidade.
 - **FR-5.4** Bonificação soma ao custo total o custo atribuído informado pela empresa, e o preço médio é recalculado.
-- **FR-5.5** A fração que não forma uma ação inteira no total do CPF + corretora não entra na quantidade; quando a empresa leiloa as frações, o usuário lança à mão o valor recebido.
-- **FR-5.6** O usuário registra manualmente um evento corporativo informando ativo, tipo, data-com, proporção, CPF e corretora; o evento vale para todas as carteiras daquele CPF + corretora que tinham o ativo na data-com. Eventos do histórico do Kinvo entram com origem **importado**.
-- **FR-5.7** Eventos seguem as mesmas regras dos proventos: corte da migração por CPF (FR-4.5) — como eventos não têm data de pagamento, a rotina aplica os eventos com data-com a partir do corte —, recálculo, preservação do importado, chave de evento, trava de edição, aviso de duplicata e reconciliação com a agenda (FR-4.6 a FR-4.9, FR-4.12 e FR-4.14). Um evento que já veio no histórico importado nunca é reaplicado pela rotina.
+- **FR-5.5** A fração que não forma uma ação inteira na posição do CPF + corretora não entra na quantidade, e o custo proporcional dela sai do custo da posição e fica como fração pendente de leilão. Quando a empresa leiloa as frações, o usuário lança à mão o valor recebido, que é tratado como venda da fração contra esse custo.
+- **FR-5.6** O usuário registra manualmente um evento corporativo informando ativo, tipo, data-com, proporção, CPF e corretora; o evento entra na carteira da posição na corretora (FR-2.4) ou, se ela ainda não existir, na escolhida pelo usuário. Eventos do histórico do Kinvo entram com origem **importado**, na carteira atribuída pela FR-1.4.
+- **FR-5.7** Eventos seguem as mesmas regras dos proventos: corte da migração por CPF (FR-4.5) — como eventos não têm data de pagamento, a rotina aplica os eventos com data-com a partir de 5 dias úteis antes do corte, para não perder um evento creditado depois do fim do extrato —, recálculo, preservação do importado, chave de evento, trava de edição, aviso de duplicata e reconciliação com a agenda (FR-4.6 a FR-4.9, FR-4.12 e FR-4.14). Um evento que já veio no histórico importado nunca é reaplicado pela rotina: ele corresponde ao anúncio do mesmo ativo, tipo e proporção, na mesma carteira + CPF + corretora, quando a data do extrato cai entre a data-com e 5 dias úteis depois. Um evento importado sem anúncio correspondente impede o automático equivalente na mesma carteira + CPF + corretora e gera um aviso.
 - **FR-5.8** Após ajustar as posições, o Kerno envia o push de evento corporativo (FR-8.4).
 
 ### F6 — Tela de lançamentos
 
 - **FR-6.1** Uma tela lista todos os lançamentos do usuário: compras, vendas, proventos e eventos corporativos.
 - **FR-6.2** O usuário filtra por período, carteira, CPF, corretora, ativo, classe, tipo de movimento, origem (manual, importado, automático) e marca **editado pelo usuário**, combinando filtros.
-- **FR-6.3** O usuário edita qualquer campo de um lançamento, inclusive carteira, CPF e corretora, e exclui lançamentos.
+- **FR-6.3** O usuário edita qualquer campo de um lançamento, inclusive carteira, CPF e corretora, e exclui lançamentos. Mudar a carteira move juntos todos os lançamentos daquele CPF + corretora + ativo, inclusive proventos e eventos (FR-2.4).
 - **FR-6.4** Editar ou excluir um lançamento dispara o recálculo dos proventos e eventos automáticos afetados e a reconsolidação das carteiras (FR-4.6).
 - **FR-6.5** Cada lançamento mostra a sua origem e, quando for o caso, a marca **editado pelo usuário** (FR-4.8).
 - **FR-6.6** Os avisos de possível duplicata (FR-1.14, FR-4.12) e as pendências de renda fixa (FR-1.15) ficam acessíveis a partir desta tela.
 - **FR-6.7** Antes de excluir, o Kerno pede confirmação e informa o que será recalculado.
-- **FR-6.8** O usuário seleciona vários lançamentos para excluí-los de uma vez ou para mudá-los de carteira, com um único recálculo ao final.
+- **FR-6.8** O usuário seleciona vários lançamentos para excluí-los de uma vez ou para mudá-los de carteira (pela regra da FR-6.3), com um único recálculo ao final.
 
 ### F7 — Visão de todas as carteiras
 
