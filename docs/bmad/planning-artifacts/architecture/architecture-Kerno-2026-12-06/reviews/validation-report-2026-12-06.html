@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validação da spine — Kerno: Gestão Operacional de Carteiras</title>
+<style>
+  :root{
+    --bg:#0e1113; --panel:#161a1d; --line:#262c31; --ink:#e6e9eb; --mute:#8d979e;
+    --crit:#ff5d5d; --high:#ffad42; --med:#e7d36a; --low:#7fb7ff; --ok:#5fd39a; --acc:#4fd1c5;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f7f8; --panel:#ffffff; --line:#dfe3e6; --ink:#15191c; --mute:#5d676e;
+      --crit:#c62828; --high:#b85c00; --med:#8a7400; --low:#1f5fbf; --ok:#1d8a55; --acc:#0f7f76; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+  main{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+  header .kicker{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+  h1{font-size:28px;line-height:1.2;margin:10px 0 6px}
+  .meta{color:var(--mute);font:13px var(--mono)}
+  .verdict{margin:28px 0;padding:20px 22px;border-left:4px solid var(--high);background:var(--panel);border-radius:6px}
+  .verdict b.tag{font:700 12px var(--mono);color:var(--high);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:6px}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0 8px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+  .stat .n{font:700 26px/1 var(--mono)}
+  .stat .l{color:var(--mute);font-size:12px;margin-top:6px}
+  .c{color:var(--crit)} .h{color:var(--high)} .m{color:var(--med)} .lo{color:var(--low)} .ok{color:var(--ok)}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border-radius:6px;overflow:hidden}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font:600 12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+  td.num{font-family:var(--mono);text-align:center}
+  .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
+  .bar span{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:12px 0}
+  .card.crit{border-left:4px solid var(--crit)}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card .ads{font:12px var(--mono);color:var(--mute)}
+  .pill{display:inline-block;font:600 11px var(--mono);padding:2px 8px;border-radius:99px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
+  .pill.auto{color:var(--ok)} .pill.disc{color:var(--high)}
+  .fix{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+  .fix b{color:var(--acc)}
+  .src{font:12px var(--mono);color:var(--mute);margin-top:6px}
+  code{font:13px var(--mono);background:rgba(127,127,127,.14);padding:1px 5px;border-radius:3px}
+  ul.tail li{margin:6px 0}
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:12px 14px 12px 50px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:8px 0}
+  .steps li::before{content:counter(s);position:absolute;left:14px;top:11px;font:700 18px var(--mono);color:var(--acc)}
+  .strengths li{margin:4px 0}
+  footer{margin-top:50px;color:var(--mute);font-size:12px;font-family:var(--mono)}
+  @media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">bmad-architecture · validate</div>
+  <h1>Kerno — Gestão Operacional de Carteiras</h1>
+  <div class="meta">ARCHITECTURE-SPINE.md · AD-9..AD-24 · altitude feature · brownfield · status: final · validado em 2026-12-06 · spine não alterada</div>
+</header>
+
+<section class="verdict">
+  <b class="tag">Veredito: núcleo sólido, ainda não pronta para épicos</b>
+  Livro único, caminho único de mutação, pendência durável e dono por origem estão certos e devem ficar como estão. Faltam três coisas: a <strong>identidade dos fatos</strong> (anúncio, evento importado, titular, corretora, ativo), a <strong>serialização por usuário</strong> entre os escritores do livro e um plano verificável de <strong>migração <code>trades</code> → livro</strong>. Além disso, duas versões fixadas na Stack quebram o build.
+</section>
+
+<div class="grid">
+  <div class="stat"><div class="n ok">0</div><div class="l">lint determinístico</div></div>
+  <div class="stat"><div class="n c">9</div><div class="l">críticos (brutos) → 6 temas</div></div>
+  <div class="stat"><div class="n h">28</div><div class="l">altos (brutos) → 8 temas</div></div>
+  <div class="stat"><div class="n m">37</div><div class="l">médios</div></div>
+  <div class="stat"><div class="n lo">15</div><div class="l">baixos</div></div>
+</div>
+
+<h2>Revisores</h2>
+<table>
+  <tr><th>Lente</th><th>Crít.</th><th>Alto</th><th>Médio</th><th>Baixo</th><th>Distribuição</th><th>Relatório</th></tr>
+  <tr><td>Rubric walker</td><td class="num c">1</td><td class="num h">7</td><td class="num m">11</td><td class="num lo">6</td>
+    <td><div class="bar"><span style="width:4%;background:var(--crit)"></span><span style="width:28%;background:var(--high)"></span><span style="width:44%;background:var(--med)"></span><span style="width:24%;background:var(--low)"></span></div></td><td><code>validate-rubric.md</code></td></tr>
+  <tr><td>Atualidade técnica <span class="meta">(obrigatório)</span></td><td class="num c">1</td><td class="num h">2</td><td class="num m">6</td><td class="num lo">4</td>
+    <td><div class="bar"><span style="width:8%;background:var(--crit)"></span><span style="width:15%;background:var(--high)"></span><span style="width:46%;background:var(--med)"></span><span style="width:31%;background:var(--low)"></span></div></td><td><code>validate-tech-currency.md</code></td></tr>
+  <tr><td>Adversarial <span class="meta">(obrigatório)</span></td><td class="num c">4</td><td class="num h">10</td><td class="num m">10</td><td class="num lo">1</td>
+    <td><div class="bar"><span style="width:16%;background:var(--crit)"></span><span style="width:40%;background:var(--high)"></span><span style="width:40%;background:var(--med)"></span><span style="width:4%;background:var(--low)"></span></div></td><td><code>validate-adversarial.md</code></td></tr>
+  <tr><td>Integridade de dados + LGPD</td><td class="num c">3</td><td class="num h">9</td><td class="num m">10</td><td class="num lo">4</td>
+    <td><div class="bar"><span style="width:12%;background:var(--crit)"></span><span style="width:35%;background:var(--high)"></span><span style="width:38%;background:var(--med)"></span><span style="width:15%;background:var(--low)"></span></div></td><td><code>validate-data-integrity-lgpd.md</code></td></tr>
+</table>
+
+<h2>Críticos <span class="meta">6 temas</span></h2>
+
+<div class="card crit">
+  <h3>C1 · A chave de evento não identifica o anúncio <span class="pill disc">discutir</span></h3>
+  <div class="ads">AD-14 · AD-17 · AD-18 · exige emenda da FR-4.9 do PRD</div>
+  <p>Os índices únicos de <code>event_key</code>/<code>payment_key</code> fundem ou rejeitam proventos distintos com mesmo ativo, tipo e data (dois JCP na mesma data-com, JCP em parcelas). <code>dividend_announcements</code> já inclui <code>rate</code> na unicidade (changelog 32), e corrigir a taxa ou a data-com deixa o AUTOMÁTICO órfão. O livro guarda <code>ex_date</code>, mas a chave usa data-com.</p>
+  <div class="fix"><b>Fecha com:</b> ID de origem imutável do anúncio na chave, multiplicidade explícita e uma data canônica única.</div>
+  <div class="src">adversarial 1, 15, 17 · rubric 1, 2 · dados 7</div>
+</div>
+
+<div class="card crit">
+  <h3>C2 · Evento corporativo importado do Kinvo é aplicado duas vezes <span class="pill disc">discutir</span></h3>
+  <div class="ads">AD-14 · AD-18</div>
+  <p>O extrato Kinvo não traz data-com, então o desdobramento importado não casa com a agenda e a rotina o aplica de novo: <strong>100 → 1.600 ações</strong> num 1:4. O corte da migração também não tem semântica nem fonte definidas.</p>
+  <div class="fix"><b>Fecha com:</b> regra de reconciliação evento importado × agenda (janela e chave sem data-com) e semântica do corte por fonte.</div>
+  <div class="src">adversarial 2, 9 · rubric 12</div>
+</div>
+
+<div class="card crit">
+  <h3>C3 · A projeção só guarda a posição atual <span class="pill disc">discutir</span></h3>
+  <div class="ads">AD-10 · AD-17 · AD-19</div>
+  <p>O fan-out busca "quem tinha posição na data-com" em <code>wallet_positions</code>, que só guarda a posição atual. Quem vendeu depois da data-com <strong>perde o provento sem aviso</strong>. O replay mínimo por (usuário, ativo) também não recalcula a cota/TWR diária por carteira.</p>
+  <div class="fix"><b>Fecha com:</b> decidir a granularidade de <code>wallet_positions</code> (série diária ou consulta ao livro na data) e a unidade de replay da cota.</div>
+  <div class="src">adversarial 3, 12 · rubric 8 · dados 21</div>
+</div>
+
+<div class="card crit">
+  <h3>C4 · Expurgo LGPD × replay: o tombstone é lido sem trava <span class="pill auto">autofix</span></h3>
+  <div class="ads">AD-21 · AD-10 · AD-11 · AD-18</div>
+  <p>O motor lê o tombstone num snapshot REPEATABLE READ anterior ao expurgo, e a confirmação REST da importação nem checa. Um replay ou uma confirmação em voo <strong>grava de volta dados de um CPF expurgado</strong>, o que viola a LGPD.</p>
+  <div class="fix"><b>Fecha com:</b> expurgo, motor, fan-out e confirmação travando a mesma linha <code>user_ledger_state</code> (<code>FOR UPDATE</code>), e o caso coberto no <code>AccountDeletionIT</code>.</div>
+  <div class="src">adversarial 4 · dados 3</div>
+</div>
+
+<div class="card crit">
+  <h3>C5 · Migração <code>trades</code> → livro sem identidade, paridade nem rollback <span class="pill disc">discutir</span></h3>
+  <div class="ads">AD-9 · AD-24</div>
+  <ul>
+    <li><code>trades.user_id</code> e <code>family_profiles.master_user_id</code> guardam <code>google_sub</code>, não <code>users.id</code>.</li>
+    <li>O titular precisa de <code>family_profiles</code>, mas <code>cpf_digits</code> é NOT NULL e <code>users</code> não tem CPF.</li>
+    <li><code>trades</code> não tem origem nem custos.</li>
+    <li>O rollout troca a leitura antes da migração e do primeiro replay, deixando uma janela com <strong>carteira vazia e IR zerado</strong>.</li>
+    <li>Não há verificação de paridade de PM/IR, flag por usuário, backup nem rollback.</li>
+    <li>O mapa de consumidores deixa de fora <code>CustodyTickerRepositoryImpl</code> (universo do <code>MarketDataScheduler</code>), <code>manual_trade_audits</code>, <code>b3_import_status</code> e as metas.</li>
+  </ul>
+  <div class="src">dados 1, 2 · adversarial 8, 25 · rubric 5, 7, 15</div>
+</div>
+
+<div class="card crit">
+  <h3>C6 · Versões do Firebase quebram o build <span class="pill auto">autofix</span></h3>
+  <div class="ads">Stack · AD-20</div>
+  <p><code>firebase_messaging</code> 17.1.0 e <code>firebase_auth</code> 7.1.0 exigem Dart 3.12, e Flutter 3.41.1 usa Dart 3.11, então o <code>flutter pub get</code> falha.</p>
+  <div class="fix"><b>Fecha com:</b> <code>firebase_messaging 17.0.1</code>, <code>firebase_core &gt;=5.1.0 &lt;5.2.0</code>, <code>firebase_auth 7.0.1</code>.</div>
+  <div class="src">tech 1 · rubric 22</div>
+</div>
+
+<h2>Altos <span class="meta">8 temas</span></h2>
+<table>
+  <tr><th>#</th><th>Tema</th><th>ADs</th><th>Disposição</th></tr>
+  <tr><td class="num h">A1</td><td><strong>Replay desfaz edição/exclusão de AUTOMÁTICO.</strong> A exclusão é recriada, a edição muda a chave e gera duplicata, e o upsert <code>ON DUPLICATE KEY UPDATE</code> passa por cima de <code>user_edited</code>. Fecha com chave de origem imutável, lápide travada e upsert condicional.</td><td class="meta">AD-11, AD-14</td><td><span class="pill auto">autofix</span></td></tr>
+  <tr><td class="num h">A2</td><td><strong>Sem serialização por usuário.</strong> Escrita de AUTOMÁTICO incrementa <code>ledger_version</code> e o replay entra em laço. A pendência em linha única perde o D rebaixado. Os escritores concorrentes (Kinvo, B3, Open Finance, edição) duplicam linhas. Num rebalanceamento, dois replays intercalam escritas. O lock de importação é por sessão, não por usuário. A dedupe por <code>eventId</code> engole os retries. Falta dono para cada coluna de <code>user_ledger_state</code>.</td><td class="meta">AD-9, 11, 12, 13</td><td><span class="pill auto">autofix</span></td></tr>
+  <tr><td class="num h">A3</td><td><strong>Precisão e IR.</strong> O PM por carteira é regressão fiscal, porque a Receita exige PM por CPF. O replay a partir de D com PM gravado em 4 casas diverge do replay completo. 4 casas não bastam para valor de provento por ação, proporções de evento e cota. A fração de evento não baixa o custo. A escala de <code>BigDecimal</code> diverge na dedupe.</td><td class="meta">AD-9, 14, 15</td><td><span class="pill disc">discutir</span></td></tr>
+  <tr><td class="num h">A4</td><td><strong>Fontes externas.</strong> A B3 proíbe a coleta automatizada do COTAHIST (AD-19). O plano gratuito da Brapi não traz proventos, a cobertura de desdobramento e grupamento não foi confirmada, e o adapter usa a rota v1.</td><td class="meta">AD-17, AD-19</td><td><span class="pill disc">discutir</span></td></tr>
+  <tr><td class="num h">A5</td><td><strong>Teto por nota do pai AD-2 × nota padrão 10.</strong> Carteiras pequenas não conseguem atingir a meta igualitária da FR-3.6. A emenda do pai AD-2 também não foi commitada e deixou restos.</td><td class="meta">AD-16, pai AD-2</td><td><span class="pill disc">discutir</span></td></tr>
+  <tr><td class="num h">A6</td><td><strong>Desfazer importação</strong> como comando do motor viola o dono por origem. Falta definir desfazer e <code>confirmed_at</code> na sessão B3 assíncrona.</td><td class="meta">AD-11, AD-18</td><td><span class="pill auto">autofix</span></td></tr>
+  <tr><td class="num h">A7</td><td><strong>Push semanal</strong> sem janela notificaria todo o histórico importado. Falta definir a granularidade da chave de push de evento.</td><td class="meta">AD-20</td><td><span class="pill auto">autofix</span></td></tr>
+  <tr><td class="num h">A8</td><td><strong>Identidade de corretora e de ativo sem dono.</strong> A base CPF+corretora diverge entre importadores, e ativo sem ticker (RF) não tem unidade de replay.</td><td class="meta">AD-9, 14, 18</td><td><span class="pill auto">autofix</span></td></tr>
+</table>
+
+<h2>Médios e baixos <span class="meta">52 achados — detalhe nos relatórios</span></h2>
+<ul class="tail">
+  <li><strong>LGPD:</strong> lista de expurgo incompleta (Cerrado re-chaveado, tabela de dedupe, DLQ); <code>import_session_rows</code> sem retenção; retenção do Kafka maior que o TTL de 30 dias do tombstone; o mesmo token FCM em duas contas; alertas por WhatsApp e métricas com N pequeno podem expor dados.</li>
+  <li><strong>Segurança:</strong> autorização por objeto (IDOR) não fixada; o upload xlsx precisa de proteção contra XXE, limites e parse em streaming.</li>
+  <li><strong>Operação:</strong> fixar o broker Kafka em 4.4.0; <code>helm/kafka</code> não tem PVC; o E2E com Testcontainers MySQL + Kafka não existe no CI; a imagem MySQL de teste (8.0.28) difere da produção (8.0.46); o restore no HeatWave cai em 8.4; o <code>mysql-connector-j</code> 8.2.0 sobrescreve o do Boot; o ShedLock desalinhado deveria ser pré-condição; falta observabilidade e correlação técnica.</li>
+  <li><strong>Brownfield:</strong> <code>ApiErrorResponse</code> não existe (o código usa <code>ProblemDetail</code>); <code>ListManualTradeUseCase</code> e <code>users.last_active_at</code> estão errados ou ausentes.</li>
+  <li><strong>Deferred:</strong> "esquema físico fica com as histórias" e "TWR por CPF/tag" permitem divergência; as divergências AD-3/4/6 × UX estão sem dono.</li>
+  <li><strong>Outros:</strong> duas tabelas de preço sem dono de leitura; "pagamentos do dia" sem cursor durável (SM-3); datas de negócio por fonte; moeda de ativos internacionais; varredor sem limite de tentativas.</li>
+</ul>
+
+<h2>Pontos fortes — preservar</h2>
+<ul class="strengths">
+  <li>Livro único com projeção reconstruída por replay determinístico.</li>
+  <li>Banco como verdade, com a pendência gravada antes de publicar no Kafka.</li>
+  <li>Dono por origem (AD-11) e caminho único de mutação (AD-10).</li>
+  <li>Partição por usuário.</li>
+  <li>Envelope operacional explicitado: sem staging, E2E local e <code>TeamAlertPort</code> sobre WhatsApp.</li>
+  <li>Stack em grande parte conferida contra o projeto.</li>
+</ul>
+
+<h2>Próximo passo sugerido</h2>
+<ol class="steps">
+  <li><strong>Update — autofix:</strong> C4, C6, A1, A2, A6, A7, A8. Mantém os IDs AD-9..AD-24 e não pede decisão de produto.</li>
+  <li><strong>Update — decisões suas, uma por vez:</strong> C1 (identidade do anúncio), C2 (reconciliação Kinvo), C3 (granularidade da projeção), C5 (plano de migração), A3 (IR por CPF e escalas), A4 (fontes COTAHIST e Brapi), A5 (teto do pai).</li>
+  <li><strong>Upstream:</strong> emendar a FR-4.9 do PRD e commitar a emenda do pai AD-2. Depois, reexecutar o gate.</li>
+</ol>
+
+<footer>reviews/validation-report-2026-12-06.html · markdown em validation-report-2026-12-06.md · gerado pelo bmad-architecture (validate)</footer>
+</main>
+</body>
+</html>

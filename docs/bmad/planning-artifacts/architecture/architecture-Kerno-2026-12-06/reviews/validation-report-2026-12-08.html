@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validação Spine Kerno</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e3e1da;--crit:#b4232c;--high:#c26a00;--med:#8a7a00;--low:#5b6b7a;--ok:#2f7d4f;--chip:#efede6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141412;--card:#1d1d1a;--ink:#eceae3;--mute:#9b9a93;--line:#33322d;--crit:#f0646b;--high:#f0a24a;--med:#d8c64a;--low:#93a6b8;--ok:#6cc391;--chip:#2a2925}}
+:root[data-theme="dark"]{--bg:#141412;--card:#1d1d1a;--ink:#eceae3;--mute:#9b9a93;--line:#33322d;--crit:#f0646b;--high:#f0a24a;--med:#d8c64a;--low:#93a6b8;--ok:#6cc391;--chip:#2a2925}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:24px 0 8px}
+.meta{color:var(--mute);font-size:13px}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--high);border-radius:10px;padding:16px 18px;margin:20px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:26px}.kpi span{font-size:12px;color:var(--mute)}
+.c{color:var(--crit)}.h{color:var(--high)}.m{color:var(--med)}.l{color:var(--low)}.g{color:var(--ok)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.f{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+.f.crit{border-left:5px solid var(--crit)}.f.high{border-left:5px solid var(--high)}
+.f .t{font-weight:600}.f .src{font-size:12px;color:var(--mute);margin-left:6px}
+.f p{margin:6px 0 0}.f .fix{color:var(--mute)}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px}
+.chip.v{color:var(--ok)}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);padding:1px 4px;border-radius:4px}
+ul{padding-left:20px}
+</style>
+</head>
+<body><main>
+<h1>Validação da spine — Kerno: Gestão Operacional de Carteiras</h1>
+<div class="meta"><code>architecture-Kerno-2026-12-06/ARCHITECTURE-SPINE.md</code> · status final (2026-12-07) · validado em 2026-12-08 · spine não alterada</div>
+
+<div class="verdict"><strong>Veredito: não pronta para fatiar épicos — aprovável após um Update focado.</strong>
+O paradigma (livro único + replay determinístico, dono por origem, pendência durável, trava por usuário) se sustenta e os críticos de 2026-12-06 foram fechados. Resta <span class="c">1 crítico</span> e um conjunto de altos nas bordas: expurgo de CPF fora do protocolo, identidade por ticker, ativos sem cotação, push nativo sem ambiente e integrações externas. Nada exige redesenho.</div>
+
+<div class="kpis">
+<div class="kpi"><b class="g">0</b><span>achados do lint</span></div>
+<div class="kpi"><b class="c">1</b><span>crítico</span></div>
+<div class="kpi"><b class="h">19</b><span>altos únicos (24 brutos)</span></div>
+<div class="kpi"><b class="m">40</b><span>médios brutos</span></div>
+<div class="kpi"><b class="l">24</b><span>baixos brutos</span></div>
+</div>
+
+<h2>Revisores</h2>
+<div class="tablewrap"><table>
+<tr><th>Lente</th><th>Crítico</th><th>Alto</th><th>Médio</th><th>Baixo</th><th>Arquivo</th></tr>
+<tr><td>Rubric walker</td><td class="n">0</td><td class="n">6</td><td class="n">10</td><td class="n">6</td><td><code>validate-2026-12-08-rubric.md</code></td></tr>
+<tr><td>Atualidade técnica</td><td class="n">0</td><td class="n">3</td><td class="n">8</td><td class="n">5</td><td><code>validate-2026-12-08-tech-currency.md</code></td></tr>
+<tr><td>Adversarial</td><td class="n">1</td><td class="n">9</td><td class="n">8</td><td class="n">4</td><td><code>validate-2026-12-08-adversarial.md</code></td></tr>
+<tr><td>Integridade + LGPD</td><td class="n">0</td><td class="n">6</td><td class="n">14</td><td class="n">9</td><td><code>validate-2026-12-08-data-integrity-lgpd.md</code></td></tr>
+</table></div>
+<p class="meta">Achados presentes em mais de uma lente foram fundidos. <span class="chip v">conferido</span> = verificado no código ou manifesto.</p>
+
+<h2>Crítico</h2>
+<div class="f crit"><span class="t">K-1 · Linha de evento com dois donos</span><span class="src">ADV-1 · ADV-7 · ADV-11</span><span class="chip v">conferido</span>
+<p>AD-14 diz que o delta por carteira é “calculado pelo motor” e manda o <code>api</code> gravar o rateio do evento manual; AD-11 proíbe o motor de escrever <code>MANUAL</code>/<code>IMPORTADO</code>. Após compra retroativa o rateio fica obsoleto ou “replay do zero = replay de D” quebra; fiscal e gerencial divergem.</p>
+<p class="fix">Correção: separar o fato (evento por CPF + corretora, dono <code>api</code>/agenda) da aplicação por carteira (projeção do motor).</p></div>
+
+<h2>Altos</h2>
+<h3>Expurgo e LGPD</h3>
+<div class="f high"><span class="t">A-1 · Desvincular CPF e backfill fora do protocolo AD-21/AD-25</span><span class="src">RB-2 · ADV-8 · DI-4</span><span class="chip v">conferido</span><p><code>UnlinkFamilyProfileUseCase.java:33</code> e <code>purgeInactiveFamilyProfiles</code> chamam <code>purgeProfileData</code> sem trava, versão ou pendência → posição fantasma e cota somando CPF removido.</p><p class="fix">Todo caminho de expurgo passa pelo protocolo de 7 passos; tombstone sem ambiguidade CPF × profile_id.</p></div>
+<div class="f high"><span class="t">A-2 · <code>push_dispatch_items</code> e <code>ledger_notices</code> sem <code>profile_id</code></span><span class="src">DI-5</span><p>Sobrevivem ao expurgo por CPF e seguem visíveis pelo deep link.</p></div>
+<div class="f high"><span class="t">A-3 · <code>AccountDeletionIT</code> não prova a AD-21</span><span class="src">DI-6</span><p>H2 sem Liquibase; órfãos buscados só por <code>user_id</code>/<code>master_user_id</code>; tabelas sem entidade e colunas <code>owner_user_id</code>/<code>profile_id</code> escapam.</p></div>
+<div class="f high"><span class="t">A-4 · Remover <code>master_user_id</code> vira <code>UNIQUE(cpf_digits)</code> global</span><span class="src">DI-1</span><span class="chip v">conferido</span><p><code>uq_family_profiles_master_cpf</code> (changelog 29). Quebra FR-2.15 e revela CPF de outra conta. Derrubar antes da coluna e recriar com <code>owner_user_id</code>.</p></div>
+
+<h3>Livro, replay e cota</h3>
+<div class="f high"><span class="t">A-5 · Pendências <code>COTACAO</code> apagadas sem processar</span><span class="src">ADV-2 · DI</span><p>Sem <code>ledger_version</code>, “apaga version ≤ lida” leva as que chegaram durante o cálculo. Apagar por PK + <code>from_date</code> lidos.</p></div>
+<div class="f high"><span class="t">A-6 · Ativos sem cotação sem regra de valorização (RF sem AD)</span><span class="src">RB-4 · DI-3</span><p>Compra de CDB entra como fluxo sobre patrimônio zero; TWR distorcida para sempre.</p></div>
+<div class="f high"><span class="t">A-7 · Identidade por ticker em vez de <code>asset_id</code></span><span class="src">ADV-5 · RB · DI</span><p>Troca de ticker gera provento em dobro, push duplicado e perda de histórico. Resolver ticker → asset_id na borda com aliases com vigência.</p></div>
+<div class="f high"><span class="t">A-8 · Chave natural de <code>dividend_announcements</code></span><span class="src">DI-2</span><p>Funde parcelas com mesma data-com e taxa; <code>BigDecimal.equals</code> sensível à escala duplica anúncios entre fontes.</p></div>
+<div class="f high"><span class="t">A-9 · Dedup B3 descarta execuções idênticas legítimas</span><span class="src">ADV-3</span></div>
+<div class="f high"><span class="t">A-10 · FR-4.7 + reimportação Kinvo contam renda em dobro</span><span class="src">ADV-4</span></div>
+<div class="f high"><span class="t">A-11 · TWR salta no evento corporativo</span><span class="src">ADV-9</span><p>Data efetiva no intervalo não alinhada ao ajuste da cotação bruta.</p></div>
+<div class="f high"><span class="t">A-12 · Dry-run gerencial no <code>api</code> sem contrato de leitura</span><span class="src">ADV-6</span></div>
+
+<h3>Mensageria e entrega</h3>
+<div class="f high"><span class="t">A-13 · <code>market-events</code> sem pendência durável; DLQs sem dono</span><span class="src">RB-3</span><p>Contradiz “banco é verdade”; provento pode nunca aparecer (SM-3, NFR-5).</p></div>
+<div class="f high"><span class="t">A-14 · Enxurrada de push para eventos históricos</span><span class="src">ADV-10</span></div>
+<div class="f high"><span class="t">A-15 · Snapshot IA/alertas “por carteira” e “somando carteiras”</span><span class="src">RB-5</span><p>Contradição no mapa da AD-9.</p></div>
+
+<h3>Ambiente, rollout e integrações</h3>
+<div class="f high"><span class="t">A-16 · Push nativo (F8) sem ambiente móvel</span><span class="src">RB-6 · RB-7 · TC-1 · TC-4 · TC-5</span><p>CI só web; sem config Firebase nativa/APNs; Firebase Apple SDK 13 exige SPM + Xcode 26.2 (app é CocoaPods); tokens → FID; upgrade Firebase em Deferred mas é pré-requisito.</p></div>
+<div class="f high"><span class="t">A-17 · “Release única” vs deploy contínuo na main</span><span class="src">RB-1</span><span class="chip v">conferido</span><p><code>deploy.yml</code> publica a cada push na <code>main</code>. Decidir branch de integração ou flag.</p></div>
+<div class="f high"><span class="t">A-18 · WhatsApp Graph API v21 expira em 21/01/2027</span><span class="src">TC-2</span><span class="chip v">conferido</span><p>Único caminho do <code>TeamAlertPort</code>; texto livre rejeitado fora da janela de 24h. Migrar para v25/v26 com template.</p></div>
+<div class="f high"><span class="t">A-19 · Spike CVM sem fonte estruturada nem critério de saída</span><span class="src">TC-3</span><p>dados.cvm.gov.br não tem dataset estruturado de proventos por ação nem de desdobramentos.</p></div>
+
+<h2>Médios e baixos</h2>
+<p>64 achados nos arquivos individuais. Destaques: <code>ApiErrorResponse</code> inexistente (código usa <code>ProblemDetail</code>); <code>stock_price</code> × <code>market_price_daily</code> sem dono; FR-7.3 adiada sem emenda do PRD; Cerrado apontado para tabelas inexistentes; amortização &gt; custo; arredondamento do JCP; <code>toDouble()</code> no Dart; exclusão de carteira; retenção de importações e DLQ; Kafka sem PVC; CI sem Testcontainers MySQL+Kafka; MySQL de teste 8.0.28; termos B3/Brapi.</p>
+
+<h2>Próximo passo</h2>
+<p>Update da spine com IDs estáveis: emendar AD-11, AD-14, AD-17, AD-19, AD-20, AD-21 e AD-24; criar ADs para valorização de ativos sem cotação, identidade de ativo e entrega móvel; depois recheck do gate.</p>
+</main></body></html>
