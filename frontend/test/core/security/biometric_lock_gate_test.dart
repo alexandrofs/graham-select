@@ -30,7 +30,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -61,7 +62,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async {
         authCalls++;
@@ -101,7 +103,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => false);
 
@@ -129,7 +132,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -156,7 +160,8 @@ void main() {
       verify(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).called(1);
 
@@ -165,7 +170,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) => reauthCompleter.future);
 
@@ -218,7 +224,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -293,7 +300,8 @@ void main() {
       when(
         mockLocalAuth.authenticate(
           localizedReason: anyNamed('localizedReason'),
-          options: anyNamed('options'),
+          biometricOnly: anyNamed('biometricOnly'),
+          persistAcrossBackgrounding: anyNamed('persistAcrossBackgrounding'),
         ),
       ).thenAnswer((_) async => true);
 
