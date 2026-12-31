@@ -40,9 +40,9 @@ class AuthRepository implements TokenProvider {
     FirebaseAuth? firebaseAuth,
     GoogleSignIn? googleSignIn,
     FlutterSecureStorage? storage,
-    EncryptedPortfolioCache? portfolioCache,
-    BiometricAuthService? biometricAuthService,
-    Future<void> Function()? onClearCache,
+    this._portfolioCache,
+    this._biometricAuthService,
+    this._onClearCache,
   })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
         _googleSignIn = googleSignIn ?? GoogleSignIn(
           clientId: const String.fromEnvironment('GOOGLE_CLIENT_ID', defaultValue: '').isEmpty 
@@ -53,10 +53,7 @@ class AuthRepository implements TokenProvider {
           // for informado, mantém o comportamento anterior (reusa GOOGLE_CLIENT_ID).
           serverClientId: kIsWeb ? null : _resolveServerClientId(),
         ),
-        _storage = storage ?? EncryptedPortfolioCache.defaultSecureStorage,
-        _portfolioCache = portfolioCache,
-        _biometricAuthService = biometricAuthService,
-        _onClearCache = onClearCache;
+        _storage = storage ?? EncryptedPortfolioCache.defaultSecureStorage;
 
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
 

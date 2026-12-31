@@ -58,16 +58,19 @@ class _DocsScreenState extends State<DocsScreen> {
   }
 
   Widget _buildSidebar(BuildContext context, {bool isMobile = false}) {
-    return Container(
+    return SizedBox(
       width: 250,
-      color: AppTheme.surfaceColor,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        children: [
-          _buildSidebarItem(context, 'Introdução', Icons.info_outline, 0, isMobile),
-          _buildSidebarItem(context, 'Como fazer Upload', Icons.upload_file, 1, isMobile),
-          _buildSidebarItem(context, 'Ranking de Empresas', Icons.leaderboard, 2, isMobile),
-        ],
+      // Material (e não ColoredBox) para o fundo e o splash dos ListTile aparecerem.
+      child: Material(
+        color: AppTheme.surfaceColor,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          children: [
+            _buildSidebarItem(context, 'Introdução', Icons.info_outline, 0, isMobile),
+            _buildSidebarItem(context, 'Como fazer Upload', Icons.upload_file, 1, isMobile),
+            _buildSidebarItem(context, 'Ranking de Empresas', Icons.leaderboard, 2, isMobile),
+          ],
+        ),
       ),
     );
   }

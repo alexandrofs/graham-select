@@ -209,32 +209,27 @@ abstract final class KernoTypography {
     required Color primaryColor,
     required Color secondaryColor,
   }) {
-    return GoogleFonts.interTextTheme(base)
-        .apply(
-          bodyColor: primaryColor,
-          displayColor: primaryColor,
-        )
-        .copyWith(
-          displayLarge: displayWealth(color: primaryColor),
-          displayMedium: heading1(color: primaryColor),
-          displaySmall: heading2(color: primaryColor),
-          headlineLarge: heading1(color: primaryColor),
-          headlineMedium: heading2(color: primaryColor),
-          headlineSmall: heading3(color: primaryColor),
-          titleLarge: heading2(color: primaryColor),
-          titleMedium: heading3(color: primaryColor),
-          titleSmall: bodySm(color: primaryColor).copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-          bodyLarge: bodyLg(color: primaryColor),
-          bodyMedium: bodyBase(color: primaryColor),
-          bodySmall: bodySm(color: secondaryColor),
-          labelLarge: bodyBase(color: primaryColor).copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-          labelMedium: bodySm(color: secondaryColor),
-          labelSmall: caption(color: secondaryColor),
-        );
+    return base.copyWith(
+      displayLarge: displayWealth(color: primaryColor),
+      displayMedium: heading1(color: primaryColor),
+      displaySmall: heading2(color: primaryColor),
+      headlineLarge: heading1(color: primaryColor),
+      headlineMedium: heading2(color: primaryColor),
+      headlineSmall: heading3(color: primaryColor),
+      titleLarge: heading2(color: primaryColor),
+      titleMedium: heading3(color: primaryColor),
+      titleSmall: bodySm(color: primaryColor).copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: bodyLg(color: primaryColor),
+      bodyMedium: bodyBase(color: primaryColor),
+      bodySmall: bodySm(color: secondaryColor),
+      labelLarge: bodyBase(color: primaryColor).copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      labelMedium: bodySm(color: secondaryColor),
+      labelSmall: caption(color: secondaryColor),
+    );
   }
 }
 

@@ -28,8 +28,8 @@ class _FakePortfolioRepository implements PortfolioRepository {
   _FakePortfolioRepository(
     this.positions,
     this.summary, {
-    _StatefulTagRepository? tagRepository,
-  }) : _tagRepository = tagRepository;
+    this._tagRepository,
+  });
 
   final List<CustodyPosition> positions;
   final PortfolioSummary summary;
