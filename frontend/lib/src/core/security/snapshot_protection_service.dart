@@ -16,11 +16,9 @@ class SnapshotProtectionService {
 
   SnapshotProtectionService({
     MethodChannel? channel,
-    bool? isWebOverride,
-    TargetPlatform? platformOverride,
-  })  : _channel = channel ?? const MethodChannel(channelName),
-        _isWebOverride = isWebOverride,
-        _platformOverride = platformOverride;
+    this._isWebOverride,
+    this._platformOverride,
+  })  : _channel = channel ?? const MethodChannel(channelName);
 
   bool get _isMobilePlatform {
     if (_isWebOverride == true) return false;

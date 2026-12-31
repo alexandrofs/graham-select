@@ -36,7 +36,7 @@ Plataforma de gestão de carteiras e valuation (em transição de marca pública
 
 ## Como rodar e verificar
 
-- Runtime exigido pelos manifestos e CI: Java 25 (`backend/pom.xml`), Dart `^3.11.0` (`frontend/pubspec.yaml`), Flutter `3.41.1` (`.github/workflows/deploy.yml`).
+- Runtime exigido pelos manifestos e CI: Java 25 (`backend/pom.xml`), Dart `^3.13.0` (`frontend/pubspec.yaml`), Flutter `3.47.9` (`.github/workflows/deploy.yml`).
 - Não existe `./mvnw`; rode `mvn` a partir de `backend/`.
 - Após implementar ou corrigir review, rode obrigatoriamente a suíte completa e análise estática com zero erros/warnings: `mvn clean test` em `backend/`, e `flutter analyze` + `flutter test` em `frontend/` (novas regras de negócio e widgets exigem testes unitários/widget cobrindo casos de borda).
 - `mvn clean test` pula os `*IT.java`; no módulo `api` o `maven-failsafe-plugin` os executa em `mvn verify` (`valuation-service` e `common` ainda não têm failsafe). Execute-os explicitamente quando tocar persistência, API ou LGPD: `mvn test -pl api -Dtest=*IT` (H2, sem Docker; ex.: `-Dtest=AccountDeletionIT`) e `mvn test -pl valuation-service -Dtest=*IT` (exige Docker/Testcontainers).
