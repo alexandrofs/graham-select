@@ -7,7 +7,7 @@ paradigm: Hexagonal (Ports & Adapters) Backend + Feature-Driven Flutter Multi-Su
 scope: Kerno 2.0 (Motor de Alocação Cerrado + Graham, GPS de Aporte, Diagnóstico Kerno AI, Design System Intergeracional Mobile/Web)
 status: final
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-07
 binds:
   - FR-1
   - FR-2
@@ -116,11 +116,11 @@ Como evolução direta sobre a base de código estável do *Graham Select 1.0*, 
 ### AD-2 — Parametrização e Hierarquia de 3 Níveis do Diagrama do Cerrado [ADOPTED]
 - **Binds:** `FR-4`, `FR-5`, `FR-17`, tabelas do banco de dados e UI do Cerrado.
 - **Prevents:** Divergência de pesos entre classes de ativos, ultrapassagem silenciosa de limites prudenciais de risco e violação do enquadramento regulatório CVM 19/20.
-- **Rule:** A alocação patrimonial do usuário é estruturada em 3 níveis hierárquicos:
+- **Rule:** A alocação patrimonial de **cada carteira** é estruturada em 3 níveis hierárquicos. Preferências, metas e notas são chaveadas por `wallet_id`, e o mesmo ativo pode ter notas diferentes em carteiras diferentes (emenda de 2026-12-06, spine `architecture-Kerno-2026-12-06` AD-16):
   1. *Nível 1 (Macro Classes):* Exatamente 5 classes (*Ações BR*, *FIIs*, *Renda Fixa / Tesouro*, *Internacional*, *Criptoativos*), cuja soma de metas percentuais deve totalizar impreterivelmente `100.00%`.
   2. *Nível 2 (Subclasses):* Enums fechados no backend (`EQUITY_DEFENSIVE`, `FII_BRICK`, `TREASURY_POST_FIXED`, etc.) com finalidade analítica.
-  3. *Nível 3 (Ativo Individual):* Nota de Qualidade inteira $N_i \in [1, 10]$ atribuída pelo usuário (com default neutro `6`). Ativos com $N_i < 5$ ou em `QUARENTENA_EVENTO_CORPORATIVO` são compulsoriamente bloqueados para novos aportes no GPS ($Meta\% = 0$), sem forçar venda do patrimônio existente.
-  O Teto Máximo de Risco individual é limitado por $N_i$ (8–10: 10%; 5–7: 6%; <5: 0%), com isenção restrita a títulos soberanos do Tesouro Direto e ETFs de índices amplos (`is_diversified_broad_etf = true`). O excedente de teto é redistribuído iterativamente apenas entre os ativos elegíveis da mesma Macro Classe.
+  3. *Nível 3 (Ativo Individual):* Nota de Qualidade inteira $N_i \in [1, 10]$ atribuída pelo usuário (com default `10`; enquanto nenhuma nota da classe for alterada, a meta da classe se divide igualmente entre os ativos). Ativos com $N_i < 5$ ou em quarentena de cotação anômala (`tb_market_ticker_quarantine`) são compulsoriamente bloqueados para novos aportes no GPS ($Meta\% = 0$; a nota do ativo com $N_i < 5$ sai do denominador da classe, o que não é corte de meta), sem forçar venda do patrimônio existente. A quarentena de cotação anômala só dispara numa variação acima de 40% que o fator do evento da agenda com data-ex no pregão não explica (status `QUARENTENA_COTACAO_ANOMALA`; emenda de 2026-12-07, spine `architecture-Kerno-2026-12-06` AD-19). A quarentena por evento corporativo deixou de existir: desdobramentos, bonificações e grupamentos são aplicados automaticamente pelo motor de replay. A sugestão de aporte segue o algoritmo da FR-3.7 do PRD `prd-Kerno-2026-12-05`, com teto e bloqueio aplicados por cima.
+  O Teto Máximo de Risco individual é limitado por $N_i$ (8–10: 10%; 5–7: 6%; <5: 0%), com isenção restrita a títulos soberanos do Tesouro Direto e ETFs de índices amplos (`is_diversified_broad_etf = true`). O teto nunca corta a meta do ativo derivada das notas: limita apenas o excedente redistribuído, de modo que a posição final de um ativo que recebe excedente fica em no máximo max(meta, teto) do patrimônio da carteira após o aporte (emendas de 2026-12-06 e 2026-12-07, spine `architecture-Kerno-2026-12-06` AD-16). O excedente vai primeiro aos ativos elegíveis da mesma Macro Classe, por nota, e o que não couber segue o spillover da FR-3.7 para a próxima classe; o restante aparece como valor sem destino. O `CerradoAllocationEngine` deixa de cortar o alvo em `min(ceiling, metaC)`.
 
 ### AD-3 — Pipeline Determinístico-Primeiro de IA e Anonimização LGPD (Kerno AI) [ADOPTED]
 - **Binds:** `FR-9`, `FR-10`, `AiPortfolioAnalyzerPort`, `VertexAiAdapter`.
@@ -319,7 +319,6 @@ erDiagram
         string sub_class
         int quality_grade "1 a 10"
         decimal custom_risk_ceiling "NUMERIC(5,2) nullable"
-        boolean quarantine_corporate_event
         datetime updated_at
     }
 
@@ -407,7 +406,7 @@ graham-select/
 | Autenticação, Biometria e Modo Privacidade (`FR-11`, `FR-12`) | `frontend/lib/core/security` & `frontend/lib/features/portfolio` | `AD-4`, `AD-BROWNFIELD-1` |
 | Fundação Modular para Gastos (`FR-13`) | `frontend/lib/features/expenses` & `backend/common/domain/gps` | `AD-7` |
 | Expurgo LGPD e Gestão de Conta (`FR-16`) | `backend/valuation/adapter/purge` & `AccountDeletionIT` | `AD-5`, `AD-BROWNFIELD-6` |
-| Quarentena e Eventos Corporativos (`FR-17`) | `backend/common/domain/cerrado` & `backend/common/domain/gps` | `AD-1`, `AD-2` |
+| Quarentena de cotação anômala (`FR-17`; eventos corporativos passam ao motor de replay, spine `architecture-Kerno-2026-12-06`) | `backend/common/domain/cerrado` & `backend/common/domain/gps` | `AD-1`, `AD-2` |
 
 ---
 
