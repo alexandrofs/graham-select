@@ -61,12 +61,12 @@
         <dependency>
             <groupId>org.dhatim</groupId>
             <artifactId>fastexcel-reader</artifactId>
-            <version>0.20.3</version>
+            <version>0.20.4</version>
         </dependency>
         <dependency>
             <groupId>org.dhatim</groupId>
             <artifactId>fastexcel</artifactId>
-            <version>0.20.3</version>
+            <version>0.20.4</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
