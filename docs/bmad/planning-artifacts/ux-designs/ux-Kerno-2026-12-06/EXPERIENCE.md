@@ -2,10 +2,11 @@
 name: Kerno — Experience Spine
 status: final
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-24
 sources:
   - docs/bmad/planning-artifacts/prds/prd-Kerno-2026-12-05/prd.md
   - docs/bmad/planning-artifacts/briefs/brief-Kerno-2026-12-05/brief.md
+  - docs/bmad/planning-artifacts/architecture/architecture-Kerno-2026-12-06/ARCHITECTURE-SPINE.md
   - docs/bmad/planning-artifacts/ux-designs/ux-Kerno-2026-12-06/DESIGN.md
   - docs/bmad/planning-artifacts/ux-designs/ux-Kerno-2026-12-06/.memlog.md
 supersedes: docs/bmad/planning-artifacts/ux-designs/ux-graham-select-2026-11-21/EXPERIENCE.md
@@ -53,7 +54,7 @@ supersedes: docs/bmad/planning-artifacts/ux-designs/ux-graham-select-2026-11-21/
 | 6 | Carteira (detalhe) | Lista; seletor | Patrimônio, rentabilidade, meta vs atual, abas Posições · Lançamentos · Proventos, FAB "+ Lançamento" | [`carteira-lancamentos-mobile-dark`](mockups/carteira-lancamentos-mobile-dark.png) · [`carteira-lancamentos-mobile-light`](mockups/carteira-lancamentos-mobile-light.png) | UJ-4, UJ-5 |
 | 7 | Lançamentos (todos) | Aba/sidebar | Lista filtrável (FR-6.2), seleção múltipla, banners de avisos | spine-only (linha herda do mock da carteira) | UJ-3 |
 | 8 | Editor de lançamento | FAB; toque na linha | Criar/editar compra, venda, provento, evento | spine-only | UJ-3, UJ-4 |
-| 9 | Avisos | Banners em Lançamentos | Possíveis duplicatas; proventos/eventos ajustados ou cancelados pela agenda | spine-only | UJ-1, UJ-5 (falha) |
+| 9 | Avisos | Banners em Lançamentos | Possíveis duplicatas; proventos/eventos ajustados ou cancelados pela agenda; lançamentos movidos de carteira pelo Kerno | spine-only | UJ-1, UJ-5 (falha) |
 | 10 | Pendências de renda fixa | Banner em Lançamentos; resultado da importação | Indexador e vencimento | spine-only | UJ-1 |
 | 11 | Proventos / Renda recebida | Sidebar (web); aba Proventos da carteira (mobile); card Renda recebida; push | Renda por período, próximos proventos, **detalhe da renda da semana** | spine-only | UJ-2 |
 | 12 | Importar (Kinvo) | Sidebar (web); Carteiras e atalho em Perfil (mobile) | Upload → prévia → atribuição (com criação de carteira/titular) → tickers → confirmar → resultado; histórico com "Desfazer" | [`importar-previa-mobile-dark`](mockups/importar-previa-mobile-dark.png) · [`importar-previa-mobile-light`](mockups/importar-previa-mobile-light.png) (etapa Prévia) | UJ-1, UJ-4 |
@@ -74,7 +75,7 @@ Fora do app: o pedido do titular de CPF cadastrado por outra pessoa (FR-2.14) ch
 
 Microcopy. Voz de marca em `DESIGN.md` → Brand & Style. Tom de terminal: curto, factual, com o número na frente. **O Kerno descreve e calcula; não recomenda.**
 
-**Termos de UI fixos:** Lançamento, Provento, Renda recebida, Evento corporativo, Data-com, Carteira, **Titular** (o CPF aparece mascarado ao lado), Corretora, Importado / Manual / Automático, "Editado por você" (a marca *editado pelo usuário* do PRD), **Kerno IA** (não "Análise por IA"). Type-pill de evento mostra o tipo específico ("Desdobramento", "Bonificação", "Grupamento").
+**Termos de UI fixos:** Posição na corretora (titular + corretora + ativo; todos os lançamentos dela ficam numa única carteira, FR-2.4), Valor sem destino, Lançamento, Provento, Renda recebida, Evento corporativo, Data-com, Carteira, **Titular** (o CPF aparece mascarado ao lado), Corretora, Importado / Manual / Automático, "Editado por você" (a marca *editado pelo usuário* do PRD), **Kerno IA** (não "Análise por IA"). Type-pill de evento mostra o tipo específico ("Desdobramento", "Bonificação", "Grupamento").
 
 | Do | Don't |
 |---|---|
@@ -85,6 +86,8 @@ Microcopy. Voz de marca em `DESIGN.md` → Brand & Style. Tom de terminal: curto
 | "Editado por você — nenhuma rotina altera este lançamento." | "Bloqueado" |
 | "Excluir lançamento? PETR4, 100 × R$ 36,40. Os proventos automáticos de PETR4 desde 18/03 serão recalculados." | "Tem certeza?" |
 | "Venda maior que a posição. Você tem 60 PETR4 em Aposentadoria e 40 em Da filha." | "Quantidade inválida" |
+| "PETR4 pela XP (Roberto) está em Aposentadoria. Os lançamentos dessa posição ficam nessa carteira." | "Carteira inválida" |
+| "Somente leitura: esta posição aceita só venda." | "Sem permissão" |
 | "Sem cotação em 12/03 — usado o último preço conhecido." | Esconder a lacuna |
 | "Renda fixa fora do cálculo de rentabilidade." | Mostrar 0% |
 | "Rentabilidade 12M (sem renda fixa)" · "Diferença vs CDI: +2,3 p.p." | "Alpha" |
@@ -142,16 +145,18 @@ Comportamental. Visual em `DESIGN.md` → Components.
 | `{components.ticker}` | Na Carteira, toque abre a posição do ativo (combinação carteira + titular + ativo) [ASSUMPTION]. |
 | `{components.origin-badge}` / `{components.type-pill}` | Informativos, não interativos; são também opções de filtro. |
 | `{components.lock-badge}` | Não interativo. A explicação ("nenhuma rotina altera este lançamento") aparece no editor. |
-| `{components.selection-action-bar}` | Aparece com ≥1 selecionado; "Mover de carteira" e "Excluir" fazem um único recálculo ao final (FR-6.8); "Cancelar" sai da seleção. |
-| `{components.fab-lancamento}` | Abre o editor com carteira, titular e corretora pré-preenchidos pelo contexto [ASSUMPTION]. Some ao rolar para baixo (sem slide com "Reduzir movimento"); continua alcançável por foco/leitor; some quando o foco está na última linha para não cobri-la. "+ Lançamento" também no menu ⋮ do header. |
+| `{components.selection-action-bar}` | Aparece com ≥1 selecionado; "Mover de carteira" e "Excluir" fazem um único recálculo ao final (FR-6.8); "Cancelar" sai da seleção. **Mover** leva a posição na corretora inteira de cada linha selecionada: antes de aplicar, a confirmação lista as posições e o total de lançamentos afetados, inclusive os não selecionados (FR-6.3). |
+| `{components.fab-lancamento}` | Abre o editor com carteira, titular e corretora pré-preenchidos pelo contexto [ASSUMPTION]. Some ao rolar para baixo (sem slide com "Reduzir movimento"); continua alcançável por foco/leitor; some quando o foco está na última linha para não cobri-la. "+ Lançamento" também no menu ⋮ do header. Em carteira somente leitura continua disponível só para registrar venda (ver State Patterns). |
 | Editor de lançamento (rota) | Tipo primeiro; campos mudam por tipo (provento: tipos por classe, FR-4.2; evento: proporção e data-com). Valida venda > posição antes de salvar (FR-2.12). "+ Novo titular"/"+ Nova carteira" inline levam a #18/#5 e voltam com o rascunho preservado. Salvar dispara recálculo visível. |
+| Editor de lançamento — campo Carteira | Em **provento e evento manuais** (FR-4.1, FR-5.6), se a posição na corretora já existe, a carteira aparece preenchida e não editável, com o motivo; se não existe, o usuário escolhe. Em **compra e venda novas**, escolher carteira diferente da posição bloqueia o salvamento e mostra a carteira atual, com a ação "Usar [carteira]" [ASSUMPTION]. |
+| Editor de lançamento — mudança em lançamento existente | Trocar a **carteira** move todos os lançamentos da posição na corretora, inclusive proventos e eventos; a confirmação diz quantos (FR-6.3). Trocar **titular, corretora ou ativo** leva o lançamento para a carteira da posição de destino; a confirmação informa a carteira quando ela mudar. |
 | Editor de carteira (rota) | Nome (obrigatório), objetivo (opcional), meta por macroclasse que soma 100% (o total aparece ao vivo; salvar bloqueado até 100%) [ASSUMPTION]. "Minha carteira" não tem "Excluir". |
 | Cadastro de titular (rota) | Nome, CPF (validado), data de nascimento. Antes de salvar, exige a **declaração** (ver State Patterns e UJ-4). O CPF fica mascarado depois de salvo; nunca informa se já existe em outra conta. |
 | `{components.text-input}` | Teclado adequado (numérico para valor/quantidade; seletor de data); formatação pt-BR ao sair do campo; erro só após interação ou ao salvar, com mensagem textual. |
 | `{components.checkbox}` / `{components.toggle}` | Checkbox de declaração nasce desmarcada. Toggle de notificação aplica na hora e anuncia o novo estado. |
 | `{components.data-table}` | Ordena ao ativar o cabeçalho (clique, `Enter`/`Espaço`); nome truncado mostra o completo em tooltip; linha abre a posição; tabela focável e rolável por teclado. |
 | `{components.ai-insight-card}` | Gera texto só com carteira específica; sem nomes, CPFs ou corretoras no prompt (só percentuais e metas) [JURÍDICO: provedor externo]. "Simular aporte pela minha meta →" abre #13 com a mesma carteira. |
-| Simulação de aporte (#13) | Valor do aporte → linhas "ITUB4 — R$ 1.200,00 · leva Ações BR de 38,4% para 39,6% (meta 40,0%)". Filtro Graham visível e desligável pelo usuário; ativos fora da simulação listados com o motivo em linguagem matemática. |
+| Simulação de aporte (#13) | Valor do aporte → linhas "ITUB4 — R$ 1.200,00 · leva Ações BR de 38,4% para 39,6% (meta 40,0%)". Filtro Graham visível e desligável pelo usuário; ativos fora da simulação listados com o motivo em linguagem matemática. O valor que um ativo não pode receber passa aos outros ativos da mesma classe, até o teto de risco de cada um, e depois à próxima classe; o que não couber aparece numa linha final "Valor sem destino: R$ …" com o motivo (FR-3.7). A soma das linhas é sempre o valor informado. |
 | `{components.banner}` | Mostra contagem + ação ("Revisar"); fecha só quando os itens forem resolvidos; não reaparece para itens já vistos [ASSUMPTION]. |
 | `{components.regulatory-banner}` | Fixo no topo de Análises e de #13; não dispensável. |
 | `{components.dialog}` / `{components.bottom-sheet}` | Um nível. Fecham por `Esc`, botão "Fechar" e toque fora (exceto confirmações destrutivas, que exigem escolha). Foco vai ao título ao abrir e volta ao gatilho ao fechar. |
@@ -176,18 +181,21 @@ Comportamental. Visual em `DESIGN.md` → Components.
 | Patrimônio zero / TWR indefinido | Início, Carteira | Patrimônio "R$ 0,00"; rentabilidade "indisponível — sem histórico suficiente"; nunca "NaN", "∞" ou 0% inventado. |
 | Arquivo inválido | Importar | Arquivo que não é xlsx ou não é o "Extrato Carteira": "Este arquivo não parece ser o Extrato Carteira do Kinvo." + como exportar + "Escolher outro arquivo". Nada é importado. |
 | Importação processando | Importar | `{components.step-progress}` (lendo → atribuindo → consolidando); meta ≤ 30 s (NFR-1). |
-| Linhas não importadas | Resultado | Lista com motivo por linha (FR-1.13); o restante é importado. |
+| Linhas não importadas | Resultado | Lista com motivo por linha (FR-1.13); o restante é importado. Inclui venda maior que a posição (FR-2.12) e, no plano gratuito, linha que não é venda de uma posição em carteira somente leitura ("Carteira somente leitura no seu plano"). |
+| Posição já em outra carteira | Importar › prévia | O ativo mostra "Entra em [carteira]: PETR4 pela XP já está lá", sem opção de trocar na prévia; a mudança de carteira é feita depois, em Lançamentos (FR-1.4, FR-6.3). |
+| Corte da migração | Importar › prévia | Quando o arquivo traz histórico de proventos e eventos, por titular: "Proventos automáticos de [titular] a partir de dd/mm/aaaa. Antes dessa data vale o histórico importado." (FR-4.5). Info-tip explica que eventos corporativos são conferidos a partir de 5 dias úteis antes (FR-5.7). |
 | Diferença vs Kinvo | Resultado | Diferença por macroclasse + causas possíveis (FR-1.12); tom informativo, nunca coral. |
 | Desfazer importação | Histórico de importações | Confirmação que lista os lançamentos editados depois (FR-1.11) e diz que carteiras e titulares criados continuam. |
 | Recalculando | Carteira, Lançamentos, Início | `{components.status-strip}` "Recalculando carteira…"; valores afetados em `{colors.text-muted}` com estado semântico "valor sendo recalculado"; anúncio polite ao concluir. |
 | Ajustado pela agenda | Lançamentos (banner + linha) | Quando a agenda corrige ou cancela um provento/evento não travado (FR-4.14, FR-5.7): banner "2 proventos ajustados pela agenda de mercado"; na linha, "Valor anterior R$ 418,00 → R$ 405,20 · motivo: correção do valor anunciado" ou "Cancelado pela empresa". Não gera push. |
+| Movido de carteira pelo Kerno | Lançamentos (banner + linha) | Quando uma fusão de corretoras ou união de ativos junta posições que estavam em carteiras diferentes: banner "N lançamentos mudaram de carteira"; "Revisar" mostra ativo, carteira anterior → atual e o motivo. O aviso sai quando o usuário o marca como visto [ASSUMPTION]. |
 | Possível duplicata | Lançamentos; prévia da importação | Banner com contagem → lista para decidir (manter ambos / descartar). |
 | Pendência de renda fixa | Lançamentos; resultado | Banner "N aplicações sem indexador ou vencimento" → formulário. |
 | Origem | Linha de lançamento | `{components.origin-badge}` sempre: Importado · Manual · Automático. |
 | Editado por você | Linha de lançamento | `{components.lock-badge}` ao lado da origem (não a substitui). |
 | Preço ausente | Posições, Graham, Simulação | "Sem cotação" na célula; a posição usa o último preço conhecido marcado; se nunca houve cotação, o ativo fica fora de cálculos de margem e simulação com o motivo. |
 | Graham indisponível | #15, #13 | LPA ou VPA ≤ 0: "Valor intrínseco indisponível: LPA ou VPA menor ou igual a zero." Ação fora da simulação com esse motivo (FR-3.7). |
-| Simulação inválida | #13 | Valor ≤ 0 ou não numérico: erro inline. Carteira sem meta: "Defina a meta desta carteira para simular." → #5. Nenhum ativo elegível: "Nenhum ativo elegível com os filtros atuais." Aporte maior que o desbalanceamento: distribui até a meta e mostra "Sobra fora da meta: R$ …". |
+| Simulação inválida | #13 | Valor ≤ 0 ou não numérico: erro inline. Carteira sem meta: "Defina a meta desta carteira para simular." → #5. Nenhum ativo elegível: "Nenhum ativo elegível com os filtros atuais." Aporte que não cabe na meta ou nos tetos: distribui o possível e mostra "Valor sem destino: R$ …". |
 | Cerrado sem notas | #14 | Classe sem notas alteradas: "Meta dividida igualmente entre N ativos (nota 10)." (FR-3.6). |
 | Kerno IA | #16 / card | Carregando: skeleton de 3 linhas. Erro: "Não foi possível gerar a descrição." + "Tentar de novo". Carteira vazia ou sem meta: "Defina uma meta para esta carteira para ver a descrição." |
 | Dado defasado | Todas com cotação | "Atualizado dd/mm hh:mm" (topbar web, header mobile); "Cotações com atraso" durante o pregão; "sem cotação" no período afetado (FR-7.2). |
@@ -196,8 +204,8 @@ Comportamental. Visual em `DESIGN.md` → Components.
 | Erro de validação | Editores | Inline no campo (`{components.text-input}` com borda e texto `{colors.negative}`); foco vai ao primeiro erro. |
 | Declaração pendente | Cadastro de titular | "Salvar" desabilitado até a declaração ser marcada; texto explica por quê. |
 | Titular cadastrado | Perfil › Titulares | Nome + CPF mascarado + "Declaração aceita em dd/mm/aaaa (versão X)". |
-| Excluir carteira | Carteiras | Padrão: sem ação de excluir. Com lançamentos: "Mova ou exclua os N lançamentos desta carteira antes de excluí-la." (FR-2.8). |
-| Somente leitura (downgrade) | Carteiras não padrão (FR-2.11) | `{components.readonly-badge}` no header; editar e mover desabilitados com explicação; excluir, resolver duplicata e desfazer importação permitidos. |
+| Excluir carteira | Carteiras | Padrão: sem ação de excluir. Com lançamentos: "Mova ou exclua os N lançamentos desta carteira antes de excluí-la." Proventos e eventos automáticos e lançamentos já excluídos não impedem: passam para "Minha carteira" (FR-2.8). |
+| Somente leitura (downgrade) | Carteiras não padrão (FR-2.11) | `{components.readonly-badge}` no header. **Permitidos:** venda (manual ou importada, com a validação da FR-2.12), excluir, resolver duplicata e desfazer importação. **Bloqueados, com explicação:** compra, provento e evento manuais, editar e mover. Editar um lançamento de fora para uma posição dessa carteira também é bloqueado. Proventos e eventos automáticos continuam chegando. No editor aberto por essa carteira, só o tipo Venda fica habilitado [ASSUMPTION]. |
 | Limite do plano | 2ª carteira / 2º titular | Convite (#19) com preço, periodicidade, renovação automática e como cancelar; o que foi digitado não se perde. |
 | Modo privacidade ligado | Global | Valores em R$ como `{components.masked-value}`; ícone do `{components.privacy-toggle}` ativo no header/topbar. |
 | Bloqueio biométrico | App nativo (opcional, desligado por padrão [ASSUMPTION]) | Ligado em Perfil › Segurança e privacidade: ao abrir o app (e ao voltar após um tempo em segundo plano [ASSUMPTION: 2 min]) pede Face ID / digital; alternativa sempre pelo PIN do SO; falha ou cancelamento mantém o conteúdo oculto com "Desbloquear". Não existe no web. |
@@ -253,7 +261,7 @@ Nomes e protagonistas do PRD 2026-12-05. Regras de cálculo ficam no PRD; aqui, 
 1. Marcos chega pela landing e toca "Migrar meu histórico".
 2. Em #2 entra com a conta; abaixo do botão: "Ao continuar, você aceita os Termos de Uso e declara ciência da Política de Privacidade." A versão e a data do aceite ficam registradas [JURÍDICO].
 3. Cai no Início vazio, que oferece "Importar do Kinvo".
-4. Envia o "Extrato Carteira" (xlsx). A prévia agrupa por ativo (movimentações, período, posição resultante), com filtros "Todos · Com atenção · Já existentes" e seleção ativo a ativo. Ref.: [`mockups/importar-previa-mobile-dark.png`](mockups/importar-previa-mobile-dark.png).
+4. Envia o "Extrato Carteira" (xlsx). A prévia agrupa por ativo (movimentações, período, posição resultante), com filtros "Todos · Com atenção · Já existentes" e seleção ativo a ativo. A prévia mostra o corte da migração por titular (FR-4.5). Ref.: [`mockups/importar-previa-mobile-dark.png`](mockups/importar-previa-mobile-dark.png).
 5. Importação limpa: titular e "Minha carteira" pré-preenchidos; os tickers sugeridos vêm resolvidos e ele só confere.
 6. Toca **Confirmar importação**; vê o progresso por etapa.
 7. Em até 30 s, o resultado mostra o patrimônio total consolidado.
@@ -288,10 +296,10 @@ Falha: venda maior que a posição → bloqueio com quanto ele tem em cada carte
    - menor (pela data de nascimento): checkbox obrigatória: "Sou pai, mãe ou responsável legal de **[Nome]** e autorizo o tratamento dos dados de investimento ligados ao CPF dele(a) no Kerno, para organizar a carteira da família." + link "Como tratamos dados de menores" [JURÍDICO], seguindo o fluxo de consentimento de menores existente;
    - o Kerno registra data/hora (UTC) e versão do texto aceito; o titular passa a mostrar "Declaração aceita em dd/mm/aaaa (versão X)".
 2. **Carteiras.** Cria "Aposentadoria" e "Da filha" no editor de carteira (nome, objetivo, meta por macroclasse) — ou inline na importação.
-3. **Importação.** Atribui titular e carteira por corretora e ajusta ativo a ativo onde precisa (herança sessão → corretora → ativo). Se faltar uma carteira ou titular, "+ Nova carteira"/"+ Novo titular" abrem #5/#18 e voltam com a prévia intacta.
+3. **Importação.** Atribui titular e carteira por corretora e ajusta ativo a ativo onde precisa (herança sessão → corretora → ativo). Onde a posição na corretora já está em outra carteira, a prévia mostra a carteira em que as linhas vão entrar. Se faltar uma carteira ou titular, "+ Nova carteira"/"+ Novo titular" abrem #5/#18 e voltam com a prévia intacta.
 4. No dia a dia, abre o Início agrupado por carteira e compara Aposentadoria e Da filha (TWR, alocação vs meta, renda).
 5. No dia do aporte, abre Aposentadoria, vê meta vs atual e toca "Simular aporte"; informa o valor.
-6. **Clímax:** a simulação distribui o valor entre os ativos **desta carteira** que levam a alocação mais perto da meta que ele definiu, com o critério por linha; ações fora do filtro Graham aparecem listadas com o motivo matemático.
+6. **Clímax:** a simulação distribui o valor entre os ativos **desta carteira** que levam a alocação mais perto da meta que ele definiu, com o critério por linha e, se sobrar, o valor sem destino; ações fora do filtro Graham aparecem listadas com o motivo matemático.
 
 Falha: plano gratuito ao escolher 2ª carteira ou 2º titular → convite (#19) com preço e renovação, sem perder a atribuição feita. Declaração não marcada → titular não é salvo. Lançou no titular errado → edita em Lançamentos. Carteira sem meta → simulação pede a meta primeiro.
 
@@ -302,7 +310,7 @@ Falha: plano gratuito ao escolher 2ª carteira ou 2º titular → convite (#19) 
 3. Ao tocar, abre a carteira com o lançamento do evento no topo de Lançamentos (type-pill "Desdobramento", origem "Automático").
 4. **Clímax:** as quantidades novas e o preço médio ajustado aparecem; o patrimônio no hero é o mesmo de antes.
 
-Falha: fração que não forma cota inteira → nota no lançamento orientando lançar à mão o valor do leilão. Evento cancelado ou corrigido pela agenda depois → estado "Ajustado pela agenda" em Lançamentos.
+Falha: fração que não forma cota inteira → nota no lançamento: a fração e o custo proporcional ficam pendentes de leilão, e o valor recebido é lançado à mão como venda da fração (FR-5.5). Evento cancelado ou corrigido pela agenda depois → estado "Ajustado pela agenda" em Lançamentos.
 
 ## Responsive & Platform
 
